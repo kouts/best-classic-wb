@@ -288,6 +288,7 @@ Pushes to `main`, including PR merges, start the GitHub-hosted publishing job au
 
 Run bcwb-update.cmd from the checkout root after setting up the package virtual
 environment. The updater runs locally and can be used without an agent.
+In Git Bash on Windows, use `./tmp/package-venv/Scripts/python.exe tools/bcwb.py` with the same subcommands.
 
 ~~~powershell
 .\bcwb-update.cmd check
@@ -373,6 +374,8 @@ The report records pinned archive integrity and release discovery separately. An
 - BenchTrash reads the `Version:` header from its [Aminet readme](https://ftp.fau.de/aminet/util/wb/BenchTrash.readme) and compares it with the pinned repack version 1.76.3. NewMeter reads the [publisher's readme](https://thomas-rapp.hier-im-netz.de/downloads/newmeter.readme) and compares it with NewMeter 1.466. The report includes the candidate archive URL for review. Candidate file verification happens during preparation.
 - iGame checks [GitHub Releases](https://github.com/MrZammler/iGame/releases). Add `--candidates tmp/update-candidates` to download the selected GitHub asset locally and compare its SHA-256 with the publisher digest when available.
 - render.library reports `manual_review` so the maintainer can check the relevant 68020 binary. Unconfigured packages report `pinned_archive_check_only`. An ambiguous or unreadable version header reports `version_unverified`, and a failed request reports `check_failed`.
+
+The [discovery audit](update-discovery.md) records the source or disposition for every entry reviewed. A rule with type `archive_link` scans a publisher page for a single HTTPS archive link on the same host. Its `assetPattern` matches the archive filename and captures a numeric version in a named `version` group. Both WHDLoad packages use this rule to select the versioned user LZX. Multiple matching links require review.
 
 Review candidates explicitly before adopting any update.
 

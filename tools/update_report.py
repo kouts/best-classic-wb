@@ -2,13 +2,14 @@
 
 import argparse
 import hashlib
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -141,6 +142,49 @@ def readme_update(source):
     return result
 
 
+class ArchiveLinkParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.links.extend(value for key, value in attrs if key == "href" and value)
+
+
+def archive_link_update(package):
+    source = package["updates"]
+    page = source["url"]
+    origin = urlsplit(page).netloc
+    try:
+        pattern = re.compile(source["assetPattern"])
+    except re.error as error:
+        raise ValueError(f"Invalid archive filename pattern: {error}") from error
+    if "version" not in pattern.groupindex:
+        raise ValueError("The archive filename pattern needs a named version group.")
+    parser = ArchiveLinkParser()
+    parser.feed(content(page).decode("utf-8-sig", errors="replace"))
+    matches = {}
+    for link in parser.links:
+        url = urljoin(page, link)
+        parts = urlsplit(url)
+        filename = Path(parts.path).name
+        match = pattern.fullmatch(filename)
+        if match and parts.scheme == "https" and parts.netloc == origin:
+            matches[url] = (filename, match["version"])
+    result = {"source": page, "comparisonVersion": package["version"]}
+    if not matches:
+        return result | {"status": "version_unverified"}
+    if len(matches) != 1:
+        return result | {"status": "candidate_asset_ambiguous",
+                         "detail": f"{len(matches)} links match the configured release archive"}
+    url, (filename, observed) = next(iter(matches.items()))
+    result.update(observedVersion=observed, status=version_status(package["version"], observed))
+    if result["status"] == "newer_release":
+        result["candidate"] = {"filename": filename, "url": url, "publisherDigest": None}
+    return result
+
+
 def discover_update(package, candidates):
     source = package.get("updates")
     if source is None:
@@ -150,6 +194,8 @@ def discover_update(package, candidates):
         return github_update(package, candidates)
     if kind == "readme":
         return readme_update(source)
+    if kind == "archive_link":
+        return archive_link_update(package)
     if kind == "manual":
         return {"status": "manual_review", "source": source["url"], "detail": source["reason"]}
     raise ValueError(f"Unknown update source type: {kind}")

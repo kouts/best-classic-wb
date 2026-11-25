@@ -22,8 +22,10 @@ class DiscoveryTests(unittest.TestCase):
             return b"Version: 999.0\n\nrelease notes"
 
         output = io.StringIO()
-        catalog = update_report.catalogue()
-        with patch.object(update_report, "content", side_effect=fetch) as content, redirect_stdout(output):
+        relevant = {"igame", "benchtrash", "newmeter", "render", "bcwb-startup"}
+        catalog = {key: value for key, value in update_report.catalogue().items() if key in relevant}
+        with patch.object(update_report, "catalogue", return_value=catalog), \
+                patch.object(update_report, "content", side_effect=fetch) as content, redirect_stdout(output):
             status = bcwb.check_updates(argparse.Namespace(packages=[], package=[], json=True))
         report = json.loads(output.getvalue())
         self.assertEqual(status, 1)
@@ -34,6 +36,49 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(report["render"]["status"], "manual_review")
         self.assertEqual(report["bcwb-startup"]["status"], "unconfigured")
         self.assertEqual(content.call_count, 3)
+
+
+class ArchiveLinkDiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.package = {"version": "18.9", "updates": {
+            "type": "archive_link", "url": "https://whdload.de/whdload/",
+            "assetPattern": r"WHDLoad_(?P<version>[0-9]+(?:\.[0-9]+)+)_usr\.lzx",
+        }}
+
+    def test_selects_unique_user_archive_for_discovery(self):
+        listing = b"""
+          <a href="WHDLoad_20.1_dev.lzx">developer</a>
+          <a href="WHDLoad_usr.lha">unversioned</a>
+          <a href="WHDLoad_20.1_usr.lzx">user</a>
+          <a href="WHDLoad_20.1_usr.lzx">duplicate link</a>
+          <a href="https://other.invalid/WHDLoad_99.1_usr.lzx">external</a>
+        """
+        with patch.object(update_report, "content", return_value=listing) as fetch:
+            result = update_report.discover_update(self.package, None)
+        fetch.assert_called_once_with("https://whdload.de/whdload/")
+        self.assertEqual(result["status"], "newer_release")
+        self.assertEqual(result["observedVersion"], "20.1")
+        self.assertEqual(result["candidate"]["url"], "https://whdload.de/whdload/WHDLoad_20.1_usr.lzx")
+
+    def test_leaves_multiple_match_or_missing_listing_for_review(self):
+        for listing, expected in (
+            (b'<a href="WHDLoad_20.1_usr.lzx">a</a><a href="WHDLoad_20.2_usr.lzx">b</a>',
+             "candidate_asset_ambiguous"),
+            (b'<a href="WHDLoad_usr.lha">unversioned</a>', "version_unverified"),
+        ):
+            with self.subTest(expected=expected), patch.object(update_report, "content", return_value=listing):
+                result = update_report.discover_update(self.package, None)
+            self.assertEqual(result["status"], expected)
+            self.assertNotIn("candidate", result)
+
+
+    def test_requires_named_version_capture(self):
+        self.package["updates"]["assetPattern"] = r"WHDLoad_[0-9.]+_usr\.lzx"
+        with patch.object(update_report, "content") as fetch:
+            result = bcwb.discover(self.package)
+        fetch.assert_not_called()
+        self.assertEqual(result["status"], "check_failed")
+        self.assertIn("named version group", result["detail"])
 
 
 class PreparationTests(unittest.TestCase):
