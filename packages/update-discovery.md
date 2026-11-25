@@ -1,8 +1,8 @@
 # Package update discovery audit
 
 On 25 November 2026, we reviewed the 119 catalogue entries that lacked a discovery rule.
-The audit added 25 scripted checks and 39 manual review rules.
-The remaining 55 entries have no applicable release source verified and appear as unconfigured.
+The audit added 25 scripted checks and 40 manual review rules.
+The remaining 54 entries have no applicable release source verified and appear as unconfigured.
 
 A scripted result identifies an upstream release. Candidate preparation checks the mapped
 members and BCWB metadata. Review the CPU and OS variant in WinUAE. For entries based on several
@@ -113,7 +113,7 @@ or bundled material came from.
 | `unrar` | Manual review | The newer multiplatform port has a separate maintainer and archive layout. Review the AmigaOS 68k executable and invocation compatibility. [Source](https://github.com/mplpl/unrar_amiga/releases) |
 | `untar` | Scripted | Magnus Holmgren's m68k release readme has a numeric Version header. The installed source mapping selects the 68020+ member. This check observed `37.1`. [Source](https://ftp.fau.de/aminet/util/arc/UnTAR_MH.readme) |
 | `unzip` | Manual review | The port author's 6.0 release offers 68000 and 68020 builds. Check the required CPU member and the installer and Shell routes before replacement. [Source](https://www.amigaworld.de/blog/software/unzip-6-0/) |
-| `viewfonts` | No verified source | The preserved author upload lacks a structured version field. No newer publisher feed was verified. [Source](https://ftp.fau.de/aminet/text/font/viewfont.readme) |
+| `viewfonts` | Manual review | The Aminet readme reports 2.02 in its release notes. Compare that text or the embedded executable version during review. The current archive matches the BCWB pin by SHA-256. [Source](https://ftp.fau.de/aminet/text/font/viewfont.readme) |
 | `vinced` | Scripted | The Aminet m68k release readme advertises 3.110. A candidate must preserve the separate checked SetVNC source mapping. This check observed `3.110`. [Source](https://ftp.fau.de/aminet/util/shell/ViNCEd.readme) |
 | `virusz` | Manual review | The publisher offers beta releases across architectures and media. Compare the classic executable and bootblock database separately. [Source](https://www.vht-dk.dk/amiga/vz/vz.htm) |
 | `voodoo-x` | Manual review | The Aminet 1.5 upload lacks a machine-readable release version. A separate Voodoo-X2 source tree needs compatibility and release review. [Source](https://github.com/Hagbard-Celin/xadmaster_Amiga_68k/tree/master/voodoox2) |
