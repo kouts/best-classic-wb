@@ -37,6 +37,27 @@ def verify_install(proposal, proposal_hash, reference, expected, hardfile, outpu
     print(f"Verified the volume label and all {len(installed)} installed entries. See {output}.")
 
 
+def build_overlay(candidate, proposal, archives, output):
+    changes = proposal["changes"]
+    paths = {entry["path"] for entry in changes["added"]}
+    paths.update(
+        change["after"]["path"] for change in changes["changed"] if change["fields"] != ["path"]
+    )
+    removals = [entry["path"] for entry in changes["removed"]]
+    renames = [
+        (change["before"]["path"], change["after"]["path"])
+        for change in changes["changed"] if case_rename(change) and "type" not in change["fields"]
+    ]
+    renames.sort(key=lambda rename: (rename[0].count("/"), rename[0]))
+    overlay = candidate | {
+        kind: [entry for entry in candidate[kind] if entry["path"] in paths]
+        for kind in ("files", "directories")
+    }
+    conversions = [change for change in changes["changed"] if "type" in change["fields"]]
+    build(overlay, archives, output,
+          removals=removals, renames=renames, conversions=conversions)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -65,25 +86,8 @@ def main():
             raise ValueError("The staged candidate is blocked. Run prepare_update.py to review the findings.")
         if json.dumps(proposal, sort_keys=True) != json.dumps(reviewed, sort_keys=True):
             raise ValueError("The staged inputs do not reproduce the reviewed proposal.")
-        changes = proposal["changes"]
         if args.command == "build":
-            paths = {entry["path"] for entry in changes["added"]}
-            paths.update(
-                change["after"]["path"] for change in changes["changed"] if change["fields"] != ["path"]
-            )
-            removals = [entry["path"] for entry in changes["removed"]]
-            renames = [
-                (change["before"]["path"], change["after"]["path"])
-                for change in changes["changed"] if case_rename(change) and "type" not in change["fields"]
-            ]
-            renames.sort(key=lambda rename: (rename[0].count("/"), rename[0]))
-            overlay = candidate | {
-                kind: [entry for entry in candidate[kind] if entry["path"] in paths]
-                for kind in ("files", "directories")
-            }
-            conversions = [change for change in changes["changed"] if "type" in change["fields"]]
-            build(overlay, archives, args.output.resolve(),
-                  removals=removals, renames=renames, conversions=conversions)
+            build_overlay(candidate, proposal, archives, args.output.resolve())
         else:
             verify_install(proposal, digest(proposal_bytes), reference, expected, args.installed, args.output)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:

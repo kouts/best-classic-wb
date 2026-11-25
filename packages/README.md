@@ -284,6 +284,78 @@ git add -f -- release/BestClassicWB.zip
 
 Pushes to `main`, including PR merges, start the GitHub-hosted publishing job automatically. The job checks the committed ZIP's SHA-256 and confirms the merged build inputs match the ones staged with that ZIP. semantic-release then publishes the ZIP to GitHub Releases and releases the npm package using the `NPM_TOKEN` repository secret. Use manual dispatch from `main` to retry publication.
 
+## Update a local package
+
+Run bcwb-update.cmd from the checkout root after setting up the package virtual
+environment. The updater runs locally and can be used without an agent.
+
+~~~powershell
+.\bcwb-update.cmd check
+.\bcwb-update.cmd check benchtrash --json
+.\bcwb-update.cmd prepare benchtrash
+.\bcwb-update.cmd verify benchtrash
+.\bcwb-update.cmd apply benchtrash --issue 'reference to the reproduced bug'
+~~~
+
+The check uses the updates rule in each manifest. It reports unconfigured entries
+and continues through individual source errors. JSON includes every selected entry.
+The command exits with status 1 if any selected source fails. Use the existing
+archive audit separately to check pinned archive integrity.
+
+Preparation downloads the latest selectable version, or confirms it matches
+--version. It verifies a publisher SHA-256 when provided, records the downloaded
+hash, and checks that every mapped member in a simple single-archive candidate is
+present exactly once with the expected spelling. If the archive layout changes or
+the package needs a more complex mapping, supply a complete reviewed manifest and
+its pinned archives.
+
+~~~powershell
+$fixture = 'tmp/baseline/update-candidates/benchtrash-1.80'
+.\bcwb-update.cmd prepare benchtrash --manifest "$fixture/candidate.json" --candidate-archives "$fixture/archives"
+~~~
+
+The staged directory contains candidate.json, proposal.json, review.md, the
+archives, and candidate.hdf for a ready proposal. Read the review and the exact
+JSON diff before testing. An optional agent review can use those same files.
+The proposal directory is printed after preparation. Use package@version with
+verify or apply when a package has multiple proposals. Use --output during
+preparation and --run during verification and application to work with a
+different directory outside the tracked checkout or under tmp.
+
+Copy the reference hardfile to installed.hdf in the staged directory and boot
+that copy in WinUAE with candidate.hdf mounted read-only. Run
+Execute BCWB-Package:Install, close WinUAE, detach the transport, and cold-boot
+the copy. Test the affected route and record the results in runtime.md. Close
+WinUAE before running verify. The command records complete inventory comparison
+and binds it to the exact proposal, test disk, and notes. You can also pass
+--installed and --runtime to use evidence stored elsewhere.
+
+The local defaults can be overridden in tmp/updater/config.json. Paths can be
+absolute or relative to the repository root. Omitted keys keep their defaults.
+
+~~~json
+{
+  "reference": "tmp/baseline/post-parity-icon-followup/test.hdf",
+  "stockZip": "tmp/baseline/BestClassicWB-v2.1.12.zip",
+  "archiveCache": "tmp/baseline/distribution-archives",
+  "runs": "tmp/updates"
+}
+~~~
+
+Prepare, verify, and apply use a clean checkout. If the commit, staged inputs,
+reference, or verification evidence changes, prepare or verify the applicable
+step again. Apply is explicit maintainer approval for the tested update and
+requires a reproduced issue reference. It supports changed bytes at existing
+archive-backed paths with the same Amiga metadata. Use the candidate tools below
+for reviewed path or metadata changes.
+
+Apply builds and compares the ZIP in an isolated worktree. On success it switches
+the current checkout to update/<package>-<version> (or --branch) and leaves the
+manifest and payload changes unstaged. The development ZIP, source ledger, and
+application record are in the proposal's build drawer. Candidate validation and
+fresh-install release verification are separate steps. Follow the verified
+release procedure before staging release assets.
+
 ## Check upstream inputs
 
 ```powershell
