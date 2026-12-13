@@ -51,9 +51,11 @@ record the checkout commit, absolute paths and evidence hashes.
 
 ## Original project notes
 
-Keep a copy of the complete `tmp/docs/` directory. It contains the six original
-Markdown files, including the brainstorming discussion, rearchitecture plan,
-migration queue, remediation plan, issue log, and earlier handoff. The
+The [updater history](../docs/updater-history/README.md) contains the original
+project notes and evidence from the transfer archive. Its `tmp/docs/` directory
+holds the six original Markdown files, including the brainstorming discussion,
+rearchitecture plan, migration queue, remediation plan, issue log, and earlier
+handoff. The
 [discovery audit](update-discovery.md) in Git covers the per-package source
 research. The local verification reports and runtime notes under
 `tmp/baseline/` preserve the evidence behind the plans and issue log.

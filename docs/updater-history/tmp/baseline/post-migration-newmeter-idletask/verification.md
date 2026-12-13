@@ -1,0 +1,5 @@
+# NewMeter 1.466 Expansion IDLETASK
+
+Commit 6d72ba8 enables IDLETASK in the Expansion NewMeter icon. The local verification changed the single serialized tooltype record and kept the remaining icon bytes, Amiga protection and comment. Package validation matched the tested icon and all 207 NewMeter and TinyMeter file inputs. [Verification data](verification.json)
+
+The test used a disposable copy of the verified AmigaOS 3.2.2.1 development install with the existing A1200 profile in WinUAE 4.10.1. The clone held back the WBStartup NewMeter icon to isolate the Expansion launch. Workbench Icons Open started the installed Expansion copy and the NewMeter Idle Task appeared. The previous trial with IDLETASK disabled showed 60% at idle. With IDLETASK enabled, the meter showed 0% at idle, 100% during the timed guest load and 0% again after recovery. The load returned 0. [Previous Expansion capture](../post-migration-newmeter/runtime/expansion/idle.png) [Launch log](runtime/expansion/result/launch.log) [Idle](runtime/expansion/idle.png) [Load](runtime/expansion/loaded.png) [Recovery](runtime/expansion/recovered.png)

@@ -1,0 +1,30 @@
+# Batch 54 devices and datatypes source evidence
+
+The direct read-only scans of vanilla AmigaOS 3.2.2.1 and stock BestClassicWB 2.1.12 agree with the registered inventory and post-Batch 53 coverage. Batch 54 covers 97 installed files and 11 drawers. The manifests preserve the literal installed names, including the checkout case aliases for Devs/Datatypes.info and Devs/KeyMaps.info and the installed Storage/DOSDrivers/__uae___AUX_info spelling. All 97 in-scope files have protection mask 2, all 11 drawers have mask 0, and their comments are empty. The ownership audit records path spelling, sizes, hashes, metadata, embedded versions where present, exact archive matches, and the corresponding OS payloads. [Ownership audit](stock-ownership.json) [Archive comparison](archive-comparison.json) [Coverage before Batch 54](package-coverage-before.json)
+
+| Catalogue entry | Files | Shared drawers |
+| --- | ---: | --- |
+| monitor-drivers | 5 | Devs/Monitors and Storage/Monitors |
+| dosdriver-mountlists | 6 | Devs/DOSDrivers and Storage/DOSDrivers |
+| datatype-descriptors | 6 | Classes/DataTypes, Devs/DataTypes and Storage/DataTypes |
+| device-datatype-icons | 80 | Devs, Devs/Keymaps, Devs/Networks and Storage |
+
+All 11 drawers have descendants supplied by AmigaOS, the stock installer, or another catalogue entry. The shared flag assigns the drawer's installed metadata to one owner and permits co-resident contents. Printing, ViNCEd, cnet, 3c589, active ILBM, JFIF, PCX, Targa and TIFF retain their existing owners. Batch 56 owns the stock installer moves of ilbm.datatype 47-series and jpeg.datatype into Storage/DataTypes and the removal of the OS JPEG descriptor and icon. The two moved files retain mask 52226 and empty comments. The stock installer and ZIP layout still apply all of those operations. [Stock installer](../../../src/BestClassicWB/BCWB)
+
+## Monitor drivers
+
+The five added binaries live in Storage/Monitors. André Pfeiffer's HighGFX'n'more archive supplies exact matches for HD720 40.3, HighGFX 40.6, SuperPlus 40.5 and Xtreme 40.5. HighGFX40_6 corroborates the first two and BetterWB Bonus corroborates the first three. Gulliver's publisher BestWB 1.3 ZIP contains Film24 40.1 in BestWB5.adf → 5.zip → Storage/Monitors/Film24. The October 2018 BestWB ZIP also has those exact Film24 bytes inside BestWB2.adf → Core2.zip. The original standalone Film24 release remains open. PAL and the other standard OS monitors keep their AmigaOS payloads. [HighGFX'n'more distribution](https://se.aminet.net/driver/moni/HighGFXnmore.lha) [BestWB publisher release](https://lilliput.amiga-projects.net/BestWB.htm) [October 2018 BestWB capture](https://web.archive.org/web/20181011022241id_/http://lilliput.amiga-projects.net/Files/BestWB.zip)
+
+## DOSDriver mountlists
+
+The reused BetterWB3.zip pin supplies the exact JAZ0 40.1, JAZ2 1.0, JAZPC 1.0, ZIC 1.0 and ZIP 1.0 definitions. Gulliver's original Bonus ADF contains the identical ZIP. The Aminet JazOS3.9 and IoJaz2Gb distributions independently match the first definition and the next two respectively. BestWB 1.3 has the same five files plus the exact 419-byte CF0. The CF0 from BetterWB Bonus and both Aminet CFD candidates uses fat95 and DOS type 0x46415401. The BCWB and BestWB 1.3 variant uses CrossDOS and 0x4d534800, preserving the 1.21 header. The older 419-byte BestWB 1.0 CF0 differs from stock. The header identifies the driver release named by the mountlist. The stock system contains no compactflash.device. [BetterWB publisher ZIP](https://lilliput.amiga-projects.net/Files/BetterWB.zip) [JazOS3.9 archive](https://se.aminet.net/disk/misc/JazOS3.9.lha) [IoJaz2Gb archive](https://se.aminet.net/disk/misc/IoJaz2Gb.lha) [CFD archive](https://se.aminet.net/driver/media/cfd.lha)
+
+The mount icons preserve their BCWB tooltypes. JAZ0 uses dkbscsi.device unit 4, JAZ2 and JAZPC use 2nd.scsi.device unit 5, ZIC and ZIP use scsi.device unit 6, and CF0 selects compactflash.device unit 0 in its mountlist. CD0, MACCD0, PC0, PC1, RAD and AUX data streams match vanilla. Their replacement icons belong to the overlay. PIPE.info and Storage/Disk.info have no same-name companion payload at those stock paths. The AUX icon has the serialized host-escape filename in both the release and the guest. Its corresponding OS AUX mountlist remains installed as AUX. [Per-path metadata and tooltypes](stock-ownership.json)
+
+## Datatype descriptors and icon overlays
+
+Andreas Kleinert's FAXX, LJPG, NAIL and SVG Aminet archives supply the six exact DTYP descriptors. The authorized ClassicWB OS39 conversion corroborates all six. FAXX, FAXX-CAT and FAXX-CATFORM point to akFAXX.datatype. The other three point to akLJPG.datatype, akNAIL.datatype and akSVG.datatype. The stock installation has the descriptors and their icons and lacks all four class binaries. FAXX-CATFORM retains its trailing spaces inside DTHD. The source audit records the embedded Name, basename, group and ID, with no invented version label for the descriptor stream. [Aminet datatype archive directory](https://se.aminet.net/util/dtype/) [ClassicWB archive lineage](../research-magicwb-fonts/evidence.md)
+
+The 80 SHA-256-checked icon inputs include 50 companions for unchanged AmigaOS file streams, 11 icons for AmigaOS drawers, 17 companions to the added files, and two icon-only paths. All 21 keymap payloads whose icons change remain AmigaOS byte streams. The searched archives yield zero exact icon streams. The checked BCWB paths carry the required artwork, default tools, tooltypes, and position records. The independent serialized origin of the custom icons remains open. [Stock ownership](stock-ownership.json) [Compared candidates](archive-comparison.json)
+
+Coverage after Batch 54 is 116 entries, 3,261 files and 347 drawers with zero ownership overlaps. The next proposed batch is Workbench settings and shared assets, with the existing 184-file and 25-drawer estimate for its starting scope. [Coverage](../package-coverage.json) [WinUAE verification](rebuilt/verification.md)

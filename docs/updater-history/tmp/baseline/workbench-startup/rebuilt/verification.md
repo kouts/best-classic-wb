@@ -1,0 +1,40 @@
+# Batch 12 verification
+
+ClickNot 37.3, ToolAlias 1.02 and WBStartEmu 45.1a map nine installed files. Seven match archived members by SHA-256. The two icons use SHA-256-checked BCWB inputs. All nine have protection mask 2 and an empty comment. The existing catalogue has no owner for any of the nine paths. [Archive comparison](../archive-comparison.json) [Decoded icons](../icons.txt) [Installed inventory](../../installed-additions.json)
+
+| Installed paths | Source and stock behavior |
+| --- | --- |
+| `WBStartup/ClickNot`, `Locale/Help/english/ClickNot.doc` | Both match Richard Waspe's Aminet `clicknot373.lha`. The executable identifies as 37.3 (16 December 1993). |
+| `WBStartup/ClickNot.info` | BCWB tool icon with its saved position and Martin Huttenloher credit. The archive icon has different dimensions and placement. The archive's documentation icon is absent from the installed inventory. |
+| `Tools/Commodities/ToolAlias`, `Locale/Help/english/ToolAlias.doc` | Both match Martin W. Scott's 1.02 distribution on Fred Fish disk 962. They also match BetterWB disks 2 and 4, respectively. |
+| `Tools/Commodities/ToolAlias.info` | BCWB tool icon retains `DONOTWAIT`, `CX_POPUP=FALSE` and `(CX_POPKEY=)`. The Fish disk and BetterWB disk 2 icons differ. No ToolAlias documentation icon or saved `S:ToolAlias.config` is installed. |
+| `Libs/wbstart.library`, `L/wbstart-handler`, `Locale/Help/english/WBStartEmu.doc` | All three match Stephan Rupprecht's Aminet WBStartEmu 45.1a. The library embeds the 45.1 ID string and reports legacy API version 2.2 when opened. AmigaDOS `Version ... FILE FULL` prints 2.1. The handler identifies as 2.0 (17 December 2000). Stefan Becker's original 2.2 library has different bytes. |
+
+`LoadWB` starts ClickNot through its `WBStartup` icon. The one-shot program sets `TDPB_NOCLICK` on each available `trackdisk.device` unit and exits. ToolAlias sits in `Tools/Commodities` for manual Workbench activation. Its broker loads optional substitutions from `S:ToolAlias.config` and patches `dos.library/LoadSeg()`. The stock installer copies the files with its shared payload operation. The startup scripts have no ToolAlias launch or wbstart mount.
+
+WBStartEmu forwards the legacy `WBStartTagList()` API to `workbench.library` 45 or later. The compatibility handler accepts old requests on `WBStart-Handler Port` and calls the library. Both installed WBDock binaries, SimpleFind, DoMIME and TinyMeter contain `wbstart.library` references. WBDock also contains an `OpenWorkbenchObject` reference and an internal fallback message. The Voodoo-X history documents old wbstart use and later removal of obsolete code. The package owns the library, handler and documentation. Associated applications keep their existing ownership or queue entries. [ClickNot archive](https://aminet.net/disk/misc/clicknot373.lha) [Fred Fish disk 962](https://aminet.net/misc/fish/fish-0962.lha) [WBStartEmu archive](https://aminet.net/util/libs/WBStartEmu.lha)
+
+## Fresh installation
+
+The three transport HDFs and the stock reference verified against the manifests. The shared cache verified all pinned inputs. The full rebuild checked all 3,459 published files, with 1,733 catalogue mappings. The final ZIP and mounted ZIP have SHA-256 `bcf6a44cb6daae3aaa56f6295334318f5fea6066d507c43bc4a420694be8e6d5`. [Package checks](package-check.log) [Archive check](archive-check.log) [Build log](build.log) [Final source ledger](verified-build/BestClassicWB.sources.json)
+
+WinUAE 4.10.1 booted a byte-identical vanilla AmigaOS 3.2.2.1 hardfile copy with the rebuilt ZIP mounted on read-only `Reference:`. The guest ran `Execute Reference:Install`, accepted the stock installer prompt and rebooted into Workbench. After WinUAE closed, full parity matched the stock `OS3.2` volume label and all 8,689 paths, contents, protection masks and comments. The comparison traced 3,813 added or changed paths and excluded modification times. The three manifests reverified on the rebooted hardfile. Coverage is now 33 packages, 1,733 files and 205 drawers with zero ownership overlaps. [Install profile](install.uae) [Installer completion](install-status.png) [Rebooted Workbench](rebooted-workbench.png) [Parity report](installed-parity.json) [Installed package checks](installed-package-check.log) [Coverage](../../package-coverage.json)
+
+## Runtime checks on disposable hardfiles
+
+The rebuilt smoke image is a copy of the verified install. The stock smoke image is a copy of the stock reference. Both profiles use WinUAE 4.10.1, an A1200 with 68020 and no FPU, and guest networking disabled. The scripts and probe binaries came from read-only `Reference:`, with the probe copies executed from RAM. All eight guest result files matched byte for byte. [Rebuilt logs](smoke-results/smoke/) [Stock logs](smoke-results/stock-smoke/) [Probe generator](make-smoke-probes.py)
+
+| Entry point | Observation on both copies |
+| --- | --- |
+| ClickNot from Workbench startup | The probe opened `trackdisk.device` unit DF0 and read `TDPB_NOCLICK` set in its public unit flags. The control for the vanilla hardfile is recorded separately below. |
+| ToolAlias from Workbench | `WBLoad` launched the shipped tool with its icon. Exchange listed its broker. A guest probe called DOS `LoadSeg` for the same nonexistent RAM path before and after launch. It received no segment before launch and successfully loaded and unloaded the configured `C:Version` replacement after launch. |
+| ToolAlias settings shortcut | With Exchange listing ToolAlias, Control+Alt+T put ToolsMenu's window in front. The shipped ToolAlias icon leaves its shortcut at the same default. |
+| ClickNot and ToolAlias from Shell | Direct Shell execution printed `file is not executable` and returned 10 for both commands. The stock icons and protection bits were preserved. |
+| `Libs:wbstart.library` | Exec `OpenLibrary` accepted minimum version 2 and returned a base with live version/revision 2/2. `WBStartTagList` returned 0 for `SYS:Tools/TextEdit`, and the TextEdit window appeared. |
+| `L:wbstart-handler` | A legacy client probe loaded the installed handler through DOS, started its CLI process and sent a Calculator request to `WBStart-Handler Port`. It received a reply with result 0 from the handler. The check confirms request handling through the library. |
+
+The ToolAlias test supplied an alternating old-name/new-name configuration in `S:` only on the two smoke hardfiles. It used a single nonexistent RAM path and the OS Version command. ClickNot was checked on the emulator's configured DF0 unit. Physical drive acoustics, other drives, and WBDock, SimpleFind, DoMIME and TinyMeter's individual legacy paths were outside the smoke run. [Rebuilt Exchange and TextEdit](smoke-services.png) [Stock Exchange and TextEdit](stock-smoke-checks.png) [Rebuilt shortcut outcome](smoke-hotkey.png) [Stock shortcut outcome](stock-smoke-hotkey.png) [Stock issues](../../../docs/post-migration-issues.md)
+
+On a third disposable hardfile with vanilla AmigaOS, the same DF0 probe returned 5 for a clear no-click flag. On both BCWB copies it returned 0 at Workbench startup. The final catalogue rebuild reproduced the mounted ZIP and the source ledger by SHA-256. [Vanilla probe](smoke-results/vanilla/boot.txt) [Run inputs and hashes](run-inputs.json) [Rebuilt smoke disk comparison](rebuilt-smoke-diff.json) [Stock smoke disk comparison](stock-smoke-diff.json)
+
+To repeat, use the shared cache and the commands in [the catalogue README](../../../../packages/README.md). Build and verify `clicknot`, `toolalias` and `wbstart`, rebuild a new ZIP and mount it in the install profile using a fresh vanilla copy. Run `Execute Reference:Install`, answer Y and reboot. Close WinUAE before comparing against the stock reference. Use new hardfile copies and separate SmokeResult drawers with the [rebuilt smoke profile](smoke.uae) and [stock smoke profile](stock-smoke.uae). Run `Execute Reference:AllChecks` from Workbench and check the guest logs. Use the [vanilla control profile](vanilla-no-click.uae) with `Execute Reference:TestNoClick` for the baseline DF0 check. [Guest scripts](smoke-media/)

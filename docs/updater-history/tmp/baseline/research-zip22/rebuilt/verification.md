@@ -1,0 +1,21 @@
+# Batch 51 Zip verification
+
+Local commit `ba0d726` changes only the Zip source mapping and the accompanying package README. The existing builder verified both BetterWB archive hashes and extracted `Zip_v2.2/Zip-LOWMEM`, the exact 79,212-byte stock stream. The English manual still resolves to the exact `MANUAL` member of Info-ZIP's `zcr22xA.zip`. The transport and stock and rebuilt hardfile checks verified both file digests, protection mask 2, empty comments and zero package-owned drawers. Comparison with the Batch 50 ledger shows a single file source change. [Source evidence](../evidence.md) [Catalogue fetch](archive-check.log) [Transport](transport-verification.log) [Installed checks](manifest-verification.log) [Mapping checks](mapping-verification.log) [Source ledger delta](ledger-diff.json)
+
+## Fresh install and cold boot
+
+WinUAE 4.10.1 used the routine A1200 AGA profile with Kickstart 47.111, 68020 and 68882, 2 MiB Chip RAM, 128 MiB Z3 RAM, stock DH0 geometry and disabled networking and host CD automapping. The fresh install target matched the vanilla AmigaOS 3.2.2.1 hardfile by SHA-256 before boot. WinUAE mounted the final ZIP, guest `Install` and `UnZip` read-only on Reference:. The full rebuild verified 3,459 shipped files, including 2,819 catalogue files. The mounted and final ZIPs both have SHA-256 `bcf6a44cb6daae3aaa56f6295334318f5fea6066d507c43bc4a420694be8e6d5`, matching Batch 50. The build reused the existing local LZX CLI on PATH for the catalogue's WHDLoad entries. [Vanilla and harness hashes](install-preliminary-hashes.json) [Mounted and final ZIP hashes](install-zip-hashes.json) [Build log](distribution-build.log) [Final source ledger](final/BestClassicWB.sources.json)
+
+The installation displayed the known TZ warning, accepted confirmation and reached completion. A new WinUAE process cold-booted the installed HDF to Workbench with Reference: detached. Comparison of the closed HDF matched the stock `OS3.2` label and all 8,689 paths, entry types, file sizes, SHA-256 values, protection masks and Amiga comments. It traced 3,813 added or changed paths. Modification times are outside the parity comparison. [Install profile](install.uae) [Read-only mount log](install-mounts.log) [Confirmation](install-confirm.png) [Completion](install-completion.png) [Cold boot](rebooted-workbench.png) [Parity log](parity-verification.log) [Parity report](installed-parity.json)
+
+## Paired STORE and DEFLATE checks
+
+Both disposable hardfiles matched their respective closed source image by SHA-256 before boot. On both, direct execution of installed `C:Zip` returned 10 at its stock protection. The diagnostics reused the Batch 31 scripts with read-only Reference: fixtures, a temporary `TZ=UTC0`, a 32,000-byte stack and execute permission applied to RAM copies of Zip and UnZip. `Zip -q -0` and `Zip -q -9` created one-entry archives. On each system, Zip creation, the UnZip integrity test and UnZip extraction returned 0 for both methods. [Fixture hashes](smoke-fixture-hashes.log) [Initial images](smoke-image-inputs.json) [Source image hashes after testing](smoke-references-after.json) [Stock guest](stock-smoke-complete.png) [Rebuilt guest](rebuilt-smoke-complete.png) [Guest wrapper](smoke-media/zipchecks)
+
+| Fixture | Bytes per archive | SHA-256 on both images |
+| --- | ---: | --- |
+| STORE | 2,248 | `f6d740ec88bb915cbc081afe436ad30ae856a64401c08d95a77983c9a9d95fd6` |
+| DEFLATE | 477 | `09e6844e5c651c6d64b926c126b4f80ddb6b813dd99bacc26fab5d59e3499b1d` |
+
+Host checks verified the archive method IDs (0 and 8), CRC integrity and exact contents. Both archives extracted the same 2,112-byte marker with SHA-256 `7a0a24b2ca9cd52b9a5837b7fb78ee9122a0d731063154c111c6b4bb5c11d64c`. Both closed smoke copies passed the package manifest check. The installed-file diffs show only newly created diagnostic output under `Batch31Smoke`, and the original HDFs retain their initial hashes. The test covers one-file STORE and DEFLATE round trips and direct Shell return code. Batch 31 holds the separate GUI, RAR and other ZIP fixture checks. [Smoke results](smoke-validation.json) [Stock HDF delta](stock-smoke-diff.json) [Rebuilt HDF delta](rebuilt-smoke-diff.json) [Batch 31 verification](../../zip-and-rar/rebuilt/verification.md)
+

@@ -1,0 +1,7 @@
+# FontView local playground installation
+
+The original Steve Banham FontView 3.1 archive from Aminet has SHA-256 `0f816fbdf9e6eea8bff379e47655ff5f6496e496a22f44cf2bb1e881b68a45fa`. Its complete nine-file archive is kept intact for the bundled documentation and original icons. The BestWB version tag matches, and the BestWB executable has different bytes. This installation uses the unmodified Aminet executable.
+
+The verified temporary ADF was mounted read-only and the Amiga copied the executable to `SYS:System/FontView`, the guide to `SYS:Locale/Help/english/FontView.guide`, and the complete original archive to `SYS:Storage/FontView31.lha`. The existing custom Workbench icon opens the executable. The Amiga reported FontView 3.1, ReqTools 38.1436, and the expected executable MD5 `b4a6dc7e61d711c17d5ab38910555e52`. The existing Assign and FixFonts commands satisfy the remaining documented requirements. [Aminet archive](https://se.aminet.net/text/font/FontView31.lha) [Native installer output](installer-output.png)
+
+Double-clicking the installed FontView icon opened the application and its unregistered shareware notice. The standard Continue action brought up the main window. The temporary floppy was ejected. This verification covers local installation and Workbench launch on the playground. [Startup window](FontView-open.png) [Ready window](FontView-ready.png) [Workbench process](fontview-tasks.txt)
