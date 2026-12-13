@@ -286,6 +286,8 @@ Pushes to `main`, including PR merges, start the GitHub-hosted publishing job au
 
 ## Update a local package
 
+See the [updater handoff](updater-handoff.md) to resume work or move the setup to another computer.
+
 Run bcwb-update.cmd from the checkout root after setting up the package virtual
 environment. The updater runs locally and can be used without an agent.
 In Git Bash on Windows, use `./tmp/package-venv/Scripts/python.exe tools/bcwb.py` with the same subcommands.
