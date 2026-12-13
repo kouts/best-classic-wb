@@ -36,7 +36,7 @@ and copy them for each test. The SHA-256 values identify the original files.
 | `tmp/baseline/distribution-archives/` | Exact pinned archive cache. Copy it for reproducible builds, especially for historical downloads. |
 | `tmp/baseline/update-candidates/benchtrash-1.80/` and `tmp/baseline/update-candidates/igame-2.6.1/` | Candidate JSON, archives, and initial comparisons. Use the guarded development iGame manifest under `tmp/baseline/package-maintenance/candidate-change-guards/igame-candidate.json`. |
 | `tmp/baseline/package-maintenance/updater-cli-pilot/` and `tmp/baseline/post-2.2.0-xad-arj/` | BenchTrash updater rehearsal and ARJ reproduction evidence, including the XAD beta comparison. |
-| `tmp/docs/post-migration-issues.md` and `tmp/docs/migration-handoff.md` | Local issue log and earlier migration evidence index. Use this committed handoff and the runbook for the current updater and release steps. |
+| `tmp/docs/` | Original brainstorming, plans, queue, issue log, and migration handoff. Keep these notes at their original paths to preserve their relative links. |
 | `tmp/baseline/release-gate-pilot/workflow-inputs/reviews/` | Existing release reviews. The 2.2.0 review directory is named for the published ZIP SHA-256, `e4ec5c59882287fbea8f6484922a75e068f1bd7c1f40625d8bfd30dcae8e6143`. |
 | `tmp/playground/` and `tmp/playground-fixed/` | Preserved stock and fixed playground material. Use disposable copies for experiments. |
 
@@ -48,6 +48,22 @@ destination. For inputs stored elsewhere, set `reference`, `stockZip`,
 `archiveCache`, or `runs` in `tmp/updater/config.json` as shown in the runbook.
 Rerun preparation and verification on the destination because previous runs
 record the checkout commit, absolute paths and evidence hashes.
+
+## Original project notes
+
+Keep a copy of the complete `tmp/docs/` directory. It contains the six original
+Markdown files, including the brainstorming discussion, rearchitecture plan,
+migration queue, remediation plan, issue log, and earlier handoff. The
+[discovery audit](update-discovery.md) in Git covers the per-package source
+research. The local verification reports and runtime notes under
+`tmp/baseline/` preserve the evidence behind the plans and issue log.
+
+A notes transfer archive uses repository-relative paths. Restore its `tmp/`
+tree at the root of the destination checkout so the relative links still point
+to their intended files. Some links rely on disks, archives, logs, or images
+from the local evidence directories listed above. Use this handoff and the
+package runbook for the current workflow. The original notes also document
+older workflows and checkpoints.
 
 ## First run on the destination
 
