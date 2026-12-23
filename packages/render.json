@@ -3,9 +3,12 @@
   "version": "31.0",
   "baseline": "2.1.12",
   "updates": {
-    "type": "manual",
+    "type": "archive_member",
     "url": "https://aminet.net/package/dev/misc/renderlib68k",
-    "reason": "Compare the embedded versions of the 68020 builds. The available bundles span CPU variants and require a binary version check against the pinned 31.0 build."
+    "path": "Libs/render.library",
+    "memberSources": {"Libs/render.library": {"archive": "renderlib68k.lha", "source": "RenderLib_v32/libs/render.library"}},
+    "monitorArchives": {"renderlib68k.lha": {"url": "https://ftp.fau.de/aminet/dev/misc/renderlib68k.lha", "extractor": "7zip"}},
+    "reason": "Compare the installed 31.0 68020 build against the current 32.0 68020/030 no-FPU member. Changed bytes need runtime compatibility review before adoption."
   },
   "archives": {},
   "runtimeDependencies": [],

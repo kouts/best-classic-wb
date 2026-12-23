@@ -39,6 +39,81 @@ def literal_operation_path(path):
     return not any(char in path for char in "#?[]()|~'%$`;<>\t\x00")
 
 
+def seven_zip_program():
+    return shutil.which("7z.exe") or str(
+        Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "7-Zip" / "7z.exe"
+    )
+
+
+def archive_members(path, extractor, *, timeout=None):
+    if extractor == "7zip":
+        command = [seven_zip_program(), "l", "-ba", "-slt", "-sccUTF-8", str(path)]
+    else:
+        command = ["tar.exe", "--options", "lha:hdrcharset=ISO-8859-1", "-tf", str(path)]
+    result = subprocess.run(command, capture_output=True, check=True, timeout=timeout)
+    lines = result.stdout.decode("utf-8", errors="replace").splitlines()
+    if extractor == "7zip":
+        paths = []
+        for line in lines:
+            if line.startswith("Path = "):
+                paths.append(line.removeprefix("Path = "))
+            elif line == "Folder = +" and paths:
+                paths[-1] += "/"
+    else:
+        paths = lines
+    return [path.replace("\\", "/").removeprefix("./") for path in paths]
+
+
+def require_exact_member(listed, member):
+    matches = [path for path in listed if path.rstrip("/").casefold() == member.casefold()]
+    if matches != [member]:
+        reason = "Ambiguous" if len(matches) > 1 else "Missing exact"
+        raise ValueError(f"{reason} archive member {member}. Supply a reviewed mapping.")
+
+
+def read_sds_sfx_member(path, member):
+    lsar = shutil.which("lsar") or shutil.which("lsar.exe")
+    unar = shutil.which("unar") or shutil.which("unar.exe")
+    if not lsar or not unar:
+        raise FileNotFoundError("SDS archive checks need lsar and unar on PATH.")
+    listing = subprocess.run([lsar, "-j", "--", str(path)], capture_output=True, check=True, timeout=30)
+    archive = json.loads(listing.stdout)
+    if archive.get("lsarFormatName") != "SDS Software SFX":
+        raise ValueError(f"Expected an SDS Software self-extractor for {path.name}.")
+    entries = archive["lsarContents"]
+    require_exact_member([entry["XADFileName"] for entry in entries], member)
+    index = next(entry["XADIndex"] for entry in entries if entry["XADFileName"] == member)
+    if type(index) is not int or index < 0:
+        raise ValueError(f"Invalid SDS archive index for {member}.")
+    # Older Windows unar releases interpret "-o -" as a directory name.
+    with TemporaryDirectory() as output:
+        command = [unar, "-q", "-D", "-o", output, "-i", "--", str(path), str(index)]
+        subprocess.run(command, capture_output=True, check=True, timeout=30)
+        return (Path(output) / relative_path(member)).read_bytes()
+
+
+def read_archive_member(path, extractor, member):
+    member = relative_path(member).as_posix()
+    # 7-Zip treats brackets literally when wildcard matching is disabled with -spd.
+    literal_check = member.replace("'", "")
+    if extractor == "7zip":
+        literal_check = literal_check.replace("[", "").replace("]", "")
+    if not literal_operation_path(literal_check):
+        raise ValueError(f"Expected a literal archive member path: {member}")
+    if extractor == "sds_sfx":
+        data = read_sds_sfx_member(path, member)
+    else:
+        require_exact_member(archive_members(path, extractor, timeout=30), member)
+        if extractor == "7zip":
+            command = [seven_zip_program(), "x", "-so", "-spd", "-ssc", "-bsp0", "--", str(path), member]
+        else:
+            command = ["tar.exe", "--options", "lha:hdrcharset=ISO-8859-1", "-xOf", str(path), "--", member]
+        data = subprocess.run(command, capture_output=True, check=True, timeout=30).stdout
+    if not data:
+        raise ValueError(f"No file content in archive member {member}.")
+    return data
+
+
 def load_package(package):
     if relative_path(package).name != package:
         raise ValueError("Use a package ID from the packages directory.")
@@ -94,10 +169,7 @@ def extract_payload(source, directory, archive):
             device.close()
         return
     if extractor == "7zip":
-        seven_zip = shutil.which("7z.exe") or (
-            Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "7-Zip" / "7z.exe"
-        )
-        command = [str(seven_zip), "x", "-y", "-bso0", "-bsp0", f"-o{directory}", str(source)]
+        command = [seven_zip_program(), "x", "-y", "-bso0", "-bsp0", f"-o{directory}", str(source)]
     elif extractor == "tar":
         command = [
             "tar.exe", "--options", "lha:hdrcharset=ISO-8859-1", "-xf",

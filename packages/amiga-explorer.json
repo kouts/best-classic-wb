@@ -2,10 +2,19 @@
   "name": "Amiga Explorer",
   "version": "10.0.0.0",
   "baseline": "2.1.12",
+  "updates": {
+    "type": "archive_member",
+    "paths": [
+      "Programs/Amiga Explorer/AExplorer",
+      "Programs/Amiga Explorer/Setup.rexx"
+    ],
+    "url": "https://www.amigaforever.com/ae/",
+    "reason": "Verify the changed Amiga server or bootstrap version and compatibility, including Workbench launch and serial bootstrap behavior."
+  },
   "archives": {
     "amiga-explorer-10-setup.exe": {
       "url": "https://cdn.cloanto.com/pub/amigaforever/amiga-explorer-10-setup.exe",
-      "sha256": "068fdfc9f4674fca1e232ef9ab2d7293f0c5a413891a4d900d067090f9a0e140",
+      "sha256": "a43ce6ce1dd3f683b967f08270106f2d8130859cc070fc1c20205f40ac592dbc",
       "extractor": "7zip"
     },
     "amiga-explorer-7-setup.exe": {
@@ -18,7 +27,7 @@
     "aesetup-x86.msi": {
       "archive": "amiga-explorer-10-setup.exe",
       "source": "aesetup-x86.msi",
-      "sha256": "d4bb1e1b23833e4b89d51ad0a8471c1eb1108a31f0f850cf83a2ccd6ca8ffcec",
+      "sha256": "6b70f655c5f09c2a190ce508cd555fffd841cb102a0906ba8eaf3bffd76df1e6",
       "extractor": "7zip"
     },
     "Data1.cab": {
@@ -46,7 +55,7 @@
     "ARexx and SER: for the manual serial-bootstrap script"
   ],
   "notes": [
-    "The Amiga m68k server and Setup.rexx 1.0 match both the x86 and x64 paths in the published Cloanto Windows 10.0.2.0 setup. The manifest uses the x86 MSI cabinet for these identical members.",
+    "The Amiga m68k server and Setup.rexx 1.0 matched both MSI cabinets in Cloanto's original Windows 10.0.2.0 setup. The refreshed Windows installer and x86 MSI contain the same pinned x86 Data1.cab and Amiga files by SHA-256.",
     "README.TXT matches the 7.0.1.0 Windows installer cabinets. The checked BCWB inputs preserve the drawer, server and readme icons. The shipped server icon specifies CONNECTION=AUTO, serial.device unit 0 at 19200 and bsdsocket.library for TCP/IP.",
     "Workbench launches AExplorer from Programs/Amiga Explorer. Setup.rexx is a separate bootstrap that reads SER: into RAM:Setup2 and runs it. The shared startup scripts and WBStartup contain no AExplorer entry."
   ],

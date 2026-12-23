@@ -108,7 +108,7 @@ MiamiDx 1.0c uses Holger Kruse’s two Aminet archives for the program, tools, E
 
 The `cnet` entry owns the standard 68020+ SANA-II driver 1.9 and its English guide. The `3c589` entry owns the 1.5 device and the archive's English manual at the installed `3c589.guide` path. Both use the shared `DEVS:Networks` drawer. The separately catalogued `pccard` entry supplies the library used by 3c589. [cnet archive](https://se.aminet.net/driver/net/cnetdevice.lha) [3c589 archive](https://se.aminet.net/driver/net/3c589.lha)
 
-Amiga Explorer maps the literal `Programs/Amiga Explorer` drawer and six files. Cloanto's 10.0.2.0 Windows setup contains the identical 68k AExplorer 10.0.0.0 and Setup.rexx 1.0 in both its x86 and x64 cabinets. Cloanto's 7.0.1.0 Windows setup supplies the exact stock README.TXT. The checked BCWB drawer, tool and project icons preserve the stock artwork and settings. Workbench opens the AExplorer icon with AUTO transport. Setup.rexx is the separate ARexx bootstrap for SER:. [Current Cloanto setup](https://cdn.cloanto.com/pub/amigaforever/amiga-explorer-10-setup.exe) [Legacy Cloanto setup](https://cdn.cloanto.com/pub/amigaforever/legacy/amiga-explorer-7-setup.exe)
+Amiga Explorer maps the literal `Programs/Amiga Explorer` drawer and six files. Cloanto's original 10.0.2.0 Windows setup contained the same 68k AExplorer 10.0.0.0 and Setup.rexx 1.0 in both its x86 and x64 cabinets. The refreshed Windows installer and x86 MSI contain the same pinned x86 cabinet and Amiga files by SHA-256. Cloanto's 7.0.1.0 Windows setup supplies the exact stock README.TXT. The checked BCWB drawer, tool and project icons preserve the stock artwork and settings. Workbench opens the AExplorer icon with AUTO transport. Setup.rexx is the separate ARexx bootstrap for SER:. [Current Cloanto setup](https://cdn.cloanto.com/pub/amigaforever/amiga-explorer-10-setup.exe) [Legacy Cloanto setup](https://cdn.cloanto.com/pub/amigaforever/legacy/amiga-explorer-7-setup.exe)
 
 DoMIME 1.0 matches the m68k command in DefIcons44. The shipped command looks up suffixes in Voyager-format `ENV:MIME.prefs` and can dispatch a project to a viewer. Workbench dispatch uses the separately owned WBStartEmu library. The stock installation contains no MIME.prefs or icon configured to use DoMIME. [DefIcons44 archive](https://se.aminet.net/util/wb/DefIcons44.lha)
 
@@ -218,13 +218,34 @@ The installer uses `COPY CLONE` for files and `COPY ALL CLONE` for package-owned
 
 Verification checks installed paths, file contents, protection bits, and comments. A manifest can mark a drawer with `"shared": true` to verify its metadata and listed files while allowing other owners' entries inside it. Timestamps and full system startup behavior need separate tests. Use these builds locally while the release packaging format is being evaluated.
 
-## Rebuild the full 2.1.12 distribution
+## Rebuild from the archive cache
 
-Keep a copy of the published 2.1.12 ZIP, the vanilla AmigaOS 3.2.2.1 hardfile, and a stock-installed reference hardfile locally. The published ZIP supplies the exact path layout and ZIP metadata. The catalogue supplies every BCWB_Files payload member from pinned archives or checked BCWB sources. The checkout supplies the installer and other top-level release assets. The builder verifies every assembled file against the published release.
+Use the [Windows build setup](#build-on-windows) and run from the repository root in PowerShell. Copy `tmp/baseline/distribution-archives/` from the machine with the verified cache and place the published `BestClassicWB-v2.1.12.zip` beside it under `tmp/baseline/`. Keep a copy of both with the corresponding Git commit. The updater checkout has 133 unique top-level archive pins. The builder extracts and verifies nested archives from their pinned parents during the build.
 
 ```powershell
-& $python tools/update_report.py fetch-pinned --archives tmp/archives
-& $python tools/distribution.py build --stock-zip tmp/baseline/BestClassicWB-v2.1.12.zip --archives tmp/archives --output tmp/rebuilt/BestClassicWB.zip
+$python = 'tmp/package-venv/Scripts/python.exe'
+$cache = 'tmp/baseline/distribution-archives'
+$stock = 'tmp/baseline/BestClassicWB-v2.1.12.zip'
+$output = 'tmp/development/BestClassicWB.zip'
+& $python tools/distribution.py build --development --stock-zip $stock --archives $cache --output $output
+```
+
+The build reads local inputs and works offline once the cache and tools are in place. It checks the stock ZIP SHA-256 (`e6bc79df8caf0c1fe559d34bc05a626f29b833e9aaa7e710e65514b56352e5d9`), the archive pins, and the assembled file hashes. It writes the ZIP and a sibling `BestClassicWB.sources.json` source ledger. Choose an unused output path for both files on each run.
+
+To check the cache or download missing entries, run the following command separately. It checks existing files and contacts upstream only for a missing archive. If a local file fails verification, move it out of the cache and restore the exact pinned copy. If the publisher has replaced a download, recover the pinned bytes from a backup or review the replacement and its extracted files before changing the manifest.
+
+```powershell
+& $python tools/update_report.py fetch-pinned --archives $cache
+```
+
+For the discovery and cache refresh on the 2.2.0 payload, `(Get-FileHash $output -Algorithm SHA256).Hash` should match the published 2.2.0 digest `e4ec5c59882287fbea8f6484922a75e068f1bd7c1f40625d8bfd30dcae8e6143`. Use the source ledger to trace file content when building a checkout with payload changes. Follow the [release gate](#prepare-a-verified-release) for release validation in WinUAE.
+
+## Rebuild the full 2.1.12 distribution
+
+Use a checkout with the 2.1.12 payload and matching manifest pins. Keep a copy of the published 2.1.12 ZIP, the vanilla AmigaOS 3.2.2.1 hardfile, and a stock-installed reference hardfile locally. Use the stock ZIP and archive cache for that checkout. The published ZIP supplies the exact path layout and ZIP metadata. The catalogue supplies every BCWB_Files payload member from pinned archives or checked BCWB sources. The checkout supplies the installer and other top-level release assets. The builder verifies every assembled file against the published release.
+
+```powershell
+& $python tools/distribution.py build --stock-zip $stock --archives $cache --output tmp/rebuilt/BestClassicWB.zip
 ```
 
 The builder writes the ZIP and a `.sources.json` ledger containing each file's source and SHA-256. It preserves the stock installer so relabeling, backups, moves, removals, and protection operations follow the original sequence.
@@ -253,9 +274,7 @@ Declare a new drawer in the package's `directories` list and give it a `developm
 
 For a file-to-drawer or drawer-to-file change in the full ZIP, list the old path in `developmentZipRemovals` and declare the new entry with a template of its new type. A removed stock drawer requires an explicit removal or move for each former member. New names must keep their literal spelling through the shipped Amiga UnZip.
 
-```powershell
-& $python tools/distribution.py build --development --stock-zip tmp/baseline/BestClassicWB-v2.1.12.zip --archives tmp/archives --output tmp/development/BestClassicWB.zip
-```
+Use the [cache rebuild command](#rebuild-from-the-archive-cache) to build the development ZIP.
 
 ## Prepare a verified release
 
@@ -284,6 +303,96 @@ git add -f -- release/BestClassicWB.zip
 
 Pushes to `main`, including PR merges, start the GitHub-hosted publishing job automatically. The job checks the committed ZIP's SHA-256 and confirms the merged build inputs match the ones staged with that ZIP. semantic-release then publishes the ZIP to GitHub Releases and releases the npm package using the `NPM_TOKEN` repository secret. Use manual dispatch from `main` to retry publication.
 
+## Update a local package
+
+Run bcwb-update.cmd from the checkout root after setting up the package virtual
+environment. The updater runs locally and can be used without an agent.
+In Git Bash on Windows, use `./tmp/package-venv/Scripts/python.exe tools/bcwb.py` with the same subcommands.
+
+~~~powershell
+.\bcwb-update.cmd check
+.\bcwb-update.cmd check benchtrash --json
+.\bcwb-update.cmd prepare benchtrash
+.\bcwb-update.cmd verify benchtrash
+.\bcwb-update.cmd apply benchtrash --issue 'reference to the reproduced bug'
+~~~
+
+The check reads every package manifest by default. Pass package IDs or repeat
+`--package ID` to check a subset. A manual entry prints the review URL and
+what to verify. Historical links document the shipped version
+or point to the parent bundle to inspect. The check continues through individual
+source errors and reports any unconfigured entries. JSON includes every selected
+entry. The command exits with status 1 if any selected source fails. Use the
+existing archive audit separately to check pinned archive integrity.
+
+Run `check tar copyicon amiga-explorer --json` to compare those shipped files
+with their current downloads. The check uses the installed file mapping in
+each manifest. When the archive hash changes, it follows the mapped members,
+checking each nested archive against its pin. For Amiga Explorer it follows
+the current installer through the x86 MSI and its cabinet to compare
+`AExplorer` and `Setup.rexx`. The shipped readme comes from a separate legacy
+installer.
+
+`same_payload` confirms the files match, and `archiveChanged` shows whether
+the outer archive changed. `payload_changed` identifies the files to review.
+`check_failed` reports a download, extraction or member mapping problem.
+File comparisons provide evidence for review. Automatic preparation still
+requires a verified newer release.
+
+Preparation downloads the latest selectable version, or confirms it matches
+--version. It verifies a publisher SHA-256 when provided, records the downloaded
+hash, and checks that every mapped member in a simple single-archive candidate is
+present exactly once with the expected spelling. If the archive layout changes or
+the package needs a more complex mapping, supply a complete reviewed manifest and
+its pinned archives.
+
+~~~powershell
+$fixture = 'tmp/baseline/update-candidates/benchtrash-1.80'
+.\bcwb-update.cmd prepare benchtrash --manifest "$fixture/candidate.json" --candidate-archives "$fixture/archives"
+~~~
+
+The staged directory contains candidate.json, proposal.json, review.md, the
+archives, and candidate.hdf for a ready proposal. Read the review and the exact
+JSON diff before testing. An optional agent review can use those same files.
+The proposal directory is printed after preparation. Use package@version with
+verify or apply when a package has multiple proposals. Use --output during
+preparation and --run during verification and application to work with a
+different directory outside the tracked checkout or under tmp.
+
+Copy the reference hardfile to installed.hdf in the staged directory and boot
+that copy in WinUAE with candidate.hdf mounted read-only. Run
+Execute BCWB-Package:Install, close WinUAE, detach the transport, and cold-boot
+the copy. Test the affected route and record the results in runtime.md. Close
+WinUAE before running verify. The command records complete inventory comparison
+and binds it to the exact proposal, test disk, and notes. You can also pass
+--installed and --runtime to use evidence stored elsewhere.
+
+The local defaults can be overridden in tmp/updater/config.json. Paths can be
+absolute or relative to the repository root. Omitted keys keep their defaults.
+
+~~~json
+{
+  "reference": "tmp/baseline/post-parity-icon-followup/test.hdf",
+  "stockZip": "tmp/baseline/BestClassicWB-v2.1.12.zip",
+  "archiveCache": "tmp/baseline/distribution-archives",
+  "runs": "tmp/updates"
+}
+~~~
+
+Prepare, verify, and apply use a clean checkout. If the commit, staged inputs,
+reference, or verification evidence changes, prepare or verify the applicable
+step again. Apply is explicit maintainer approval for the tested update and
+requires a reproduced issue reference. It supports changed bytes at existing
+archive-backed paths with the same Amiga metadata. Use the candidate tools below
+for reviewed path or metadata changes.
+
+Apply builds and compares the ZIP in an isolated worktree. On success it switches
+the current checkout to update/<package>-<version> (or --branch) and leaves the
+manifest and payload changes unstaged. The development ZIP, source ledger, and
+application record are in the proposal's build drawer. Candidate validation and
+fresh-install release verification are separate steps. Follow the verified
+release procedure before staging release assets.
+
 ## Check upstream inputs
 
 ```powershell
@@ -300,7 +409,27 @@ The report records pinned archive integrity and release discovery separately. An
 
 - BenchTrash reads the `Version:` header from its [Aminet readme](https://ftp.fau.de/aminet/util/wb/BenchTrash.readme) and compares it with the pinned repack version 1.76.3. NewMeter reads the [publisher's readme](https://thomas-rapp.hier-im-netz.de/downloads/newmeter.readme) and compares it with NewMeter 1.466. The report includes the candidate archive URL for review. Candidate file verification happens during preparation.
 - iGame checks [GitHub Releases](https://github.com/MrZammler/iGame/releases). Add `--candidates tmp/update-candidates` to download the selected GitHub asset locally and compare its SHA-256 with the publisher digest when available.
-- render.library reports `manual_review` so the maintainer can check the relevant 68020 binary. Unconfigured packages report `pinned_archive_check_only`. An ambiguous or unreadable version header reports `version_unverified`, and a failed request reports `check_failed`.
+- Unconfigured packages report `pinned_archive_check_only`. An ambiguous or unreadable version header reports `version_unverified`, and a failed request reports `check_failed`.
+
+A rule with type `archive_link` scans a publisher page for a single HTTPS archive link on the same host. Its `assetPattern` matches the archive filename and captures a numeric version in a named `version` group. Both WHDLoad packages use this rule to select the versioned user LZX. Multiple matching links require review.
+
+Directory Opus uses `prerelease_advisory` to find the newest beta above the pinned stable version on the Directory Opus 4 project feed. It reports `prerelease_available` with a manual review link. Check 68k and configuration compatibility before preparing a beta candidate.
+
+For `archive_member` rules, `updates.archiveUrl` may override the pinned archive URL for monitoring. It can name either a faster mirror whose complete archive SHA-256 matches the pin, or a verified live release channel whose archive has changed. In both cases the build pin remains unchanged and the checker compares exact monitored member hashes; live channels must also have evidence that they belong to the same publisher and product/version family. Changed member bytes require review.
+
+When selected installed paths come from multiple pinned root archives, `updates.archiveUrls` may map each root archive filename to its verified monitoring URL. Each root is fetched once and reported separately; any changed installed member makes the aggregate result require review.
+
+Some file comparisons watch preserved bundles such as AIAB or DefIcons44. They report the selected member's current bytes and can flag a change at the source URL. Discovery of a newly published archive under a different URL still requires a release feed or source research.
+
+`updates.memberSources` can map a selected installed path to an alternate direct member in an already pinned top-level archive. The installed path and `pinnedMemberSha256` remain the shipped baseline. The checker reads explicitly mapped members even when the archive digest matches. A mapping may add `upstreamSha256` for the upstream source of a locally patched file or for a separately tracked public release, as with DMS and NewIconEmu. The report includes `upstreamMemberSha256` and returns `same_upstream` when the live member matches that reference. A mismatch returns `payload_changed` with a manual review link. `updates.monitorArchives` declares a discovery-only `{url, extractor}` source for explicit mappings without an archive baseline. These sources report a null pinned archive digest.
+
+An `archive_member` rule can also report a `releaseAdvisory` alongside the primary file comparison. LhA, mpega, ZIP, xadmaster and Voodoo-X use this to identify separate releases or development versions for compatibility review. The JSON result retains the file status and includes the advisory version and source. An unavailable or ambiguous advisory source returns `check_failed`.
+
+The DMS live check uses the `sds_sfx` extractor. Put both `lsar` and `unar` on PATH. The checker lists the SDS archive and extracts the selected member as data. Use the command-line tools for Windows, or the `unar` package on Debian and Ubuntu. [The Unarchiver command-line tools](https://theunarchiver.com/command-line)
+
+`github_advisory` checks GitHub's latest stable release and selects one asset matching `assetPattern`. For a newer release it reports `release_advisory` with the tag, version, asset link and compatibility review instructions. Candidate preparation begins after maintainer review. Use `comparisonVersion` and a full-match `tagPattern` with a named `version` group when release tags include dates or product text. Same and older versions retain their version status.
+
+`aminet_successor_advisory` uses `url` for the Aminet directory, `baselineArchive` for the catalogue-relative archive path, and `archivePattern` for the filenames to inspect. It reads the sidecar readme for each matching sibling archive. A match needs a `Replaces:` header that names the exact baseline path, an `Architecture:` header that matches the configured family with an optional minimum OS version, and a matching `Author:` header when `authorPattern` is set. The check returns `release_advisory` with the matching archives and review links, `no_verified_successor` when no readme matches, or `check_failed` when a relevant readme is unavailable. An upload with a different filename pattern or a missing replacement declaration still needs manual discovery. The check reads metadata only.
 
 Review candidates explicitly before adopting any update.
 
