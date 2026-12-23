@@ -2,7 +2,6 @@
 <HEAD>
 <TITLE>WHDLoad Resload API (autodoc)</TITLE>
 <meta http-equiv="content-type" content="text/html; charset=iso-8859-1">
-<!-- $Id: autodoc2html.pl 1.2 2014/12/10 22:17:40 wepl Exp wepl $ -->
 </HEAD>
 <BODY>
 <PRE>
@@ -41,6 +40,7 @@ TABLE OF CONTENTS
 <a href="#resload_ProtectRemove">WHDLoad/resload_ProtectRemove</a>
 <a href="#resload_ProtectSMC">WHDLoad/resload_ProtectSMC</a>
 <a href="#resload_ProtectWrite">WHDLoad/resload_ProtectWrite</a>
+<a href="#resload_ReadJoyPort">WHDLoad/resload_ReadJoyPort</a>
 <a href="#resload_Relocate">WHDLoad/resload_Relocate</a>
 <a href="#resload_SaveFile">WHDLoad/resload_SaveFile</a>
 <a href="#resload_SaveFileOffset">WHDLoad/resload_SaveFileOffset</a>
@@ -302,6 +302,7 @@ logical values used for return codes (see dos/dos.i):
                                   frequency the custom chips operate on, the
                                   value is taken from the execbase (see NDK
                                   include file 'exec/execbase.i')
+        <a name="WHDLTAG_EXPMEMSIZE_GET">WHDLTAG_EXPMEMSIZE_GET</a>  - gets the size of ExpMem allocated by WHDLoad
         <a href="#WHDLTAG_IOERR_GET">WHDLTAG_IOERR_GET</a>       - gets the DOS error code of a previously
                                   called resload function
         <a name="WHDLTAG_KEYTRANS_GET">WHDLTAG_KEYTRANS_GET</a>    - get a pointer to a table to perform a 'rawkey
@@ -341,12 +342,12 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 clr.l   -(a7)                           ;TAG_DONE
                 clr.l   -(a7)                           ;data to fill
-                move.l  #<a href="#WHDLTAG_ATTNFLAGS_GET">WHDLTAG_ATTNFLAGS_GET</a>,-(a7)
+                pea     <a href="#WHDLTAG_ATTNFLAGS_GET">WHDLTAG_ATTNFLAGS_GET</a>
                 move.l  a7,a0
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_Control">resload_Control</a>,a2)
                 move.w  (6,a7),d0                       ;D0 = AttnFlags
-                lea     (12,a7),a7                      ;restore sp
+                add     #12,a7                          ;restore sp
                 btst    #AFB_68020,d0
                 beq     .no68020
                 ...
@@ -446,11 +447,11 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 clr.l   -(a7)                           ;TAG_DONE
                 pea     (_af,pc)                        ;function
-                move.l  #<a href="#WHDLTAG_CBAF_SET">WHDLTAG_CBAF_SET</a>,-(a7)         ;tag
+                pea     <a href="#WHDLTAG_CBAF_SET">WHDLTAG_CBAF_SET</a>                ;tag
                 move.l  a7,a0
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_Control">resload_Control</a>,a2)
-                lea     (12,a7),a7                      ;restore sp
+                add     #12,a7                          ;restore sp
                 moveq   #2,d0                           ;length
                 lea     ($BABE),a0                      ;address
                 jsr     (<a href="#resload_ProtectWrite">resload_ProtectWrite</a>,a2)       ;protect area
@@ -470,11 +471,11 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 clr.l   -(a7)                           ;TAG_DONE
                 pea     (_af,pc)                        ;function
-                move.l  #<a href="#WHDLTAG_CBAF_SET">WHDLTAG_CBAF_SET</a>,-(a7)         ;tag
+                pea     <a href="#WHDLTAG_CBAF_SET">WHDLTAG_CBAF_SET</a>                ;tag
                 move.l  a7,a0
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_Control">resload_Control</a>,a2)
-                lea     (12,a7),a7                      ;restore sp
+                add     #12,a7                          ;restore sp
                 moveq   #4,d0                           ;length
                 lea     ($24),a0                        ;address
                 jsr     (<a href="#resload_ProtectWrite">resload_ProtectWrite</a>,a2)       ;protect area
@@ -534,11 +535,11 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 clr.l   -(a7)                           ;TAG_DONE
                 pea     (_cbswitch,pc)                  ;function
-                move.l  #<a href="#WHDLTAG_CBSWITCH_SET">WHDLTAG_CBSWITCH_SET</a>,-(a7)     ;tag
+                pea     <a href="#WHDLTAG_CBSWITCH_SET">WHDLTAG_CBSWITCH_SET</a>            ;tag
                 move.l  a7,a0
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_Control">resload_Control</a>,a2)
-                lea     (12,a7),a7                      ;restore sp
+                add     #12,a7                          ;restore sp
                 ...
      _cbswitch  move.l  (_c2,pc),(_custom+cop2lc)
                 jmp     (a0)                            ;return
@@ -603,11 +604,11 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 clr.l   -(a7)                           ;TAG_DONE
                 pea     $1fe                            ;noop
-                move.l  #<a href="#WHDLTAG_CUST">WHDLTAG_CUST_WRITE</a>,-(a7)
+                pea     <a href="#WHDLTAG_CUST">WHDLTAG_CUST_WRITE</a>
                 move.l  a7,a0
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_Control">resload_Control</a>,a2)
-                lea     (12,a7),a7                      ;restore sp
+                add     #12,a7                          ;restore sp
                 ...
         Detect any writes to the vposw, vhposw and copjmp registers:
                 ...
@@ -675,12 +676,12 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 clr.l   -(a7)                           ;TAG_DONE
                 clr.l   -(a7)                           ;data to fill
-                move.l  #<a href="#WHDLTAG_IOERR_GET">WHDLTAG_IOERR_GET</a>,-(a7)        ;tag
+                pea     <a href="#WHDLTAG_IOERR_GET">WHDLTAG_IOERR_GET</a>               ;tag
                 move.l  a7,a0
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_Control">resload_Control</a>,a2)
                 move.l  (4,a7),d0                       ;D0 = IoErr
-                lea     (12,a7),a7                      ;restore sp
+                add     #12,a7                          ;restore sp
                 ...
 
    NOTE
@@ -713,7 +714,7 @@ logical values used for return codes (see dos/dos.i):
 
    EXAMPLE
                 ...
-                lea     $1000,a0                ;at address $1000
+                lea     ($1000),a0              ;at address $1000
                 move.l  #256,d0                 ;up to address $1100
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_CRC16">resload_CRC16</a>,a2)
@@ -958,7 +959,7 @@ logical values used for return codes (see dos/dos.i):
                 move.l  #880*512,d0             ;from block 880
                 move.l  #2*512,d1               ;2 blocks
                 moveq   #1,d2                   ;disk 1
-                lea     $80000,a0               ;destination
+                lea     ($80000),a0             ;destination
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_DiskLoad">resload_DiskLoad</a>,a2)
                 ...
@@ -1010,7 +1011,7 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 move.l  #880*512,d0             ;from block 880
                 move.l  #2*512,d1               ;2 blocks
-                lea     $80000,a0               ;destination
+                lea     ($80000),a0             ;destination
                 sub.l   a1,a1                   ;tag list
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_DiskLoadDev">resload_DiskLoadDev</a>,a2)
@@ -1228,7 +1229,7 @@ logical values used for return codes (see dos/dos.i):
                 bne     .file_exist
                 clr.l   -(a7)                           ;TAG_DONE
                 clr.l   -(a7)                           ;data to fill
-                move.l  #<a href="#WHDLTAG_IOERR_GET">WHDLTAG_IOERR_GET</a>,-(a7)
+                pea     <a href="#WHDLTAG_IOERR_GET">WHDLTAG_IOERR_GET</a>
                 move.l  a7,a0
                 jsr     (<a href="#resload_Control">resload_Control</a>,a2)
                 tst.l   (4,a7)
@@ -1328,16 +1329,16 @@ logical values used for return codes (see dos/dos.i):
         if <a href="#WHDL_NoError">WHDLF_NoError</a> is set, the function only returns on success
 
    EXAMPLE
-                ...
-                move.l  #_bufend-_buf,d0
-                lea     (_savepath,pc),a0
-                lea     (_buf,pc),a1
-                move.l  (_resload,pc),a2
-                jsr     (<a href="#resload_ListFiles">resload_ListFiles</a>,a2)
-                ...
-        _buf      ds.b    1000
+                   ...
+                   move.l  #_bufend-_buf,d0
+                   lea     (_savepath,pc),a0
+                   lea     (_buf,pc),a1
+                   move.l  (_resload,pc),a2
+                   jsr     (<a href="#resload_ListFiles">resload_ListFiles</a>,a2)
+                   ...
+        _buf       ds.b    1000
         _bufend
-        _savepath dc.b  "save",0
+        _savepath  dc.b  "save",0
 
 
    NOTE
@@ -1381,8 +1382,8 @@ logical values used for return codes (see dos/dos.i):
 
    EXAMPLE
                 ...
-                lea     (_filename),a0          ;name
-                lea     $1000.w,a1              ;destination
+                lea     (_filename,pc),a0       ;name
+                lea     ($1000),a1              ;destination
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_LoadFile">resload_LoadFile</a>,a2)
                 ...
@@ -1430,8 +1431,8 @@ logical values used for return codes (see dos/dos.i):
 
    EXAMPLE
                 ...
-                lea     (_filename),a0          ;name
-                lea     $1000.w,a1              ;destination
+                lea     (_filename,pc),a0       ;name
+                lea     ($1000),a1              ;destination
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_LoadFileDecrunch">resload_LoadFileDecrunch</a>,a2)
                 ...
@@ -1478,7 +1479,7 @@ logical values used for return codes (see dos/dos.i):
                 move.l  #512,d0                 ;size
                 move.l  #$4000,d1               ;offset
                 lea     (_repo,pc),a0           ;name
-                lea     $5ac20,a1               ;destination
+                lea     ($5ac20),a1             ;destination
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_LoadFileOffset">resload_LoadFileOffset</a>,a2)
                 ...
@@ -1572,10 +1573,10 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 move.l  a0,-(a7)                ;file name
                 move.l  a1,-(a7)                ;loading address
-                lea     _logmsg,a0
-                move.l  (_resload),a2
+                lea     (_logmsg,pc),a0
+                move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_Log">resload_Log</a>,a2)
-                add.w   #8,a7                   ;free parameters
+                add     #8,a7                   ;free parameters
                 ...
    _logmsg      dc.b    "%5lx %s",0
 
@@ -1631,9 +1632,34 @@ logical values used for return codes (see dos/dos.i):
                         option ButtonWait/S has been specified
         PL_IFC?         starts a conditional block which is executed only if
                         option Custom?/N has been specified, ? can be 1..5
+        PL_IFC?EQ word  starts a conditional block which is executed only if
+                        the low word of option Custom?/N is equal to the
+                        specified word value, ? can be 1..5
+        PL_IFC?RG low,high starts a conditional block which is executed only if
+                        the low word of option Custom?/N is equal or signed
+                        between the specified word values low and high,
+                        ? can be 1..5
         PL_IFC?X bit    starts a conditional block which is executed only if
                         the specified bit is set in the option Custom?/N,
                         ? can be 1..5, bit must be 0..31
+        PL_IFVB lbl     starts a conditional block which is executed only if
+                        the byte value at the address where lbl points to in
+                        the slave is not zero
+        PL_IFVL lbl     starts a conditional block which is executed only if
+                        the long value at the address where lbl points to in
+                        the slave is not zero
+        PL_IFVW lbl     starts a conditional block which is executed only if
+                        the word value at the address where lbl points to in
+                        the slave is not zero
+        PL_IFVBEQ lbl,byte starts a conditional block which is executed only if
+                        the byte value at the address where lbl points to in
+                        the slave is equal to the specified byte value
+        PL_IFVLEQ lbl,long starts a conditional block which is executed only if
+                        the long value at the address where lbl points to in
+                        the slave is equal to the specified long value
+        PL_IFVWEQ lbl,word starts a conditional block which is executed only if
+                        the word value at the address where lbl points to in
+                        the slave is equal to the specified word value
         PL_ELSE         start a block which is executed alternatively to the
                         previous if condition block
         PL_ENDIF        closes the previous IF/ELSE block
@@ -1645,6 +1671,9 @@ logical values used for return codes (see dos/dos.i):
         PL_AB off,byte  adds the byte at destination+offset
         PL_AL off,long  adds the long at destination+offset
         PL_AW off,word  adds the word at destination+offset
+        PL_ANDB off,byte ands the byte at destination+offset
+        PL_ANDL off,long ands the long at destination+offset
+        PL_ANDW off,word ands the word at destination+offset
         PL_B off,byte   writes the given byte to destination+offset
         PL_C off,len    clears the memory at destination+offset in the given
                         length, max 65536 bytes
@@ -1686,6 +1715,12 @@ logical values used for return codes (see dos/dos.i):
                         example below (string)
         PL_STR0 off,str writes the given string plus a 0-byte to destination+
                         offset, see example below (string 0-terminated)
+        PL_VB off,lbl   writes the byte where lbl points to in the slave to
+                        destination+offset (value)
+        PL_VL off,lbl   writes the long where lbl points to in the slave to
+                        destination+offset (value)
+        PL_VW off,lbl   writes the word where lbl points to in the slave to
+                        destination+offset (value)
         PL_W off,word   writes the given word to destination+offset
 
         Other commands which do not really change the patch destination:
@@ -1783,7 +1818,7 @@ logical values used for return codes (see dos/dos.i):
    FUNCTION
         This function is similar to <a href="#resload_Patch">resload_Patch</a>. But instead of patching a
         memory block at a specific address a segment list will be modified. A
-        segment list is list of linked memory regions and usually returned by
+        segment list is a list of linked memory regions and usually returned by
         dos.LoadSeg or <a href="#resload_Relocate">resload_Relocate</a> with <a href="#WHDLTAG_LOADSEG">WHDLTAG_LOADSEG</a>.
 
    INPUTS
@@ -1817,6 +1852,8 @@ logical values used for return codes (see dos/dos.i):
         The routine performs automatically a <a href="#resload_FlushCache">resload_FlushCache</a> before
         returning.
         requires <a href="#ws_Version">ws_Version</a> &gt;= 15
+        Command PL_A when referencing offsets outside the first segment
+        requires at least WHDLoad version 19.1 to work.
 
    SEE ALSO
         <a href="#resload_Patch">resload_Patch</a>
@@ -1849,8 +1886,8 @@ logical values used for return codes (see dos/dos.i):
 
    EXAMPLE
                 ...
-                moveq   #4,d0                   ;one longword
-                lea     $4070,a0                ;address
+                moveq   #4,d0                     ;one longword
+                lea     ($4070),a0                ;address
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_ProtectRead">resload_ProtectRead</a>,a2)
                 ...
@@ -1952,7 +1989,7 @@ logical values used for return codes (see dos/dos.i):
    EXAMPLE
                 ...
                 moveq   #4,d0                   ;one longword
-                lea     $64,a0                  ;address
+                lea     ($64),a0                ;address
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_ProtectReadWrite">resload_ProtectReadWrite</a>,a2)
                 ...
@@ -2049,7 +2086,7 @@ logical values used for return codes (see dos/dos.i):
    EXAMPLE
                 ...
                 moveq   #4,d0                   ;one longword
-                lea     $64,a0                  ;address
+                lea     ($64),a0                ;address
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_ProtectRemove">resload_ProtectRemove</a>,a2)
                 ...
@@ -2136,7 +2173,7 @@ logical values used for return codes (see dos/dos.i):
         enable SMC-detection for the area $10000..$3e000:
                 ...
                 move.l  #$2e000,d0              ;length
-                lea     $10000,a0               ;address
+                lea     ($10000),a0             ;address
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_ProtectSMC">resload_ProtectSMC</a>,a2)
                 ...
@@ -2188,7 +2225,7 @@ logical values used for return codes (see dos/dos.i):
    EXAMPLE
                 ...
                 moveq   #4,d0                   ;one longword
-                lea     $64,a0                  ;address
+                lea     ($64),a0                ;address
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_ProtectWrite">resload_ProtectWrite</a>,a2)
                 ...
@@ -2243,6 +2280,106 @@ logical values used for return codes (see dos/dos.i):
         <a href="#resload_ProtectRead">resload_ProtectRead</a>, <a href="#resload_ProtectReadWrite">resload_ProtectReadWrite</a>, <a href="#resload_ProtectRemove">resload_ProtectRemove</a>
 
 </pre><hr><pre>
+<a name="resload_ReadJoyPort">WHDLoad/resload_ReadJoyPort</a>
+
+   NAME
+        <a href="#resload_ReadJoyPort">resload_ReadJoyPort</a> -- return the state of the selected joy/mouse port
+
+   SYNOPSIS
+        state = <a href="#resload_ReadJoyPort">resload_ReadJoyPort</a>(port/flags)
+         D0                            D0
+        ULONG                         ULONG
+
+   FUNCTION
+        This function returns the type and the current position/button state of
+        the controller connected to the specified port. The result returned is
+        compatible to the result of lowlevel.library/ReadJoyPort.
+
+        On the first call to this routine or when the DETECT flag is specified
+        it tries to detect the type of the controller. Currently only a
+        CD32-joypad can be detected. So the returned type is either GAMECTRL if
+        detected or JOYSTK if not.
+
+        Because of technical limitations the status of a CD32-joypad can only
+        be queried in specific time intervals. To handle this all results from
+        the execution of this function are cached. The measured value for the
+        time intervals used is ciaa.ciatodlow. If this value is unchanged
+        compared to the previous call to this function for the same port
+        number, the cached result is returned immediately.
+        If the DETECT flag is specified and ciaa.ciatodlow is unchanged also
+        the cached result is returned. The detection request is remembered and
+        will be performed on the next call when ciaa.ciatodlow has advanced.
+
+        If WHDLoad is run with a QuitKey option set which specifies a
+        CD32-joypad button or button combination then this function gets called
+        internally during every vertical blank interrupt. Then this function
+        will always return cached results for the used port.
+
+        Port #0 and #1 relate to the standard amiga ports where port #0 is
+        usually connected to a mouse or a second joystick/joypad.
+        The port #1 is usually connected to the first joystick/joypad.
+        Ports #2 and #3 refer to joysticks/joypads connected via a standard
+        4-player adapter via the parallel port. No CD32-joypads and only a
+        single fire button can be queried via the parallel port due limited
+        connection lines.
+
+        To get a mouse result the flag RJP_WANTMOUSE must be specified on each
+        call. Otherwise the result type is either GAMECTRL or JOYSTK. There is
+        no auto detect for mice implemented.
+
+   INPUTS
+        flags - port to read, in the range 0 to 3 plus optional flags
+                possible flags are:
+                RJP_DETECT - additionally detect connected device, this takes
+                more time and therefore should be used infrequently
+                RJP_WANTMOUSE - when specified mouse results are returned, if
+                not either GAMECTRL or JOYSTK is returned
+
+   RESULT
+        state - controller type and state bits:
+                #31-28 = type of controller (RJP_TYPE_MASK)
+                         1 = RJP_TYPE_GAMECTRL CD32-joypad
+                         2 = RJP_TYPE_MOUSE mouse
+                         3 = RJP_TYPE_JOYSTK joystick/joypad
+                   #23 = RJP_BLUE pad-blue/stop, mouse-right, stick-2nd-fire
+                   #22 = RJP_RED pad-red/select, mouse-left, stick-fire
+                   #21 = RJP_YELLOW pad-yellow/repeat
+                   #20 = RJP_GREEN pad-green/shuffle
+                   #19 = RJP_FORWARD pad-forward
+                   #18 = RJP_REVERSE pad-reverse
+                   #17 = RJP_PLAY pad-play/pause, mouse-middle, stick-3rd-fire
+                    #3 = RJP_UP
+                    #2 = RJP_DOWN
+                    #1 = RJP_LEFT
+                    #0 = RJP_RIGHT
+                 #15-8 = mouse horizontal position (RJP_MHORZ_MASK)
+                  #7-0 = mouse vertical position (RJP_MVERT_MASK)
+
+   EXAMPLE
+                ...
+                moveq   #0,d0                           ;port #0
+                move.l  (_resload,pc),a2
+                jsr     (<a href="#resload_ReadJoyPort">resload_ReadJoyPort</a>,a2)
+                btst    #RJPB_RED,d0                    ;check fire of 2nd stick
+                ...
+
+                ...
+                move.l  #RJPF_DETECT+1,d0               ;port #1 with detect
+                move.l  (_resload,pc),a2
+                jsr     (<a href="#resload_ReadJoyPort">resload_ReadJoyPort</a>,a2)
+                btst    #RJPB_PLAY,d0         ;check play/pause on a CD32-joypad
+                ...
+
+
+   NOTE
+        requires <a href="#ws_Version">ws_Version</a> &gt;= 19
+        The function sets custom.potgo = #$ff00 when port #0/1 is queried.
+        In DETECT mode when no CD32-joypad is connected the 3rd firebutton
+        (RJPB_PLAY) is always returned as not pressed.
+        This function is implemented with low overhead and may also called from
+        an interrupt while other Resload function are executing.
+
+</pre><hr><pre>
 <a name="resload_Relocate">WHDLoad/resload_Relocate</a>
 
    NAME
@@ -2295,7 +2432,7 @@ logical values used for return codes (see dos/dos.i):
         simply relocate a executable over itself
                 ...
                 lea     (_main,pc),a0           ;name
-                lea     $400,a3                 ;A3 = address for program
+                lea     ($400),a3               ;A3 = address for program
                 move.l  a3,a1                   ;destination
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_LoadFileDecrunch">resload_LoadFileDecrunch</a>,a2)
@@ -2322,7 +2459,7 @@ logical values used for return codes (see dos/dos.i):
                 jsr     (<a href="#resload_Relocate">resload_Relocate</a>,a2)
                 add.l   d0,(_freefast)
                 add.l   (12,a7),(_freechip)
-                add.w   #20,a7
+                add     #20,a7
                 ...
 
         use segment lists and <a href="#resload_PatchSeg">resload_PatchSeg</a>
@@ -2336,7 +2473,7 @@ logical values used for return codes (see dos/dos.i):
                 move.l  a7,a1                   ;tags
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_Relocate">resload_Relocate</a>,a2)
-                add.w   #5*4,a7
+                add     #5*4,a7
                 lea     (_patchlist),a0
                 move.l  (_freemem),d0
                 addq.l  #4,d0                   ;segment starts at offset 4
@@ -2396,7 +2533,7 @@ logical values used for return codes (see dos/dos.i):
                 ...
                 move.l  #512,d0                 ;size
                 lea     (_save,pc),a0           ;name
-                lea     $5ac20,a1               ;source
+                lea     ($5ac20),a1             ;source
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_SaveFile">resload_SaveFile</a>,a2)
                 ...
@@ -2446,7 +2583,7 @@ logical values used for return codes (see dos/dos.i):
                 move.l  #512,d0                 ;size
                 move.l  #$4000,d1               ;offset
                 lea     (_save,pc),a0           ;name
-                lea     $5ac20,a1               ;source
+                lea     ($5ac20),a1             ;source
                 move.l  (_resload,pc),a2
                 jsr     (<a href="#resload_SaveFileOffset">resload_SaveFileOffset</a>,a2)
                 ...
@@ -2592,33 +2729,36 @@ logical values used for return codes (see dos/dos.i):
                  '-' negative field with; converted value is to be left
                      adjusted on the filed boundary, a '-' overrides a '0' if
                      both are given
+                 ''' adds thousands separator ',' on types d and u
         width  - field width; if the converted value has fewer characters
                  than the field width, it will be padded with spaces on the
                  left to fill out the field width
         limit  - maximum number of characters to output from a string (only
-                 valid for %s)
+                 valid for type s)
         length - length modifier; specifies size of the data value from the
-                 data stream, defaults to WORD for types d, x and c, 'l'
-                 changes this to long (32-bit)
+                 data stream, defaults to WORD for types c, d, u and x, 'l'
+                 changes this to LONG (32-bit), 'll' changes this to LONG
+                 LONG (64-bit)
         type   - supported types are:
                  'b' - BSTR, 32-bit BPTR to byte count followed by a byte
                        string, or NULL terminated byte string
                        a NULL BPTR is treated as an empty string
                  'B' - BPTR, BCPL pointer, 32-bit value * 4 will by printed
                        hexadecimal
+                 'c' - single character
                  'd' - decimal
-                 'u' - unsigned decimal
-                 'x' - hexadecimal
                  's' - string, a 32-bit pointer to a NULL terminated byte
                        string. a NULL pointer is treated as an empty string
-                 'c' - single character (WORD)
+                 'u' - unsigned decimal
+                 'x' - hexadecimal
 
    INPUTS
-        buflen - length of the provided buffer
+        buflen - length of the provided buffer, can be zero to only calculate
+                the length of the resulting string
         buffer - buffer to fill with the character stream
         format - string containing formatting options using the % char
-        data stream - a stream of values (WORDs/LONGs) which are interpreted
-                according to the format string
+        data stream - a stream of values (WORD/LONG/LONGLONG) which are
+                interpreted according to the format string
 
    RESULT
         length - the amount of characters which would have been written to the
@@ -2662,6 +2802,7 @@ logical values used for return codes (see dos/dos.i):
 
    NOTE
         requires <a href="#ws_Version">ws_Version</a> &gt;= 18
+        the flag ''' and the length 'll' requires <a href="#ws_Version">ws_Version</a> &gt;= 20
 
    SEE ALSO
 
@@ -2707,6 +2848,8 @@ a possibility to quit the program to return to the OS.
                 UWORD   <a href="#ws_kickcrc">ws_kickcrc</a>
              (  LABEL   ws_SIZEOF_pre_v17 )
                 RPTR    <a href="#ws_config">ws_config</a>
+             (  LABEL   ws_SIZEOF_pre_v20 )
+                RPTR    <a href="#ws_MemConfig">ws_MemConfig</a>
                 LABEL   ws_SIZEOF
 
         <a name="ws_Security">ws_Security</a>
@@ -3024,13 +3167,18 @@ a possibility to quit the program to return to the OS.
                 Option = "BW" | "C1" | "C2" | "C3" | "C4" | "C5" ;
                         (* BW - ButtonWait, without Type  *)
                         (* C1..C5 - Custom1..5, requires Type *)
-                Type = "B" | "L" | "X" ;
+                Type = "B" | "L" | "M" | "X" ;
                         (* B - Boolean *)
                         (* L - List of values, cycle gadget, Spec is list of
                                SpecOptions *)
+                        (* M - Multi-bit list, cycle gadget on a bit range
+                               within Custom?/N, Spec is list of SpecOptions
+                               followed by ":" lo "-" hi (bit numbers, both
+                               0..31, 2 &lt;= hi-lo+1 &lt;= 31, label count
+                               &lt;= 2^(hi-lo+1)) *)
                         (* X - Boolean only 1 bit used, Spec is the bit number
                                0-31 *)
-                Spec = Number | ( SpecOption { "," SpecOption } ) ;
+                Spec = Number | ( SpecOption { "," SpecOption } [ ":" Number "-" Number ] ) ;
                 Number = [0-9] ;
                 SpecOption = Label ;
                 Label = CHR(32..255) except [,:;] ;
@@ -3038,7 +3186,18 @@ a possibility to quit the program to return to the OS.
                 On Type=Boolean (also ButtonWait) the result will be 0 for
                 unchecked and 1 for checked. On Type=List the result will be
                 0 for the first SpecOption and is incremented by 1 for each
-                subsequent SpecOption.
+                subsequent SpecOption. On Type=Multi the result is encoded
+                into the specified bit range of Custom?/N, leaving the other
+                bits of the option unchanged - this allows multiple Multi or
+                Boolean(X) entries to share a single Custom?/N.
+
+                Starting with WHDLoad 20.1 the config string is strictly
+                validated. If the string is malformed (unknown Option/Type,
+                missing ":", missing label, bit number out of range, too many
+                labels for a Multi bit range etc.) a requester is displayed
+                informing the user, then the configuration is ignored and
+                the launch continues normally. Slaves with bad config
+                strings need to be fixed.
 
                 Example:
 
@@ -3046,8 +3205,32 @@ a possibility to quit the program to return to the OS.
                 dc.b    "C1:B:Skip Intro;"
                 dc.b    "C2:X:Activate Trainer:0;"
                 dc.b    "C3:L:Load Game Position:None,1,2,3,4,5,6,7,8,9;"
-                dc.b    "C4:L:Brightness:default,+50%,+100%"
+                dc.b    "C4:L:Brightness:default,+50%,+100%;"
+                dc.b    "C5:M:Difficulty:Easy,Normal,Hard,Insane:0-1"
                 dc.b    0
+
+      The following variables are only evaluated by WHDLoad if <a href="#ws_Version">ws_Version</a>
+      is set to &gt;= 20. The following variables MUST be initialized if you set
+      <a href="#ws_Version">ws_Version</a> to &gt;= 20.
+
+        <a name="ws_MemConfig">ws_MemConfig</a>
+
+                A relative (to the start of the structure) 16-bit pointer
+                to a 0 terminated long array containing alternate memory
+                configurations. Each memory configuration consists of a long
+                for BaseMemSize and ExpMemSize. The usual restrictions for
+                these apply. Optional ExpMem is also supported. An
+                alternate memory configuration can be choosen via option
+                MemConfig/K/N. If an alternate memory configuration is used
+                WHDLoad overwrites <a href="#ws_BaseMemSize">ws_BaseMemSize</a> with the value from the
+                specified set. The size of ExpMem can be queried using
+                <a href="#resload_Control">resload_Control</a> and <a href="#WHDLTAG_EXPMEMSIZE_GET">WHDLTAG_EXPMEMSIZE_GET</a>.
+
+                Example:
+
+                _memcfg  dc.l   $100000,0       ; 1 MiB Chip, no Exp
+                         dc.l   $80000,$80000   ; 512 KiB Chip, 512 KiB Exp
+                         dc.l   0               ; end of list
 
    CONVENTIONS for <a href="#ws_GameLoader">ws_GameLoader</a>
         The state of the whole system at the time when <a href="#ws_GameLoader">ws_GameLoader</a> is called
@@ -3095,7 +3278,8 @@ a possibility to quit the program to return to the OS.
         cias:
                 ------- ciaa ------     ------- ciab ------
                 pra in  = %00000000     pra in  = %00000000
-                pra out = %11111100     pra out = %11111000
+                pra out = %111111?0     pra out = %11111000
+               (led/audio filter is set depending on option NoFilter/S)
                 ddra    = %00000011     ddra    = %11000000
                 prb in  = %00000000     prb in  = %00000000
                 prb out = %00000000     prb out = %11111111
@@ -3110,6 +3294,11 @@ a possibility to quit the program to return to the OS.
                 sdr     =       $00     sdr     =       $00
                 icr     = %00000000     icr     = %00000000
                 icm     = %00001000     icm     = %00000000
+               (The interrupt mask was not initialized before WHDLoad version 19.0,
+                because of this the mask set from AmigaOS was active.
+                WHDLoad sets bit #3 = CIAICRF_SP of ciaa on each interrupt if the VBR
+                is used by WHDLoad. This is not performed in WHDLoad version 19.2 and
+                above if <a href="#WHDL_NoKbd">WHDLB_NoKbd</a> is set.)
                 cra     = %00000000     cra     = %00000000
                 crb     = %00000000     crb     = %00000000
 

@@ -4,22 +4,61 @@
 <meta name="DC.Language" content="es">
 <meta http-equiv="content-language" content="es">
 <meta http-equiv="content-type" content="text/html; charset=iso-8859-1">
-<!-- $Id: freezer.html 1.5 2014/12/04 23:37:38 wepl Exp wepl $ -->
 </head>
 <BODY>
 <h3>Monitores del Sistema / Congelador</h3>
 Hay gran cantidad de congeladores puramente por software ahí afuera. El uso de estas herramientas puede ser
 de gran ayuda durante el desarrollo y detección de errores en los Esclavos y los programas instalados.
-WHDLoad soporta directamente HRTmon y ThrillKill. Si desea tener soporte directo para otro congelador,
-contácteme e intentaré incluir soporte para el mismo.
+WHDLoad soporta directamente HRTmon y ThrillKill. Adicionalmente existe una
+<a href="#interface">interfaz genérica</a> que puede ser implementada por cualquier congelador para
+obtener soporte automático por parte de WHDLoad.
 Durante el arranque de WHDLoad este intentará comprobar si alguno de los monitores soportados
 está activo. Si se encuentra alguno, WHDLoad hará algunas cosas especiales. Si la MMU esta siendo usada por WHDLoad
-este declarará la memoria usada por el monitor como válida y cacheable WriteThrough. Durante la ejecución de
+este declarará la memoria usada por el monitor como válida y con el modo de caché correspondiente. Durante la ejecución de
 la demo/el juego se reenviarán todas las excepciones NMI al vector NMI salvado desde la tabla de vectores
 del monitor. Adicionalmente, si el VBR es desplazado por WHDLoad (<a href="opt.html#NoVBRMove">NoVBRMove/S</a> no
 esta configurada y la CPU es como mínimo un 68010) este comparará la <a href="opt.html#FreezeKey">FreezeKey</a> con
 el valor actual del teclado en cada interrupción. Si las teclas pulsadas coinciden, WHDLoad tomará en cuenta el teclado, transformando el marco de la pila a un marco de pila de NMI y entrando en el monitor a través
-de su gestor de NMI.
+de su gestor de NMI. El monitor debe retornar al programa interrumpido mediante una instrucción <tt>RTE</tt>.
+
+<p>Algunas notas válidas para todos los congeladores:
+<ul>
+<li>Solo se soporta un congelador a la vez. La detección se detiene en la primera coincidencia, la
+<a href="#interface">interfaz genérica</a> se comprueba en último lugar.
+<li>El congelador debe estar instalado, es decir, su vector NMI debe estar configurado antes de iniciar WHDLoad,
+dado que WHDLoad lee el vector una sola vez durante el arranque.
+<li>El congelador debe residir fuera del área BaseMem (la memoria requerida por el Esclavo), de lo contrario
+WHDLoad se negará a arrancar.
+<li>La memoria del congelador se incluye en un <a href="dump.html">volcado de memoria</a> y puede ser usada como
+argumento de las <a href="../autodoc.html">funciones resload</a> y como pila.
+<li><a href="cd32.html">WHDLoadCD32</a> no incluye soporte para congeladores.
+</ul>
+
+<h4>Congeladores soportados</h4>
+
+<p><table border=1 cellpadding=3>
+<tr><th>Tipo</th><th>Congelador</th><th>Detección</th></tr>
+<tr><td align=center>1</td><td>ThrillKill 1.04d ... 1.05d</td>
+	<td>comparación de código antes del vector NMI</td></tr>
+<tr><td align=center>2</td><td>ThrillKill 1.05d parcheado por stembbe@ala.net</td>
+	<td>comparación de código antes del vector NMI</td></tr>
+<tr><td align=center>3</td><td>ThrillKill 17 parcheado por stembbe@ala.net</td>
+	<td>firma <tt>"TKTK"</tt> antes del vector NMI</td></tr>
+<tr><td align=center>4</td><td>HRTmon 2.1d ... 2.19</td>
+	<td>firma <tt>"HRT!"</tt> relativa al VBR</td></tr>
+<tr><td align=center>5</td><td>HRTmon 2.20 ... 2.24</td>
+	<td>firma <tt>"HRT!"</tt> antes del vector NMI</td></tr>
+<tr><td align=center>6</td><td>HRTmon 2.25 y posteriores</td>
+	<td>firmas <tt>"HRT!"</tt> y <tt>"NEWHRT"</tt></td></tr>
+<tr><td align=center>7</td><td>HRTmon 2.32 incluido en WinUAE</td>
+	<td>firma <tt>"HRT!"</tt> en la dirección fija $a10000</td></tr>
+<tr><td align=center>8</td><td>ACA500plus y cualquier otro congelador que implemente la
+	<a href="#interface">interfaz genérica</a></td>
+	<td>firma <tt>"ACAF"</tt> antes del vector NMI</td></tr>
+</table>
+
+<p>El tipo se muestra en el archivo de registro si se usa la opción <a href="opt.html#Trace">Trace/S</a>.
+
 <h4>HRTmon</h4>
 La detección en memoria debería ser segura especialmente con versiones recientes del monitor
 dado que se ha agregado una nueva firma al monitor.
@@ -45,6 +84,81 @@ de la <a href="http://www.whdload.de/whdload/Tools/">página de WHDLoad</a>.
 
 <h4>ThrillKill</h4>
 No hay ninguna firma utilizable en el congelador, por lo tanto se usan algunas comparaciones en el código.
-Por lo tanto la detección no funcionará con otras versiones.
+Por lo tanto la detección solo funciona con las versiones conocidas.
+
+<h4><a name="interface">Interfaz genérica para congeladores</a></h4>
+
+Esta interfaz fue introducida con WHDLoad 18.6 para el congelador del ACA500plus (el cual puede contener
+código de ActionReplay o de HRTmon), pero no está limitada a este hardware. Todo congelador, ya sea por
+software o por hardware, que implemente esta interfaz será detectado y soportado automáticamente por
+WHDLoad, no se requiere ningún cambio en WHDLoad para ello.
+
+<p>La interfaz consiste en una firma y una lista de las áreas de memoria usadas por el congelador, ambas
+ubicadas inmediatamente antes del punto de entrada del gestor de NMI. Durante el arranque WHDLoad lee el
+vector NMI (desplazamiento $7c) de la tabla de vectores de excepción (ubicada en la dirección del VBR en un
+68010 o superior, de lo contrario en la dirección 0) y comprueba allí la firma.
+
+<pre>
+	dc.l	memlist			;NMI-8  puntero a la lista de memoria
+	dc.l	"ACAF"			;NMI-4  firma
+nmi	...				;NMI    entrada del gestor de NMI
+	...
+	rte
+
+memlist	dc.l	$aa0000,$be0000,3	;código y datos del congelador, WriteThrough
+	dc.l	$400000,$480000,3	;buffer del congelador, WriteThrough
+	dc.l	$bff000,$c00000,1	;registros de hardware, sin caché
+	dc.l	$d8c000,$d90000,1	;registros de hardware, sin caché
+	dc.l	0			;fin de la lista
+</pre>
+
+<p>La lista de memoria consiste en entradas de tres palabras largas cada una y termina con una palabra larga
+con el valor cero. Cada entrada describe un área de memoria:
+<table border=1 cellpadding=3>
+<tr><th>Desplazamiento</th><th>Contenido</th></tr>
+<tr><td align=center>0</td><td>dirección inicial del área</td></tr>
+<tr><td align=center>4</td><td>dirección final del área (exclusiva)</td></tr>
+<tr><td align=center>8</td><td>indicadores de página de la MMU para el área, ver más abajo</td></tr>
+</table>
+
+<p>Se soportan los siguientes valores como indicadores de página de la MMU:
+<table border=1 cellpadding=3>
+<tr><th>Valor</th><th>Significado</th></tr>
+<tr><td align=center>0</td><td>inválida (todo acceso genera una Falla de Acceso)</td></tr>
+<tr><td align=center>1</td><td>sin caché</td></tr>
+<tr><td align=center>2</td><td>sin caché, serializada</td></tr>
+<tr><td align=center>3</td><td>con caché, WriteThrough</td></tr>
+<tr><td align=center>4</td><td>con caché, CopyBack</td></tr>
+<tr><td align=center>+8</td><td>adicionalmente protegida contra escritura</td></tr>
+</table>
+
+<p>A tener en cuenta al implementar la interfaz:
+<ul>
+<li>La primera entrada de la lista de memoria debe describir el área principal del congelador, es decir, su
+código y sus datos. WHDLoad usa esta área para comprobar el congelador contra el área BaseMem, para incluirlo
+en un <a href="dump.html">volcado de memoria</a> y para permitir esta memoria como argumento de las
+<a href="../autodoc.html">funciones resload</a> y como pila mientras el congelador se ejecuta.
+<li>La lista de memoria debe contener toda la memoria y todos los registros de hardware a los que accede el
+congelador, de lo contrario WHDLoad generará una Falla de Acceso ante tal acceso en cuanto se utilice la
+<a href="mmu.html">MMU</a>. Las áreas que WHDLoad configura de todos modos ($0...BaseMem, registros Custom
+$dff000...$dff200, registros CIA $bfd000...$bff000, Esclavo, WHDLoad y Resload) no necesitan ser indicadas.
+<li>La MMU administra la memoria en páginas de 4096 bytes, por lo tanto las direcciones inicial y final
+deberían estar alineadas a este tamaño. Las direcciones no alineadas se redondean de manera que el área
+indicada quede cubierta completamente.
+<li>La lista de memoria solo se evalúa si WHDLoad usa la MMU, pero debería proporcionarse siempre dado que el
+usuario puede activar la MMU en cualquier momento.
+<li>El congelador debe poder funcionar en el entorno creado por WHDLoad, esto significa especialmente que no
+debe acceder a memoria que no esté declarada en la lista de memoria y que no forme parte de BaseMem/ExpMem,
+porque la Excepción de Falla de Acceso resultante no puede ser manejada por el congelador.
+<li>WHDLoad ingresa al congelador con un marco de pila de NMI (vector $7c) en la pila del supervisor y el
+congelador debe retornar mediante una instrucción <tt>RTE</tt>.
+<li>La firma se comprueba en último lugar, después de todos los demás congeladores soportados. Por lo tanto,
+si el congelador contiene un HRTmon o un ThrillKill que es detectado por su propia firma, esa detección
+prevalece y la interfaz genérica no se utiliza.
+<li>Para verificar la implementación inicie WHDLoad con la opción <a href="opt.html#Trace">Trace/S</a> y
+revise el archivo de registro creado <tt>.whdl_trace</tt>. Este contiene una línea
+<tt>"freezer found type=8 start=... end=... nmi=... mem=..."</tt> seguida de una línea por cada entrada de la
+lista de memoria.
+</ul>
 </BODY>
 </HTML>

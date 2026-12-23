@@ -4,22 +4,61 @@
 <meta name="DC.Language" content="fr">
 <meta http-equiv="content-language" content="fr">
 <meta http-equiv="content-type" content="text/html; charset=iso-8859-1">
-<!-- $Id: freezer.html 1.7 2014/12/04 23:37:38 wepl Exp wepl $ -->
 </HEAD>
 <BODY>
 <h3>Moniteurs syst&egrave;me / Freezer</h3>
 Il existe bon nombre de moniteurs syst&egrave;me logiciels. L'utilisation de tels outils
 s'av&egrave;re tr&egrave;s utile pendant le d&eacute;veloppement et le debug des slaves et du programme
 install&eacute;. WHDLoad est directement interfac&eacute; avec HRTMon et ThrillKill.
-Si vous voulez une interface directe pour un autre moniteur, vous pouvez me contacter, j'essayerai de le supporter.
+De plus, il existe une <a href="#interface">interface g&eacute;n&eacute;rique</a> que chaque freezer peut impl&eacute;menter
+afin d'&ecirc;tre support&eacute; automatiquement par WHDLoad.
 Au d&eacute;marrage de WHDLoad, celui-ci v&eacute;rifie si l'un des moniteurs connus est actif. S'il en trouve un,
 WHDLoad effectue des op&eacute;rations sp&eacute;ciales. Si le MMU est utilis&eacute; par WHDLoad, celui-ci d&eacute;clare
-la m&eacute;moire utilis&eacute;e par le moniteur comme WriteThrough cachable. Pendant que le jeu ou la d&eacute;mo
+la m&eacute;moire utilis&eacute;e par le moniteur comme valide avec le mode de cache appropri&eacute;. Pendant que le jeu ou la d&eacute;mo
 tourne, WHDLoad redirige toutes les NMI (exceptions non masquables) vers le vecteur NMI r&eacute;cup&eacute;r&eacute;
 de la table des vecteurs du moniteur. De plus, si le VBR est relog&eacute; par WHDLoad (<a href="opt.html#NoVBRMove">NoVBRMove/S</a>
 n'est pas positionn&eacute; et le processeur est au moins un 68010) il compare la <a
 href="opt.html#FreezeKey">"FreezeKey"</a> avec la valeur actuelle du clavier &agrave; chaque interruption. Si la valeur correspond,
 WHDLoad traite le clavier, transforme la structure de la pile en stackframe NMI et appelle le moniteur par son handler NMI.
+Le moniteur doit retourner au programme interrompu par une instruction <tt>RTE</tt>.
+
+<p>Quelques remarques valables pour tous les freezers:
+<ul>
+<li>Un seul freezer est support&eacute; &agrave; la fois. La d&eacute;tection s'arr&ecirc;te au premier r&eacute;sultat, l'<a
+href="#interface">interface g&eacute;n&eacute;rique</a> est test&eacute;e en dernier.
+<li>Le freezer doit &ecirc;tre install&eacute;, c'est-&agrave;-dire que son vecteur NMI doit &ecirc;tre positionn&eacute; avant le
+d&eacute;marrage de WHDLoad, car WHDLoad ne lit ce vecteur qu'une seule fois au d&eacute;marrage.
+<li>Le freezer doit se trouver en dehors de la zone BaseMem (la m&eacute;moire demand&eacute;e par le slave), sinon WHDLoad
+refuse de d&eacute;marrer.
+<li>La m&eacute;moire du freezer est incluse dans un <a href="dump.html">core dump</a> et peut &ecirc;tre utilis&eacute;e comme
+argument des <a href="../autodoc.html">fonctions resload</a> ainsi que comme pile.
+<li><a href="cd32.html">WHDLoadCD32</a> ne contient aucun support de freezer.
+</ul>
+
+<h4>Freezers support&eacute;s</h4>
+
+<p><table border=1 cellpadding=3>
+<tr><th>Type</th><th>Freezer</th><th>D&eacute;tection</th></tr>
+<tr><td align=center>1</td><td>ThrillKill 1.04d ... 1.05d</td>
+	<td>comparaison de code avant le vecteur NMI</td></tr>
+<tr><td align=center>2</td><td>ThrillKill 1.05d patch&eacute; par stembbe@ala.net</td>
+	<td>comparaison de code avant le vecteur NMI</td></tr>
+<tr><td align=center>3</td><td>ThrillKill 17 patch&eacute; par stembbe@ala.net</td>
+	<td>signature <tt>"TKTK"</tt> avant le vecteur NMI</td></tr>
+<tr><td align=center>4</td><td>HRTmon 2.1d ... 2.19</td>
+	<td>signature <tt>"HRT!"</tt> relative au VBR</td></tr>
+<tr><td align=center>5</td><td>HRTmon 2.20 ... 2.24</td>
+	<td>signature <tt>"HRT!"</tt> avant le vecteur NMI</td></tr>
+<tr><td align=center>6</td><td>HRTmon 2.25 et plus r&eacute;cents</td>
+	<td>signatures <tt>"HRT!"</tt> et <tt>"NEWHRT"</tt></td></tr>
+<tr><td align=center>7</td><td>HRTmon 2.32 int&eacute;gr&eacute; dans WinUAE</td>
+	<td>signature <tt>"HRT!"</tt> &agrave; l'adresse fixe $a10000</td></tr>
+<tr><td align=center>8</td><td>ACA500plus et tout autre freezer impl&eacute;mentant l'<a
+	href="#interface">interface g&eacute;n&eacute;rique</a></td>
+	<td>signature <tt>"ACAF"</tt> avant le vecteur NMI</td></tr>
+</table>
+
+<p>Le type est affich&eacute; dans le fichier de log si l'option <a href="opt.html#Trace">Trace/S</a> est utilis&eacute;e.
 
 <h4>HRTMon</h4>
 La d&eacute;tection en m&eacute;moire devrait être s&ucirc;re spécialement avec les nouvelles versions du
@@ -45,6 +84,80 @@ Ces versions sont t&eacute;l&eacute;chargeables à partir la page web: <a href="h
 
 <h4>ThrillKill</h4>
 Il n'y a pas de signature utilisable dans le moniteur, aussi, des comparaisons de code sont utilis&eacute;es. Du coup, la d&eacute;tection ne
-fonctionnera pas avec d'autres versions.
+fonctionne qu'avec les versions connues.
+
+<h4><a name="interface">Interface g&eacute;n&eacute;rique pour freezers</a></h4>
+
+Cette interface a &eacute;t&eacute; introduite avec WHDLoad 18.6 pour le freezer de l'ACA500plus (lequel peut contenir du code
+ActionReplay ou HRTmon), mais elle n'est pas limit&eacute;e &agrave; ce mat&eacute;riel. Tout freezer, logiciel ou mat&eacute;riel,
+impl&eacute;mentant cette interface est d&eacute;tect&eacute; et support&eacute; automatiquement par WHDLoad, aucune modification de
+WHDLoad n'est n&eacute;cessaire.
+
+<p>L'interface se compose d'une signature et d'une liste des zones m&eacute;moire utilis&eacute;es par le freezer, toutes deux
+situ&eacute;es imm&eacute;diatement avant le point d'entr&eacute;e du handler NMI. Au d&eacute;marrage, WHDLoad lit le vecteur NMI
+(offset $7c) dans la table des vecteurs d'exception (situ&eacute;e &agrave; l'adresse du VBR sur un 68010 ou mieux, sinon &agrave;
+l'adresse 0) et y v&eacute;rifie la signature.
+
+<pre>
+	dc.l	memlist			;NMI-8  pointeur vers la liste m&eacute;moire
+	dc.l	"ACAF"			;NMI-4  signature
+nmi	...				;NMI    point d'entr&eacute;e du handler NMI
+	...
+	rte
+
+memlist	dc.l	$aa0000,$be0000,3	;code et donn&eacute;es du freezer, WriteThrough
+	dc.l	$400000,$480000,3	;tampon du freezer, WriteThrough
+	dc.l	$bff000,$c00000,1	;registres mat&eacute;riels, non cachable
+	dc.l	$d8c000,$d90000,1	;registres mat&eacute;riels, non cachable
+	dc.l	0			;fin de la liste
+</pre>
+
+<p>La liste m&eacute;moire se compose d'entr&eacute;es de trois mots longs chacune et se termine par un mot long de valeur
+z&eacute;ro. Chaque entr&eacute;e d&eacute;crit une zone m&eacute;moire:
+<table border=1 cellpadding=3>
+<tr><th>Offset</th><th>Contenu</th></tr>
+<tr><td align=center>0</td><td>adresse de d&eacute;but de la zone</td></tr>
+<tr><td align=center>4</td><td>adresse de fin de la zone (exclue)</td></tr>
+<tr><td align=center>8</td><td>flags de page MMU pour la zone, voir ci-dessous</td></tr>
+</table>
+
+<p>Les valeurs suivantes sont support&eacute;es comme flags de page MMU:
+<table border=1 cellpadding=3>
+<tr><th>Valeur</th><th>Signification</th></tr>
+<tr><td align=center>0</td><td>invalide (tout acc&egrave;s provoque une violation d'acc&egrave;s)</td></tr>
+<tr><td align=center>1</td><td>non cachable</td></tr>
+<tr><td align=center>2</td><td>non cachable, s&eacute;rialis&eacute;</td></tr>
+<tr><td align=center>3</td><td>cachable, WriteThrough</td></tr>
+<tr><td align=center>4</td><td>cachable, CopyBack</td></tr>
+<tr><td align=center>+8</td><td>de plus prot&eacute;g&eacute; en &eacute;criture</td></tr>
+</table>
+
+<p>&Agrave; prendre en compte lors de l'impl&eacute;mentation de l'interface:
+<ul>
+<li>La premi&egrave;re entr&eacute;e de la liste m&eacute;moire doit d&eacute;crire la zone principale du freezer, c'est-&agrave;-dire son
+code et ses donn&eacute;es. WHDLoad utilise cette zone pour v&eacute;rifier le freezer par rapport &agrave; la zone BaseMem, pour
+l'inclure dans un <a href="dump.html">core dump</a> et pour autoriser cette m&eacute;moire comme argument des <a
+href="../autodoc.html">fonctions resload</a> et comme pile pendant l'ex&eacute;cution du freezer.
+<li>La liste m&eacute;moire doit contenir toutes les zones m&eacute;moire et tous les registres mat&eacute;riels auxquels le freezer
+acc&egrave;de, sinon WHDLoad provoque une violation d'acc&egrave;s lors d'un tel acc&egrave;s d&egrave;s que le <a
+href="mmu.html">MMU</a> est utilis&eacute;. Les zones que WHDLoad configure de toute fa&ccedil;on ($0...BaseMem, registres Custom
+$dff000...$dff200, registres CIA $bfd000...$bff000, slave, WHDLoad et Resload) n'ont pas besoin d'&ecirc;tre indiqu&eacute;es.
+<li>Le MMU g&egrave;re la m&eacute;moire par pages de 4096 octets, les adresses de d&eacute;but et de fin devraient donc &ecirc;tre
+align&eacute;es sur cette taille. Les adresses non align&eacute;es sont arrondies de mani&egrave;re &agrave; couvrir compl&egrave;tement
+la zone indiqu&eacute;e.
+<li>La liste m&eacute;moire n'est &eacute;valu&eacute;e que si WHDLoad utilise le MMU, mais elle devrait toujours &ecirc;tre fournie
+car l'utilisateur peut activer le MMU &agrave; tout moment.
+<li>Le freezer doit pouvoir fonctionner dans l'environnement cr&eacute;&eacute; par WHDLoad, cela signifie en particulier qu'il ne
+doit pas acc&eacute;der &agrave; de la m&eacute;moire qui n'est pas d&eacute;clar&eacute;e dans la liste m&eacute;moire et qui ne fait pas partie
+de BaseMem/ExpMem, car l'exception de violation d'acc&egrave;s r&eacute;sultante ne peut pas &ecirc;tre trait&eacute;e par le freezer.
+<li>WHDLoad appelle le freezer avec un stackframe NMI (vecteur $7c) sur la pile superviseur et le freezer doit retourner par une
+instruction <tt>RTE</tt>.
+<li>La signature est test&eacute;e en dernier, apr&egrave;s tous les autres freezers support&eacute;s. Ainsi, si le freezer contient un
+HRTmon ou un ThrillKill d&eacute;tect&eacute; par sa propre signature, cette d&eacute;tection l'emporte et l'interface g&eacute;n&eacute;rique
+n'est pas utilis&eacute;e.
+<li>Pour v&eacute;rifier l'impl&eacute;mentation, lancez WHDLoad avec l'option <a href="opt.html#Trace">Trace/S</a> et contr&ocirc;lez
+le fichier de log <tt>.whdl_trace</tt> cr&eacute;&eacute;. Il contient une ligne <tt>"freezer found type=8 start=... end=... nmi=...
+mem=..."</tt> suivie d'une ligne pour chaque entr&eacute;e de la liste m&eacute;moire.
+</ul>
 </BODY>
 </HTML>

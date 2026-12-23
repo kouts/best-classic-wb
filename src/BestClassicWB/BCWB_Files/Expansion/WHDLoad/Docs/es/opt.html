@@ -3,7 +3,6 @@
 <TITLE>Uso y Opciones</TITLE>
 <meta name="DC.Language" content="es">
 <meta http-equiv="content-language" content="es">
-<!-- $Id: opt.html 1.18 2023/05/04 21:40:50 wepl Exp wepl $ -->
 </head>
 <BODY>
 <h3>Uso</h3>
@@ -61,6 +60,8 @@ utilizada en el archivo de configuración global.
 columna CD&sup3;&sup2; muestra si la opción esta disponible en esta versión especial de WHDLoad.
 <table border=1 cellpadding=3>
 <tr><th>Nombre de la opción</th><th>Tipo</th><th>Local</th><th>Global</th><th>CD&sup3;&sup2;</th><th>Valor por defecto</th></tr>
+<tr><td><a href="#AddChipMem">AddChipMem</a></td><td>numérica</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>0</td></tr>
+<tr><td><a href="#AddExpMem">AddExpMem</a></td><td>numérica</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>0</td></tr>
 <tr><td><a href="#BranchCache">BranchCache</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#ButtonWait">ButtonWait</a></td><td>conmutador</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Cache">Cache</a></td><td>conmutador</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
@@ -86,6 +87,8 @@ columna CD&sup3;&sup2; muestra si la opción esta disponible en esta versión espe
 <tr><td><a href="#D">D</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#Data">Data</a></td><td>cadena de caracteres</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>-</td></tr>
 <tr><td><a href="#DebugKey">DebugKey</a></td><td>numérica</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>$78 (CAA)</td></tr>
+<tr><td><a href="#DblNTSC">DblNTSC</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#DblPAL">DblPAL</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#DCache">DCache</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#ExecuteArgs">ExecuteArgs</a></td><td>cadena de caracteres</td><td align=center>x</td><td align=center>-</td><td align=center>-</td><td>-</td></tr>
 <tr><td><a href="#ExecuteCleanup">ExecuteCleanup</a></td><td>cadena de caracteres</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>-</td></tr>
@@ -100,6 +103,7 @@ columna CD&sup3;&sup2; muestra si la opción esta disponible en esta versión espe
 <tr><td><a href="#FreezeKey">FreezeKey</a></td><td>numérica</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>$78 (CAA)</td></tr>
 <tr><td><a href="#FullChip">FullChip</a></td><td>conmutador</td><td align=center>x</td><td align=center>x</td><td align=center>-</td></tr>
 +<tr><td><a href="#LogBuffer">LogBuffer</a></td><td>numérica</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>4096</td></tr>
+<tr><td><a href="#MemConfig">MemConfig</a></td><td>numérica</td><td align=center>x</td><td align=center>-</td><td align=center>-</td><td>0</td></tr>
 <tr><td><a href="#MMU">MMU</a></td><td>conmutador</td><td align=center>x</td><td align=center>x</td><td align=center>-</td></tr>
 <tr><td><a href="#NoAutoVec">NoAutoVec</a></td><td>conmutador</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#NoCache">NoCache</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>x</td></tr>
@@ -118,6 +122,7 @@ columna CD&sup3;&sup2; muestra si la opción esta disponible en esta versión espe
 <tr><td><a href="#PAL">PAL</a></td><td>conmutador</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Preload">Preload</a></td><td>conmutador</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#PreloadSize">PreloadSize</a></td><td>numérica</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#PreloadSmart">PreloadSmart</a></td><td>conmutador</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Proxy">Proxy</a></td><td>cadena de caracteres</td><td align=center>-</td><td align=center>x</td><td align=center>-</td><td>-</td></tr>
 <tr><td><a href="#QuitKey">QuitKey</a></td><td>numérica</td><td align=center>x</td><td align=center>x</td><td align=center>x</td><td>$59 (F10)</td></tr>
 <tr><td><a href="#ReadDelay">ReadDelay</a></td><td>numérica</td><td align=center>-</td><td align=center>x</td><td align=center>x</td><td>0</td></tr>
@@ -134,6 +139,8 @@ columna CD&sup3;&sup2; muestra si la opción esta disponible en esta versión espe
 <tr><td><a href="#StoreBuffer">StoreBuffer</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#SuperScalar">SuperScalar</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#TimeOut">TimeOut</a></td><td>numérica</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>0</td></tr>
+<tr><td><a href="#Trace">Trace</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#TraceCon">TraceCon</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#WriteCache">WriteCache</a></td><td>conmutador</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#WriteDelay">WriteDelay</a></td><td>numérica</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>150</td></tr>
 </table>
@@ -156,6 +163,26 @@ El significado de esta opción es que si se configura, los usuarios quieren que e
 instalado espere la pulsación de un botón cuando muestre pantallas y/o ejecute música
 y normalmente lo hace solamente por un tiempo muy limitado (debido al tiempo de carga
 desde disco duro/RAM comparado con la carga lenta desde disco).
+
+
+<a name="AddChipMem"></a><h4>AddChipMem/N</h4>
+Esta opción añade la cantidad de memoria indicada al tamaño BaseMem solicitado por el Slave.
+Así WHDLoad asignará más memoria de la que originalmente solicita el Slave.
+El tamaño debe indicarse en incrementos de KiB.
+Como el incremento interno es de 4 KiB, el valor indicado se redondea hacia arriba al múltiplo de 4 KiB más cercano.
+Sólo si el Slave utiliza la entrada actualizada <a href="../autodoc.html#ws_BaseMemSize">ws_BaseMemSize</a> en la estructura del Slave, esto puede tener impacto en el programa instalado.
+El tamaño de memoria resultante debe estar disponible como memoria Chip para que la operación tenga éxito.
+El incremento no se muestra en la ventana de inicio junto con <a href="#MemConfig">MemConfig</a>.
+La opción también puede servir como recurso para evitar fallos de acceso en memoria Chip.
+
+<a name="AddExpMem"></a><h4>AddExpMem/N</h4>
+Esta opción añade la cantidad de memoria indicada al tamaño ExpMem solicitado por el Slave.
+Así WHDLoad asignará más memoria de la que originalmente solicita el Slave.
+El tamaño debe indicarse en incrementos de KiB.
+Como el incremento interno es de 4 KiB, el valor indicado se redondea hacia arriba al múltiplo de 4 KiB más cercano.
+Sólo si el Slave utiliza <a href="../autodoc.html#resload_Control">resload_Control</a>(<a href="../autodoc.html#WHDLTAG_EXPMEMSIZE_GET">WHDLTAG_EXPMEMSIZE_GET</a>) para consultar el tamaño ExpMem, esto puede tener impacto en el programa instalado.
+Si el Slave utiliza ExpMem opcional, sólo se incrementa el tamaño opcional solicitado por el Slave.
+El incremento no se muestra en la ventana de inicio junto con <a href="#MemConfig">MemConfig</a>.
 
 <a name="BranchCache"></a><h4>BranchCache/S</h4>
 Esta opción activa la caché de ramificaciones del 68060. En otros tipos de CPU no
@@ -284,7 +311,7 @@ Custom.
 
 <a name="D"></a><h4>D/S</h4>
 Esta opción es útil para eliminación de errores. Si la opción esta activada
-y un congelador por software soportado (HRT/TK) se encuentra en memoria, WHDLoad
+y un <a href="freezer.html">congelador soportado</a> se encuentra en memoria, WHDLoad
 simulara una NMI antes de ejecutar la primer instrucción de CPU contenida en el Esclavo.
 
 <a name="Data"></a><h4>Data/K</h4>
@@ -292,7 +319,35 @@ Usando esta opción se puede especificar un directorio que será el directorio bas
 También pueden especificarse múltiples directorios separados por coma (por lo tanto ningún nombre de directorio especificado puede contener una coma!). Si
 se utilizan múltiples directorios de datos durante la carga del programa se intentarán todos los directorios especificados para leer el o los archivos necesarios.
 La escritura siempre se realizará en el primer directorio de datos.
+<br>Si se especifica un fichero en vez de un directorio, WHDLoad intentará cargar este fichero mediante el plugin del Sistema de Ficheros Virtual (VFS). Para ello WHDLoad intenta cargar el plugin <tt>PROGDIR:WHDLoad.VFS</tt>. El plugin instalado debe ser capaz de procesar el fichero y extraer los ficheros contenidos. El paquete WHDLoad incluye una implementación de ejemplo llamada <a href="https://github.com/temisu/WHDLoadArchiveFS">WHDLoadArchiveFS</a> escrita por Teemu Suutari. Esta soporta la lectura de archivos lha y zip. La herramienta de línea de comandos <a href="warc.html">WArc</a> incluida puede transformar automáticamente directorios en archivos lha. Se pueden mezclar directorios de datos y ficheros. Si el primer objeto de datos es un fichero, entonces se debería usar la opción <a href="#SavePath">SavePath/K</a>, porque la interfaz del Sistema de Ficheros Virtual es de sólo lectura.
 Esta opción sobreescribe el valor de <a href="../autodoc.html#ws_CurrentDir">ws_CurrentDir</a> contenido en el Esclavo.
+
+
+<a name="DblNTSC"></a><h4>DblNTSC/S</h4>
+
+Si se selecciona, WHDLoad abrirá una pantalla DblNTSC antes de iniciar el programa instalado.
+Para que esto funcione, el controlador de monitor DblNTSC debe estar instalado en "<code>DEVS:Monitors/</code>" en el arranque del sistema,
+o el controlador de monitor debe haberse ejecutado manualmente.<br>
+Tenga en cuenta que esto no forzará al programa instalado a utilizar este modo de pantalla.
+El programa instalado normalmente realiza su propia inicialización de pantalla y sobreescribirá esta configuración.
+Si un Slave utiliza la emulación kick31, puede ensamblarse con la opción PROMOTE_DISPLAY habilitada.
+La emulación kick31 intentará entonces ejecutar el fichero del controlador de monitor y forzar la pantalla a DblNTSC.
+Esto puede funcionar para programas instalados que utilizan pantallas Intuition conformes con el OS.
+Para ejecutar el fichero del controlador de monitor, éste debe estar presente en el directorio de datos del programa instalado.
+El fichero del controlador de monitor debe copiarse de un sistema AmigaOS 3.1.
+
+<a name="DblPAL"></a><h4>DblPAL/S</h4>
+
+Si se selecciona, WHDLoad abrirá una pantalla DblPAL antes de iniciar el programa instalado.
+Para que esto funcione, el controlador de monitor DblPAL debe estar instalado en "<code>DEVS:Monitors/</code>" en el arranque del sistema,
+o el controlador de monitor debe haberse ejecutado manualmente.<br>
+Tenga en cuenta que esto no forzará al programa instalado a utilizar este modo de pantalla.
+El programa instalado normalmente realiza su propia inicialización de pantalla y sobreescribirá esta configuración.
+Si un Slave utiliza la emulación kick31, puede ensamblarse con la opción PROMOTE_DISPLAY habilitada.
+La emulación kick31 intentará entonces ejecutar el fichero del controlador de monitor y forzar la pantalla a DblPAL.
+Esto puede funcionar para programas instalados que utilizan pantallas Intuition conformes con el OS.
+Para ejecutar el fichero del controlador de monitor, éste debe estar presente en el directorio de datos del programa instalado.
+El fichero del controlador de monitor debe copiarse de un sistema AmigaOS 3.1.
 
 <a name="DCache"></a><h4>DCache/S</h4>
 Esta opción activa las caches de instrucciones y datos para el programa instalado.
@@ -383,7 +438,7 @@ Ver <cite><a href="dump.html#FileLog">Volcados y Archivos de Bitácora</a></cite>
 mas informacion.
 
 <a name="FreezeKey"></a><h4>FreezeKey/K/N</h4>
-Si Ud. esta usando uno de los congeladores por software soportados (HRTmon o Thrillkill)
+Si Ud. esta usando uno de los <a href="freezer.html">congeladores soportados</a>
 puede usar esta opción para configurar un código <A HREF="rawkey.html">rawkey</A> que al
 ser presionado ocasionara que WHDLoad entre en el modo congelador. Para que funcione,
 el VBR debe ser movido por WHDLoad (<a href="#NoVBRMove">NoVBRMove/S</a> no debe estar
@@ -415,6 +470,13 @@ Si el buffer está lleno, WHDLoad interrumpirá el programa instalado y conmutará
 al sistema operativo para descartar el buffer y escribir los contenidos al
 archivo de bitácora. Para evitar dichas conmutaciones el tamaño del buffer debe ser
 seleccionado adecuadamente grande para contener tantas entradas como sea posible.
+
+
+<a name="MemConfig"></a><h4>MemConfig/K/N</h4>
+Mediante esta opción se puede elegir una configuración de memoria alternativa, si el Slave lo admite.
+Estableciéndolo a 1 se selecciona la primera configuración alternativa.
+El Slave puede admitir múltiples configuraciones alternativas.
+Normalmente el ReadMe de instalación indicará si existen configuraciones de memoria alternativas.
 
 <a name="MMU"></a><h4>MMU/S</h4>
 Esta opción puede ser usada en máquinas con 68030 para activar las funcionalidades
@@ -569,6 +631,20 @@ primera fase es negro por defecto. La segunda fase siempre estara activa si la
 opcion <a href="#Preload">Preload</a> esta activa. El color para esta segunda fase
 es azul por defecto.
 
+<a name="PreloadSmart"></a><h4>PreloadSmart/S</h4> Este conmutador selecciona un
+modo de pre-lectura diferente. Si está activo WHDLoad recordará los ficheros
+leídos/guardados en el archivo <tt>.load-sequence</tt>. Si dicho archivo existe,
+WHDLoad pre-leerá solamente los ficheros listados en el mismo. Si el archivo
+no existe, trabajará como el <a href="#Preload">Preload</a> normal. El archivo
+será actualizado al salir de WHDLoad si han sido leídos/guardados cualesquiera
+nuevos ficheros.
+
+<br>Esta función aumenta la velocidad del proceso de pre-lectura si están
+involucrados muchos ficheros. También asegura que solamente son leídos los
+ficheros realmente utilizados. Pre-lee los ficheros en la misma secuencia que
+fueron accedidos en la ejecución anterior. Esto ayuda en entornos con poca
+memoria, pre-leyendo los ficheros que son accedido primero.
+
 <a name="Proxy"></a><h4>Proxy/K</h4> Puede especificarse un Proxy HTTP utilizando esta opción
 el cual será utilizado por WHDLoad para <a href="net.html">conectarse a
 Internet</a>. Esto solo tiene sentido si una conexión directa no es posible
@@ -613,12 +689,16 @@ El nombre del sub directorio puede especificarse utilizando la opción <a href="#
 y en caso de no especificarse será derivado por WHDLoad de la información disponible en el Esclavo (<a href="../autodoc.html#ws_name">ws_name</a> o el nombre de fichero del Esclavo). Internamente
 este directorio de salvado se gestiona com un directorio de <a href="#Data">Data</a> adicional.
 
-<a name="ShowRegs"></a><h4>ShowRegs/K/N</h4>
+<a name="ShowRegs"></a><h4>ShowRegs/K</h4>
 Esta opción solamente es útil en conjunto con la opción <a href="#Expert">Expert/S</a>. Con
 esta opción se especificará el programa que será usado por WHDLoad para mostrar el volcado
 de registros si el botón <i>Show Regs</i> en un diálogo de error de WHDLoad es presionado. WHDLoad
 añadirá el nombre del fichero salvado temporalmente (actualmente <tt>T:.whdl_register</tt>) a
 la cadena de comandos especificada.
+
+<br>Si no se especifica esta opción y WHDLoad ha sido ejecutado desde CLI/Shell, se mostrará
+el volcado de registros directamente en la ventana de la terminal desde la que ha sido
+ejecutado WHDLoad.
 
 <a name="Slave"></a><h4>Slave</h4>
 Nombre del esclavo que debe ser usado por WHDLoad. El esclavo contiene el código de interfase
@@ -665,6 +745,18 @@ fichero <a href="dump.html">.whdl_register</a> creado y busque el valor de <code
 Si la frecuencia de su alimentación eléctrica es 50 Hz entonces ese es el valor que
 debe configurar con TimeOut/K/N, si la frecuencia es 60 Hz debe multiplicar el valor hallado
 por 5/6.
+
+
+<a name="Trace"></a><h4>Trace/S</h4>
+Esta opción habilita el registro de cierta información de procesamiento interno en el fichero <tt>.whdl_trace</tt>.
+La ubicación del fichero está determinada por la opción <a href="#CoreDumpPath">CoreDumpPath</a>.
+Esto está pensado principalmente para depurar WHDLoad y resolver problemas de soporte.
+
+<a name="TraceCon"></a><h4>TraceCon/S</h4>
+Esta opción habilita el registro de cierta información de procesamiento interno en la consola actual.
+Requiere que WHDLoad haya sido iniciado desde CLI/Shell.
+Puede utilizarse en caso de fallos graves de WHDLoad para ver la última actividad.
+Habrá cierto retardo después de cada salida.
 
 <a name="WriteCache"></a><h4>WriteCache/S</h4> Esta opcion activa la funcionalidad de
 bufer de escritura de WHDLoad. Dado que esta funcionalidad esta activa por defecto, el

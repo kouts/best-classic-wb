@@ -4,25 +4,68 @@
 <meta name="DC.Language" content="en">
 <meta http-equiv="content-language" content="en">
 <meta http-equiv="content-type" content="text/html; charset=iso-8859-1">
-<!-- $Id: freezer.html 1.6 2014/12/04 23:37:38 wepl Exp wepl $ -->
 </HEAD>
 <BODY>
 <h3>System Monitors / Freezer</h3>
 
 There are a lot of pure software freezers out there. The usage of such tools
 may be of great help during the development and debugging of Slaves and the
-installed programs. WHDLoad directly supports HRTmon and ThrillKill. If you
-want direct support for an other one, you can contact me and I will try to
-include support for it. During startup WHDLoad checks if one of the supported
+installed programs. WHDLoad directly supports HRTmon and ThrillKill.
+Additionally there is a <a href="#interface">generic interface</a> which every
+freezer may implement to get supported by WHDLoad automatically.
+During startup WHDLoad checks if one of the supported
 monitors are active. If one is found WHDLoad will do some special stuff. If the
 MMU is used by WHDLoad it will declare the memory used by the monitor as valid
-and WriteThrough cacheable. While the game/demo runs it will forward all NMI
+and cacheable using the appropriate cache mode. While the game/demo runs it
+will forward all NMI
 exceptions to the NMI vector saved from the monitors vector table. Additional,
 if the VBR is moved by WHDLoad (<a href="opt.html#NoVBRMove">NoVBRMove/S</a> is
 not set and the cpu is at least a 68010) it will compare the <a
 href="opt.html#FreezeKey">FreezeKey</a> with the actual keyboard value at each
 interrupt. If the keys match WHDLoad will acknowledge the keyboard, transform
 the stackframe to a NMI stackframe and enter the monitor via his NMI handler.
+The monitor must return to the interrupted program using a <tt>RTE</tt>
+instruction.
+
+<p>Some further notes which are valid for all freezers:
+<ul>
+<li>Only one freezer is supported at a time. The detection stops at the first
+match, the <a href="#interface">generic interface</a> is checked as last one.
+<li>The freezer must be installed, that means his NMI vector must be set, before
+WHDLoad is started, because WHDLoad reads the vector only once on startup.
+<li>The freezer must reside outside the BaseMem area (the memory required by the
+Slave), otherwise WHDLoad will refuse to start.
+<li>The memory of the freezer is included in a <a href="dump.html">core dump</a>
+and may be used as argument for <a href="../autodoc.html">resload functions</a>
+and as stack.
+<li><a href="cd32.html">WHDLoadCD32</a> has no freezer support built in.
+</ul>
+
+<h4>Supported Freezers</h4>
+
+<p><table border=1 cellpadding=3>
+<tr><th>Type</th><th>Freezer</th><th>Detection</th></tr>
+<tr><td align=center>1</td><td>ThrillKill 1.04d ... 1.05d</td>
+	<td>code compare before the NMI vector</td></tr>
+<tr><td align=center>2</td><td>ThrillKill 1.05d patched by stembbe@ala.net</td>
+	<td>code compare before the NMI vector</td></tr>
+<tr><td align=center>3</td><td>ThrillKill 17 patched by stembbe@ala.net</td>
+	<td>signature <tt>"TKTK"</tt> before the NMI vector</td></tr>
+<tr><td align=center>4</td><td>HRTmon 2.1d ... 2.19</td>
+	<td>signature <tt>"HRT!"</tt> relative to the VBR</td></tr>
+<tr><td align=center>5</td><td>HRTmon 2.20 ... 2.24</td>
+	<td>signature <tt>"HRT!"</tt> before the NMI vector</td></tr>
+<tr><td align=center>6</td><td>HRTmon 2.25 and newer</td>
+	<td>signature <tt>"HRT!"</tt> and <tt>"NEWHRT"</tt></td></tr>
+<tr><td align=center>7</td><td>HRTmon 2.32 built into WinUAE</td>
+	<td>signature <tt>"HRT!"</tt> at the fixed address $a10000</td></tr>
+<tr><td align=center>8</td><td>ACA500plus and any other freezer implementing
+	the <a href="#interface">generic interface</a></td>
+	<td>signature <tt>"ACAF"</tt> before the NMI vector</td></tr>
+</table>
+
+<p>The type is shown in the log file if the option <a
+href="opt.html#Trace">Trace/S</a> is used.
 
 <h4>HRTmon</h4>
 
@@ -54,6 +97,86 @@ href="http://www.whdload.de/whdload/Tools/">WHDLoad page</a>.
 
 There is no useable signature in the freezer, so some code compares are used.
 Therefore the detection only works with known releases.
+
+<h4><a name="interface">Generic Freezer Interface</a></h4>
+
+This interface was introduced with WHDLoad 18.6 for the freezer of the
+ACA500plus (which may contain ActionReplay or HRTmon code), but it is not
+limited to this hardware. Every freezer, software or hardware based, which
+implements this interface will be detected and supported by WHDLoad
+automatically, no changes in WHDLoad are required for it.
+
+<p>The interface consists of a signature and a list of the memory areas used by
+the freezer, both located immediately before the entry of the NMI handler. On
+startup WHDLoad reads the NMI vector (offset $7c) from the exception vector
+table (located at the VBR on a 68010 or better, otherwise at address 0) and
+checks for the signature.
+
+<pre>
+	dc.l	memlist			;NMI-8  pointer to the memory list
+	dc.l	"ACAF"			;NMI-4  signature
+nmi	...				;NMI    entry of the NMI handler
+	...
+	rte
+
+memlist	dc.l	$aa0000,$be0000,3	;freezer code and data, write through
+	dc.l	$400000,$480000,3	;freezer buffer, write through
+	dc.l	$bff000,$c00000,1	;hardware registers, non cachable
+	dc.l	$d8c000,$d90000,1	;hardware registers, non cachable
+	dc.l	0			;end of list
+</pre>
+
+<p>The memory list consists of entries of three long words each, terminated by a
+long word of zero. Each entry describes one memory area:
+<table border=1 cellpadding=3>
+<tr><th>Offset</th><th>Contents</th></tr>
+<tr><td align=center>0</td><td>start address of the area</td></tr>
+<tr><td align=center>4</td><td>end address of the area (exclusive)</td></tr>
+<tr><td align=center>8</td><td>MMU page flags for the area, see below</td></tr>
+</table>
+
+<p>The following values are supported as MMU page flags:
+<table border=1 cellpadding=3>
+<tr><th>Value</th><th>Meaning</th></tr>
+<tr><td align=center>0</td><td>invalid (any access creates an access fault)</td></tr>
+<tr><td align=center>1</td><td>non cachable</td></tr>
+<tr><td align=center>2</td><td>non cachable, serialized</td></tr>
+<tr><td align=center>3</td><td>cachable, write through</td></tr>
+<tr><td align=center>4</td><td>cachable, copy back</td></tr>
+<tr><td align=center>+8</td><td>additionally write protected</td></tr>
+</table>
+
+<p>Things to consider when implementing the interface:
+<ul>
+<li>The first entry of the memory list must describe the main area of the
+freezer, i.e. his code and data. WHDLoad uses this area to check the freezer
+against the BaseMem area, to include it in a <a href="dump.html">core dump</a>
+and to allow this memory as argument for <a href="../autodoc.html">resload
+functions</a> and as stack while the freezer is running.
+<li>The memory list must contain all memory and hardware registers which are
+accessed by the freezer, otherwise WHDLoad will create an access fault on such
+an access as soon as the <a href="mmu.html">MMU</a> is used. The areas which are
+setup by WHDLoad anyway ($0...BaseMem, Custom registers $dff000...$dff200, CIA
+registers $bfd000...$bff000, Slave, WHDLoad and Resload) need not to be listed.
+<li>The MMU handles memory in pages of 4096 bytes, therefore the start and end
+addresses should be aligned to this size. Non aligned addresses are rounded to
+cover the given area completely.
+<li>The memory list is only evaluated if WHDLoad uses the MMU, but it should be
+provided always because the user may enable the MMU at any time.
+<li>The freezer must be able to handle the environment created by WHDLoad, that
+means especially it must not access memory which is not declared in the memory
+list and which is not part of BaseMem/ExpMem, because the resulting Access
+Fault Exception cannot be handled by the freezer.
+<li>The freezer is entered by WHDLoad with a NMI (vector $7c) stackframe on the
+supervisor stack and must return with a <tt>RTE</tt> instruction.
+<li>The signature is checked as last one, after all other supported freezers.
+So if the freezer contains a HRTmon or ThrillKill which is detected by his own
+signature, this detection wins and the generic interface is not used.
+<li>To verify the implementation start WHDLoad with the option <a
+href="opt.html#Trace">Trace/S</a> and check the created log file <tt>.whdl_trace</tt>.
+It contains a line <tt>"freezer found type=8 start=... end=... nmi=... mem=..."</tt>
+followed by one line for each entry of the memory list.
+</ul>
 
 </BODY>
 </HTML>

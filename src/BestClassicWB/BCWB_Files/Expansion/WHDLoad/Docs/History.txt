@@ -1,4 +1,173 @@
 
+***  20.1 (13.10.2026)
+	- upd:	the chapter about system monitors/freezers now lists all
+		supported freezers and describes the generic freezer
+		interface (signature "ACAF") which can be implemented by any
+		freezer to get supported by WHDLoad automatically
+	- chg:	if PROGDIR:WHDLoad.VFS is not found try loading it via the
+		overlay filehandle of WHDLoad, this should fix
+		aminet:util/misc/whdautoload.lha
+	- fix:	WArc: icon.library version 37 is now sufficient
+	- chg:	restore serial config only if not allocated via misc.resource
+		(issue #6935)
+	- chg:	WHDLoadArchiveFS was optimized by paraj, lha decompression
+		around twice as fast, separate 68020 version WHDLoad.VFS.020
+		added which must be installed manually if desired
+	- new:	added Custom config Type M for multi-bit cycle gadgets on
+		a bit range within Custom?/N, allows multiple M/X entries
+		to share a single Custom?/N
+	- chg:	the slave config string is now strictly validated, malformed
+		strings (unknown type, missing separators, bit number out
+		of range, too many labels for a Multi bit range etc.) pop
+		up a requester and the configuration is then ignored
+	- chg:	the auto-close of the splash window is now suspended while
+		the left mouse button is held down (detected via an
+		input.device handler), so an open dropdown on a cycle gadget
+		(CycleToMenu/VisualPrefs) keeps the window open
+	- fix:	prevented crashes when mixing mouse and keyboard input in
+		the splash window with CycleToMenu 2.1 active, cursor keys
+		carrying a modifier qualifier are ignored and GADGETUP events
+		are only processed for gadgets belonging to our own window
+		(issue #6972)
+	- fix:	the splash window is now opened before the shadow memory is
+		allocated, so it always gets the chip memory it needs to open
+	- chg:	on the 68060 write accesses to custom/cia registers are now
+		completed by the access fault handler itself instead of
+		executing the faulted instruction a second time, this saves
+		one of the three exceptions required per snooped write
+		access, instructions which may access the page more than
+		once (movem, fpu) are still restarted, as a side effect
+		accesses like "move.l (a7)+,(custom)" performed in
+		supervisor mode no longer abort with SNOOPSSPMODI, which
+		was never an issue in user mode and on 68030/68040
+	- fix:	on the 68060 the access fault handler read dmaconr for the
+		copjmp/blitter check while the custom page was accessible,
+		which could leave an atc entry for the supervisor address
+		space behind and so disable the snooping of supervisor mode
+		accesses until it was replaced, the read is now done with
+		the function code of the faulted access
+	- fix:	on the 68040 a clearing write to dmacon corrupted the shadow
+		copy of dmacon, it was masked with the complement of the
+		callback address instead of the written value, so from the
+		first clearing write on the copperlist check was either
+		silently disabled or walked a list although the copper dma
+		was switched off, which could abort with BADCOP
+	- chg:	the 68060 access fault handler no longer reads the mmu
+		tables noncachable on every fault, the address of the page
+		descriptor is cached and the contents of the custom/cia page
+		descriptors are taken from the global data, the mmu tables
+		themselves are mapped PDF_NC instead PDF_NCS
+	- chg:	the copperlist scanner of the 68030/68040/68060 access
+		fault handlers is faster, the registers which need a special
+		check are marked in the custom flag table instead of being
+		selected by a chain of compares, and the check for cend no
+		longer reads the copper instruction a second time
+	- chg:	the access fault handlers of the 68040/68060 address their
+		trace vector relative to the global data instead of reading
+		the vbr, which is around 1 to 3% faster, as a consequence one
+		of the Snoop options together with NoVBRMove/S is rejected
+		with a requester on the 68040/68060
+
+***  20.0 (27.03.2026)
+	- new:	support for multiple memory configurations added, Slave
+		structure is extended by ws_MemConfig, new resload_Control
+		tag WHDLTAG_EXPMEMSIZE_GET, new option MemConfig/K/N
+		(DJ Mike)
+	- chg:	switching copper/raster DMA off is now performed via an user
+		copper list, this should fix problems on very fast machines
+		(PiStorm/WinUAE)
+	- chg:	WHDInfo is updated to show new ws_MemConfig and to build
+		also on 64-bit architectures, Amiga binary is installed
+		with the dev-archive by default now
+	- fix:	added missing subx instructions to the IST (DJ Mike)
+	- new:	added patch list commands PL_VB, PL_VW and PL_VL to write
+		values from Slave memory to the patch destination
+	- upd:	the options DblNTSC/S and DblPAL/S available since a long
+		time are now documented
+	- fix:	don't use SYS_Asynch on ExecuteStartup/Cleanup when started
+		from Workbench (issue #6827)
+	- new:	WHDLoadArchiveFS is now delivered and installed by default
+		as WHDLoad.VFS together with WHDLoad. It enables direct
+		reading data from lha/zip archives. Copyright (c) 2020,
+		Teemu Suutari.
+	- new:	WArc is now delivered and installed by default. It can
+		transform data directories into lha archives and the reverse,
+		also updating .info files accordingly. See docs for more info.
+	- new:	options AddChipMem/N and AddExpMem/N to increase the memory
+		the installed program uses, must be supported by the Slave to
+		have an effect
+	- chg:	function resload_VSNPrintF addtionally supports flag ''' as
+		thousands separator and length 'll' for 64-bit integer
+	- chg:	existing resload_Protect* settings are written to the register
+		dump now
+
+***  19.2 (26.10.2025)
+	- fix:	create missing SavePath paths also when using VFS
+	- new:	add C-header file whdload.h covering Slave structure
+	- chg:	made the macros PL_STR/0 from whdload.i compatible to vasm
+		(broken EVEN)
+	- chg:	if WHDLF_NoKbd is set, WHDLoad no longer forces
+		ciaa.CIAICRF_SP to be enabled at each interrupt (paraj)
+	- fix:	degrading sprite resolution was unreliable on very fast
+		machines, adding more delay before disabling copper/raster
+		dma seems to fix that problem (JOTD)
+	- upd:	most of the supplied tools are imported to
+		https://github.com/wepl/wtools and reassembled, many sources
+		have the RCS strings removed
+
+***  19.1 (03.12.2024)
+	- new:	if SnoopOCS/ECS/AGA is active WHDLoad now checks for code
+		which possible triggers hardware bug caused by accessing
+		custom.copjmp1/2 while blitter is active, on each cpu
+		read/write on custom.copjmp1/2 WHDLoad checks if blitter is
+		busy, if so the program is terminated with an appropriate
+		error requester
+	- fix:	bounds check on resload_Patch/Seg and PL_A/GA corrected
+	- fix:	Snoop on 68040 fixed when movem rl,-(a7) was following an
+		faulted instruction
+	- fix:  corrected CD32-pad button reads via resload_ReadJoyPort, was
+		unreliable (JOTD/DJ Mike)
+
+***  19.0 (15.09.2024)
+	- fix:	noncached io-operations are again supported to Slave's memory,
+		was broken in 18.9 and gave DOS error #63 (issue #6261)
+	- fix:	AttnFlags are again correctly displayed in .whdl_register
+	- chg:	WHDLoad options are now written to .whdl_dump and .whdl_trace
+	- chg:	workaround added for the Slave Update Check via network, now
+		avoid local port 1024 because current ISP for cgi.whdload.net
+		is broken to accept HTTP requests from this port (issue #6002)
+	- new:	if UAE is detected and MMU used by WHDLoad, the memory at
+		$f0f000 is added to valid memory areas to allow to trigger
+		the WinUAE debugger (JOTD)
+	- new:	new macro LOG in whdmacros.i to create entries in .whdl_log
+		(paraj)
+	- fix:	options SavePath and NoWriteCache did not correctly work for
+		the first action where SavePath was created (ztronzo
+		issue #6398)
+	- new:	option PreloadSmart added, preloads only files accessed in
+		preceding runs
+	- chg:	if ShowRegs/K is not specified and WHDLoad is started from
+		CLI/Shell it dumps the registers directly into the current
+		terminal window now
+	- new:	function resload_ReadJoyPort added, reads buttons and
+		directions for Joysticks/Joypads/CD32-Pads in ports 0/1 and a
+		4-player adapter, autodetect for CD32-Pad, see autodocs for
+		further info
+		sources/lowlevel.s has been adapted to use resload_ReadJoyPort
+		if slv_Version is set >= 19
+		a test Slave readjoyport.asm is provided which can be used to
+		test the function and connected devices, it will display
+		continuously the function result for all ports
+	- new:	if a button is specified for QuitKey/K/N WHDLoad now checks
+		if this button is available on the controller detected on the
+		appropriate port
+	- fix:	checked bplcon0 bits for SnoopECS corrected (DJ Mike)
+	- fix:	made write protected vector table working on the 68040
+	- fix:	init cias interrupt mask as documented, before WHDLoad did not
+		init them and therefore the masks set by the operating system
+		kept intact, this may possible break some install which
+		expect a different interrupt mask (parai)
+
 ***  18.9 (01.05.2023)
 	- fix:	fixed possible race condition when using XPK compressed files
 		and multiple data directories, if a compressed file with the
@@ -635,7 +804,7 @@
 	- new:	option NoMemReverse/S added to the global configuration (Ralf
 		Stützer)
 	- new:	catalan translation of documentation, thanks to Manel Beltran
-	- new:	its now possible to use special rawkeys for the QuitKey/N
+	- new:	its now possible to use special rawkeys for the QuitKey/K/N
 		option to let WHDLoad quit from a button press on the mouse/
 		joystick/joypad
 	- chg:	some changes to the kickemu, check history therein
@@ -859,7 +1028,7 @@
 	- fix:	possible problems with drive inhibit in DIC fixed (JOTD)
 	- new:	various new commands for patchlists to add values, write byte
 		streams and using sublists
-	- chg:	if there is whether in the slave nor via an option a quitkey
+	- chg:	if there is whether in the slave nor via an option a QuitKey
 		specified F10 is used as a default (Codetapper)
 	- new:	if an errors occurs and Expert/S is active an additional
 		button appears in the error requester which allows the display

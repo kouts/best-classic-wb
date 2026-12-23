@@ -4,16 +4,15 @@
 <meta name="DC.Language" content="en">
 <meta http-equiv="content-language" content="en">
 <meta http-equiv="content-type" content="text/html; charset=iso-8859-1">
-<!-- $Id: opt.html 1.21 2023/05/04 21:40:50 wepl Exp wepl $ -->
 </HEAD>
 <BODY>
 <h3>Usage</h3>
 WHDLoad can be started from the command line (CLI/Shell) or from the Workbench.
-Options can specified in a global configuration file and via arguments or
+Options can be specified in a global configuration file and via arguments or
 Tooltypes. The <a href="#Slave">Slave</a> option is usually required. Other
-options maybe necessary too, depending on your hardware and the program to
+options may be necessary too, depending on your hardware and the program to
 execute within WHDLoad.
-When started from the command line WHDLoad exits with the follwing return codes:
+When started from the command line WHDLoad exits with the following return codes:
 <ul>
 <li>0 - successful execution
 <li>5 - Preload has been canceled via the Esc key in the splash window
@@ -26,7 +25,7 @@ When started from the command line WHDLoad exits with the follwing return codes:
 There are local and global options. Local options are specified as arguments
 via the command line or as ToolTypes when started from the Workbench.
 
-<br>If a option is specified global and local the local one has precedence,
+<br>If an option is specified global and local the local one has precedence,
 i.e. it will overwrite the global one. For example you can set a global <a
 href="#QuitKey">QuitKey</a> as default for all installed programs and set an
 individual <a href="#QuitKey">QuitKey</a> for single installs in their icon via
@@ -77,6 +76,8 @@ present in this special WHDLoad version.
 
 <table border=1 cellpadding=3>
 <tr><th>Name of option</th><th>Type</th><th>Local</th><th>Global</th><th>CD³²</th><th>Default value</th></tr>
+<tr><td><a href="#AddChipMem">AddChipMem</a></td><td>numerical</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>0</td></tr>
+<tr><td><a href="#AddExpMem">AddExpMem</a></td><td>numerical</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>0</td></tr>
 <tr><td><a href="#BranchCache">BranchCache</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#ButtonWait">ButtonWait</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Cache">Cache</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
@@ -101,6 +102,8 @@ present in this special WHDLoad version.
 <tr><td><a href="#Custom">Custom5</a></td><td>numerical</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>0</td></tr>
 <tr><td><a href="#D">D</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#Data">Data</a></td><td>string</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>-</td></tr>
+<tr><td><a href="#DblNTSC">DblNTSC</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#DblPAL">DblPAL</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#DebugKey">DebugKey</a></td><td>numerical</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>$78 (CAA)</td></tr>
 <tr><td><a href="#DCache">DCache</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#ExecuteArgs">ExecuteArgs</a></td><td>string</td><td align=center>x</td><td align=center>-</td><td align=center>-</td><td>-</td></tr>
@@ -116,6 +119,7 @@ present in this special WHDLoad version.
 <tr><td><a href="#FreezeKey">FreezeKey</a></td><td>numerical</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>$78 (CAA)</td></tr>
 <tr><td><a href="#FullChip">FullChip</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>-</td></tr>
 <tr><td><a href="#LogBuffer">LogBuffer</a></td><td>numerical</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>4096</td></tr>
+<tr><td><a href="#MemConfig">MemConfig</a></td><td>numerical</td><td align=center>x</td><td align=center>-</td><td align=center>-</td><td>0</td></tr>
 <tr><td><a href="#MMU">MMU</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>-</td></tr>
 <tr><td><a href="#NoAutoVec">NoAutoVec</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#NoCache">NoCache</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>x</td></tr>
@@ -134,6 +138,7 @@ present in this special WHDLoad version.
 <tr><td><a href="#PAL">PAL</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Preload">Preload</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#PreloadSize">PreloadSize</a></td><td>numerical</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#PreloadSmart">PreloadSmart</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Proxy">Proxy</a></td><td>string</td><td align=center>-</td><td align=center>x</td><td align=center>-</td><td>-</td></tr>
 <tr><td><a href="#QuitKey">QuitKey</a></td><td>numerical</td><td align=center>x</td><td align=center>x</td><td align=center>x</td><td>$59 (F10)</td></tr>
 <tr><td><a href="#ReadDelay">ReadDelay</a></td><td>numerical</td><td align=center>-</td><td align=center>x</td><td align=center>x</td><td>0</td></tr>
@@ -150,6 +155,8 @@ present in this special WHDLoad version.
 <tr><td><a href="#StoreBuffer">StoreBuffer</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#SuperScalar">SuperScalar</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#TimeOut">TimeOut</a></td><td>numerical</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>0</td></tr>
+<tr><td><a href="#Trace">Trace</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#TraceCon">TraceCon</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#WriteCache">WriteCache</a></td><td>switch</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#WriteDelay">WriteDelay</a></td><td>numerical</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>150</td></tr>
 </table>
@@ -165,6 +172,25 @@ present in this special WHDLoad version.
   </tr>
 </table>
 <h3>Description of each Option</h3>
+
+<a name="AddChipMem"></a><h4>AddChipMem/N</h4>
+This option adds the given amount of memory to the requested BaseMem size in the Slave.
+Thus WHDLoad will allocate more memory as requested by the Slave originally.
+The size must be given in KiB increments.
+As the internal increment is 4 KiB the given value is rounded up to a multiple of 4 KiB.
+Only if the Slave is using the updated entry <a href="../autodoc.html#ws_BaseMemSize">ws_BaseMemSize</a> in the Slave structure, this may have an impact on the installed program.
+The resulting memory size must be available as Chip memory to succeed.
+The increment is not shown in the splash window in conjunction with <a href="#MemConfig">MemConfig</a>.
+The option may also help as a kludge to avoid access faults in Chip memory.
+
+<a name="AddExpMem"></a><h4>AddExpMem/N</h4>
+This option adds the given amount of memory to the requested ExpMem size in the Slave.
+Thus WHDLoad will allocate more memory as requested by the Slave originally.
+The size must be given in KiB increments.
+As the internal increment is 4 KiB the given value is rounded up to a multiple of 4 KiB.
+Only if the Slave is using <a href="../autodoc.html#resload_Control">resload_Control</a>(<a href="../autodoc.html#WHDLTAG_EXPMEMSIZE_GET">WHDLTAG_EXPMEMSIZE_GET</a>) to query the ExpMem size, this may have an impact on the installed program.
+If the Slave uses optional ExpMem, then only this optional size requested by the Slave is increased.
+The increment is not shown in the splash window in conjunction with <a href="#MemConfig">MemConfig</a>.
 
 <a name="ButtonWait"></a><h4>ButtonWait/S</h4> This option does not affect
 WHDLoad itself, but can be tested by the Slave. <br>The meaning of this option
@@ -289,18 +315,51 @@ Custom/K can contain a string and Custom1-5/K can only hold an integer. Check th
 documentation of the specific install if it supports Custom options.
 
 <a name="D"></a><h4>D/S</h4>This option is useful for debugging. If the option
-is enabled and a supported <a href="freezer.html">software freezer</a> (HRT/TK)
+is enabled and a supported <a href="freezer.html">freezer</a>
 is found in memory, WHDLoad simulates an NMI before executing the first
 instruction contained in the Slave to jump in the freezer.
 
 <a name="Data"></a><h4>Data/K</h4>Using this option a directory can be
 specified which will be the base directory for file operations of the installed
-program. Also multiple directories can be specified seperated by a comma
+program. Also multiple directories can be specified separated by a comma
 (therefore a directory name specified cannot contain a comma!). If multiple
 data directories are used on loading all specified directories are tried in
 order to load a file. Writing will always occur on the first data directory.
-This options overwrites the value <a
-href="../autodoc.html#ws_CurrentDir">ws_CurrentDir</a> contained in the Slave.
+<br>If a file is specified instead a directory, WHDLoad tries to load this file via the Virtual Filesystem plugin.
+For this WHDLoad tries to load the plugin <tt>PROGDIR:WHDLoad.VFS</tt>.
+The installed plugin must be able to process the file and extract contained files.
+The WHDLoad package provides an example implementation called <a href="https://github.com/temisu/WHDLoadArchiveFS">WHDLoadArchiveFS</a> written by Teemu Suutari.
+This supports reading of lha and zip archives.
+The provided command line tool <a href="warc.html">WArc</a> is able to automatically transform directories into lha archives.
+Data directories and files can be mixed.
+If the first data object is a file, then option <a href="#SavePath">SavePath/K</a> should be used, because the Virtual Filesystem interface is read-only.
+<br>This option overwrites the value <a href="../autodoc.html#ws_CurrentDir">ws_CurrentDir</a> contained in the Slave.
+
+<a name="DblNTSC"></a><h4>DblNTSC/S</h4>
+
+If selected, WHDLoad will open a DblNTSC screen before starting the installed program.
+For this to work, the DblNTSC monitor driver must be installed in "<code>DEVS:Monitors/</code>" at system boot,
+or the monitor driver must have been executed manually.<br>
+Note that this will not force the installed program to use this screen mode.
+The installed program usually performs its own display initialization and will overwrite this setting.
+If a Slave uses the kick31 emulation, it can be assembled with the PROMOTE_DISPLAY option enabled.
+The kick31 emulation will then try to execute the monitor driver file and force the display to DblNTSC.
+This may work for installed programs that use OS-conformant Intuition screens.
+To execute the monitor driver file, it must be present in the data directory of the installed program.
+The monitor driver file should be copied from an AmigaOS 3.1 system.
+
+<a name="DblPAL"></a><h4>DblPAL/S</h4>
+
+If selected, WHDLoad will open a DblPAL screen before starting the installed program.
+For this to work, the DblPAL monitor driver must be installed in "<code>DEVS:Monitors/</code>" at system boot,
+or the monitor driver must have been executed manually.<br>
+Note that this will not force the installed program to use this screen mode.
+The installed program usually performs its own display initialization and will overwrite this setting.
+If a Slave uses the kick31 emulation, it can be assembled with the PROMOTE_DISPLAY option enabled.
+The kick31 emulation will then try to execute the monitor driver file and force the display to DblPAL.
+This may work for installed programs that use OS-conformant Intuition screens.
+To execute the monitor driver file, it must be present in the data directory of the installed program.
+The monitor driver file should be copied from an AmigaOS 3.1 system.
 
 <a name="DCache"></a><h4>DCache/S</h4> This option enables the instruction and
 the data cache for the installed program. On the 68030 also the instruction
@@ -384,7 +443,7 @@ purposes. See <cite><a href="dump.html#FileLog">Dumps and Logfiles</a></cite> fo
 more info.
 
 <a name="FreezeKey"></a><h4>FreezeKey/K/N</h4> If you are using one of the
-supported software freezers (HRTmon or Thrillkill) you can use this option to
+supported <a href="freezer.html">freezers</a> you can use this option to
 setup a <A HREF="rawkey.html">rawkey</A> code on which pressed WHDLoad will
 enter the freezer. For this to work, the VBR must be moved by WHDLoad (<a
 href="#NoVBRMove">NoVBRMove/S</a> must not be set and the cpu must be at least a
@@ -421,8 +480,14 @@ The default length for the buffer is 4096 bytes. This buffer is only allocated
 if the <a href="#FileLog">FileLog/S</a> option has been specified. If the
 buffer is full, WHDLoad will interrupt the installed program and switch
 to the operating system to flush the buffer and write the contents to the log
-file. To avoid such switches the size of the buffer should be choosen large
+file. To avoid such switches the size of the buffer should be chosen large
 enough to hold as many entries as possible.
+
+<a name="MemConfig"></a><h4>MemConfig/K/N</h4>
+Using this option an alternate Memory configuration can be chosen, if the Slave supports that.
+Setting this to 1 selects the first alternate configuration.
+The Slave may support multiple alternate configurations.
+Usually the install ReadMe will tell if there exist alternate memory configurations.
 
 <a name="MMU"></a><h4>MMU/S</h4> This option must be used on 68030 machines to
 get the MMU related features working (<a href="mmu.html#mem">memory
@@ -570,6 +635,18 @@ black. The second phase is always active if the <a href="#Preload">Preload</a>
 option is set and counts files to preload. The color for this second phase
 defaults to blue.
 
+<a name="PreloadSmart"></a><h4>PreloadSmart/S</h4> This selects a different
+preload mode. If enabled WHDLoad remembers the loaded/saved files in the file
+<tt>.load-sequence</tt>. If the file exists WHDLoad preloads only files listed
+there. If the file does not yet exists it works like the normal <a
+href="#Preload">Preload</a>. The file is updated on WHDLoad exit if there were
+any new files loaded/saved.
+
+<br>This will speedup the preload process if there are many files. It also
+makes sure that only really used files get preloaded. It preloads the files in
+sequence they were accessed in previous runs. This helps in low memory
+environments to preload the files accessed first.
+
 <a name="Proxy"></a><h4>Proxy/K</h4> Using this option a HTTP-Proxy can be
 specified which will be used by WHDLoad to <a href="net.html">connect to the
 Internet</a>. This makes only sense if a direct connection is not possible
@@ -613,12 +690,15 @@ from the infos of the Slave (<a href="../autodoc.html#ws_name">ws_name</a> or
 the Slave filename). Internally this save directory is handled as an additional
 (primary) <a href="#Data">Data</a> directory.
 
-<a name="ShowRegs"></a><h4>ShowRegs/K/N</h4> This option is only useful in
+<a name="ShowRegs"></a><h4>ShowRegs/K</h4> This option is only useful in
 conjunction with the option <a href="#Expert">Expert/S</a>. With this option
 the program can be specified which will be used by WHDLoad to display the register dump
 if the <i>Show Regs</i> button in an error requester by WHDLoad will be
 pressed. WHDLoad will append the filename of the temporary saved file
-(currently <tt>T:.whdl_register</tt>) onto the specified command string.
+(currently <tt>T:.whdl_register</tt>) onto the specified command string.<br>
+If the option is not set and WHDLoad has been started from CLI/Shell it will
+print the register dump directly in the terminal window WHDLoad has been started
+from.
 
 <a name="Slave"></a><h4>Slave</h4> Name of the Slave which should be used by
 WHDLoad. The Slave contains the interface code which is required for
@@ -664,6 +744,17 @@ href="dump.html">.whdl_register</a> file and search the <code>ciaa-event</code>
 value. If your Power Supply Frequency is 50 Hz then it's the value you have to
 set with TimeOut/K/N, if the Frequency is 60 Hz you have to multiply the value
 with 5/6.
+
+<a name="Trace"></a><h4>Trace/S</h4>
+This option enables logging of some internal processing information to the file <tt>.whdl_trace</tt>.
+The location of the file is determined by the <a href="#CoreDumpPath">CoreDumpPath</a> option.
+This is mainly intended for debugging WHDLoad and support issues.
+
+<a name="TraceCon"></a><h4>TraceCon/S</h4>
+This option enables logging of some internal processing information to the current Console.
+Requires that WHDLoad has been started from CLI/Shell.
+Can be used on hard crashes of WHDLoad to see the last activity.
+There will be some delay after each output.
 
 <a name="WriteCache"></a><h4>WriteCache/S</h4> This option enables the disk
 write cache feature of WHDLoad. As this feature is enabled by default the use

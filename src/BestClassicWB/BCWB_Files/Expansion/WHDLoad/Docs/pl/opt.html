@@ -4,7 +4,6 @@
 <meta name="DC.Language" content="pl">
 <meta http-equiv="content-language" content="pl">
 <meta http-equiv="content-type" content="text/html; charset=iso-8859-2">
-<!-- $Id: opt.html 1.18 2023/05/04 21:40:50 wepl Exp wepl $ -->
 </HEAD>
 <BODY>
 <h3>Uruchamianie</h3>
@@ -76,6 +75,8 @@ Kolumna &quot;Globalna&quot; pokazuje, czy opcja może być używana w globalnym pl
 
 <table border=1 cellpadding=3>
 <tr><th>Nazwa opcji</th><th>Typ</th><th>Lokalna</th><th>Globalna</th><th>CD&sup3;&sup2;</th><th>Wartość domyślna</th></tr>
+<tr><td><a href="#AddChipMem">AddChipMem</a></td><td>liczbowy</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#AddExpMem">AddExpMem</a></td><td>liczbowy</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#BranchCache">BranchCache</a></td><td>przełącznik</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#ButtonWait">ButtonWait</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Cache">Cache</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
@@ -101,6 +102,8 @@ Kolumna &quot;Globalna&quot; pokazuje, czy opcja może być używana w globalnym pl
 <tr><td><a href="#D">D</a></td><td>przełącznik</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#Data">Data</a></td><td>ciąg</td><td align=center>x</td><td align=center>-</td><td align=center>x</td><td>-</td></tr>
 <tr><td><a href="#DebugKey">DebugKey</a></td><td>liczbowy</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>$78 (CAA)</td></tr>
+<tr><td><a href="#DblNTSC">DblNTSC</a></td><td>przełącznik</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#DblPAL">DblPAL</a></td><td>przełącznik</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#DCache">DCache</a></td><td>przełącznik</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#ExecuteArgs">ExecuteArgs</a></td><td>ciąg</td><td align=center>x</td><td align=center>-</td><td align=center>-</td><td>-</td></tr>
 <tr><td><a href="#ExecuteCleanup">ExecuteCleanup</a></td><td>ciąg</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>-</td></tr>
@@ -115,6 +118,7 @@ Kolumna &quot;Globalna&quot; pokazuje, czy opcja może być używana w globalnym pl
 <tr><td><a href="#FreezeKey">FreezeKey</a></td><td>liczbowy</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>$78 (CAA)</td></tr>
 <tr><td><a href="#FullChip">FullChip</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>-</td></tr>
 <tr><td><a href="#LogBuffer">LogBuffer</a></td><td>liczbowy</td><td align=center>x</td><td align=center>x</td><td align=center>-</td><td>4096</td></tr>
+<tr><td><a href="#MemConfig">MemConfig</a></td><td>słowo kluczowe/liczbowy</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#MMU">MMU</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>-</td></tr>
 <tr><td><a href="#NoAutoVec">NoAutoVec</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#NoCache">NoCache</a></td><td>przełącznik</td><td align=center>x</td><td align=center>-</td><td align=center>x</td></tr>
@@ -127,12 +131,15 @@ Kolumna &quot;Globalna&quot; pokazuje, czy opcja może być używana w globalnym pl
 <tr><td><a href="#NoResInt">NoResInt</a></td><td>przełącznik</td><td align=center>x</td><td align=center>-</td><td align=center>x</td></tr>
 <tr><td><a href="#NoReq">NoReq</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#NoVBRMove">NoVBRMove</a></td><td>przełącznik</td><td align=center>x</td><td align=center>-</td><td align=center>x</td></tr>
+<tr><td><a href="#Trace">Trace</a></td><td>przełącznik</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#TraceCon">TraceCon</a></td><td>przełącznik</td><td align=center>-</td><td align=center>-</td></tr>
 <tr><td><a href="#NoWriteCache">NoWriteCache</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>-</td></tr>
 <tr><td><a href="#NoWriteInfo">NoWriteInfo</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>-</td></tr>
 <tr><td><a href="#NTSC">NTSC</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#PAL">PAL</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Preload">Preload</a></td><td>przełącznik</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#PreloadSize">PreloadSize</a></td><td>liczbowy</td><td align=center>x</td><td align=center>-</td><td align=center>-</td></tr>
+<tr><td><a href="#PreloadSmart">PreloadSmart</a></td><td>switch</td><td align=center>x</td><td align=center>x</td><td align=center>x</td></tr>
 <tr><td><a href="#Proxy">Proxy</a></td><td>ciąg</td><td align=center>-</td><td align=center>x</td><td align=center>-</td><td>-</td></tr>
 <tr><td><a href="#QuitKey">QuitKey</a></td><td>liczbowy</td><td align=center>x</td><td align=center>x</td><td align=center>x</td><td>$59 (F10)</td></tr>
 <tr><td><a href="#ReadDelay">ReadDelay</a></td><td>liczbowy</td><td align=center>-</td><td align=center>x</td><td align=center>x</td><td>0</td></tr>
@@ -173,6 +180,25 @@ Opcja ta nie wpływa bezpośrednio na WHDLoad, ale może być testowana przez plik
 aby zainstalowany program czekał na naciśnięcie przycisku, gdy pokazywany jest
 obrazek i/lub odgrywana muzyka. W normalnej sytuacji muzyka lub obrazek są
 obecne w czasie ograniczonym wczytywaniem danych.
+
+<a name="AddChipMem"></a><h4>AddChipMem/N</h4>
+Ta opcja dodaje podaną ilość pamięci do rozmiaru BaseMem wymaganego przez Slave.
+Dzięki temu WHDLoad przydziela więcej pamięci niż początkowo żądał Slave.
+Rozmiar musi być podany w krokach KiB.
+Ponieważ wewnętrzny przyrost wynosi 4 KiB, podana wartość zostanie zaokrąglona do wielokrotności 4 KiB.
+Tylko jeśli Slave używa zaktualizowanego wpisu <a href="../autodoc.html#ws_BaseMemSize">ws_BaseMemSize</a> w strukturze Slave, może to mieć wpływ na zainstalowany program.
+Wynikowy rozmiar pamięci musi być dostępny jako Chip Memory, aby to zadziałało.
+Przyrost nie jest wyświetlany w oknie informacyjnym w połączeniu z <a href="#MemConfig">MemConfig</a>.
+Opcja może również służyć jako obejście błędów dostępu w Chip Memory.
+
+<a name="AddExpMem"></a><h4>AddExpMem/N</h4>
+Ta opcja dodaje podaną ilość pamięci do rozmiaru ExpMem wymaganego przez Slave.
+Dzięki temu WHDLoad przydziela więcej pamięci niż początkowo żądał Slave.
+Rozmiar musi być podany w krokach KiB.
+Ponieważ wewnętrzny przyrost wynosi 4 KiB, podana wartość zostanie zaokrąglona do wielokrotności 4 KiB.
+Tylko jeśli Slave używa <a href="../autodoc.html#resload_Control">resload_Control</a>(<a href="../autodoc.html#WHDLTAG_EXPMEMSIZE_GET">WHDLTAG_EXPMEMSIZE_GET</a>) do zapytania o rozmiar ExpMem, może to mieć wpływ na zainstalowany program.
+Jeśli Slave używa opcjonalnej pamięci ExpMem, zwiększona zostanie tylko ta opcjonalna wielkość wymagana przez Slave.
+Przyrost nie jest wyświetlany w oknie informacyjnym w połączeniu z <a href="#MemConfig">MemConfig</a>.
 
 <a name="BranchCache"></a><h4>BranchCache/S</h4>
 Opcja ta włącza &quot;Branch Cache&quot; procesora 68060. Na
@@ -281,12 +307,46 @@ w dokumentacji instalowanego programu, czy opcja Custom jest obsługiwana.
 
 <a name="D"></a><h4>D/S</h4>
 Opcja ta wykorzystywana jest do wyszukiwania błędów. Jeżeli jest ona włączona
-i zostanie zlokalizowany w pamięci obsługiwany program wstrzymujący pracę
-innych programów (HRT/TK), WHDLoad zasymuluje NMI przed wykonaniem pierwszej
+i zostanie zlokalizowany w pamięci <a href="freezer.html">obsługiwany program wstrzymujący pracę
+innych programów</a>, WHDLoad zasymuluje NMI przed wykonaniem pierwszej
 instrukcji procesora zawartej w pliku .slave.
 
 <a name="Data"></a><h4>Data/K</h4>
-Używając tej opcji możesz określić katalog, który będzie katalogiem domowym operacji na plikach zainstalowanego programu. Można również określić wiele katalogów oddzielając je przecinkami (dlatego nazwa katalogu nie może zawierać przecinka!). Jeśli zostanie określonyhc kilka katalogów z danymi wszystkie określone katalogi będą używane podczas próby wczytania pliku. Zapisywanie danych natomiast następować będzie tylko do pierwszego podanego katalogu. Opcja ta nadpisuje wartość zmiennej <a href="../autodoc.html#ws_CurrentDir">ws_CurrentDir</a> zawartej w pliku .slave.
+Używając tej opcji możesz określić katalog, który będzie katalogiem domowym operacji na plikach zainstalowanego programu. Można również określić wiele katalogów oddzielając je przecinkami (dlatego nazwa katalogu nie może zawierać przecinka!). Jeśli zostanie określonyhc kilka katalogów z danymi wszystkie określone katalogi będą używane podczas próby wczytania pliku. Zapisywanie danych natomiast następować będzie tylko do pierwszego podanego katalogu. <br>Jeśli zamiast katalogu podano plik, WHDLoad próbuje załadować ten plik przez wtyczkę Virtual Filesystem.
+W tym celu WHDLoad próbuje załadować wtyczkę <tt>PROGDIR:WHDLoad.VFS</tt>.
+Zainstalowana wtyczka musi być w stanie przetworzyć plik i wypakować zawarte w nim pliki.
+Pakiet WHDLoad dostarcza przykładową implementację o nazwie <a href="https://github.com/temisu/WHDLoadArchiveFS">WHDLoadArchiveFS</a> napisaną przez Teemu Suutari.
+Obsługuje ona odczyt archiwów lha i zip.
+Dołączone narzędzie wiersza poleceń <a href="warc.html">WArc</a> potrafi automatycznie przekształcić katalogi w archiwa lha.
+Katalogi z danymi i pliki mogą być mieszane.
+Jeśli pierwszym obiektem danych jest plik, należy użyć opcji <a href="#SavePath">SavePath/K</a>, ponieważ interfejs Virtual Filesystem jest tylko do odczytu.
+<br>Opcja ta nadpisuje wartość zmiennej <a href="../autodoc.html#ws_CurrentDir">ws_CurrentDir</a> zawartej w pliku .slave.
+
+<a name="DblNTSC"></a><h4>DblNTSC/S</h4>
+
+Po włączeniu WHDLoad otwiera ekran DblNTSC przed uruchomieniem zainstalowanego programu.
+Wymaga to, aby sterownik monitora DblNTSC był zainstalowany w "<code>DEVS:Monitors/</code>" podczas startu systemu
+lub sterownik monitora został uruchomiony ręcznie.<br>
+Należy zauważyć, że nie wymusza to na zainstalowanym programie korzystania z tego trybu wyświetlania.
+Zainstalowany program zazwyczaj przeprowadza własną inicjalizację ekranu i nadpisze to ustawienie.
+Jeśli Slave używa emulacji kick31, może być skompilowany z opcją PROMOTE_DISPLAY.
+Emulacja kick31 spóbuje wtedy uruchomić plik sterownika monitora i wymusić wyświetlanie w trybie DblNTSC.
+Może to działać z zainstalowanymi programami używającymi ekranów Intuition zgodnych z OS.
+Aby uruchomić plik sterownika monitora, musi on znajdować się w katalogu danych zainstalowanego programu.
+Plik sterownika monitora powinien być skopiowany z systemu AmigaOS 3.1.
+
+<a name="DblPAL"></a><h4>DblPAL/S</h4>
+
+Po włączeniu WHDLoad otwiera ekran DblPAL przed uruchomieniem zainstalowanego programu.
+Wymaga to, aby sterownik monitora DblPAL był zainstalowany w "<code>DEVS:Monitors/</code>" podczas startu systemu
+lub sterownik monitora został uruchomiony ręcznie.<br>
+Należy zauważyć, że nie wymusza to na zainstalowanym programie korzystania z tego trybu wyświetlania.
+Zainstalowany program zazwyczaj przeprowadza własną inicjalizację ekranu i nadpisze to ustawienie.
+Jeśli Slave używa emulacji kick31, może być skompilowany z opcją PROMOTE_DISPLAY.
+Emulacja kick31 spóbuje wtedy uruchomić plik sterownika monitora i wymusić wyświetlanie w trybie DblPAL.
+Może to działać z zainstalowanymi programami używającymi ekranów Intuition zgodnych z OS.
+Aby uruchomić plik sterownika monitora, musi on znajdować się w katalogu danych zainstalowanego programu.
+Plik sterownika monitora powinien być skopiowany z systemu AmigaOS 3.1.
 
 <a name="DCache"></a><h4>DCache/S</h4>
 Opcja ta włącza Instruction Cache i Data Cache dla zainstalowanego programu.
@@ -376,8 +436,8 @@ Opcja ta służy tylko do wyszukiwania błędów. Zobacz rozdział <cite><a
 href="dump.html#FileLog">Pliki zrzutów i raportów WHDLoad</a></cite>.
 
 <a name="FreezeKey"></a><h4>FreezeKey/K/N</h4>
-Jeżeli korzystasz z jednego z obsługiwanych programów zatrzymujących działanie
-innych programów (HRTMon lub Thrillkill) możesz użyć tej opcji do ustawienia
+Jeżeli korzystasz z jednego z <a href="freezer.html">obsługiwanych programów zatrzymujących działanie
+innych programów</a> możesz użyć tej opcji do ustawienia
 <A HREF="rawkey.html">kodu</A> klawisza, którego wciśnięcie sprawi, że WHDLoad
 wejdzie w tryb wstrzymania. Aby opcja ta zadziałała, VBR musi być
 przekierowane przez WHDLoad (opcja <a href="#NoVBRMove">NoVBRMove/S</a> musi
@@ -396,6 +456,12 @@ Opcja ta pozwala ustalenie wewnętrznego bufora do przechowywania wiadomości z fu
 Domyślna wielkość bufora to 4096 bajtów. Bufor ten jest alokowany tylko w przypadku
 włączenia opcji <a href="#FileLog">FileLog/S</a>. Gdy bufor jest pełny,
 WHDLoad przerywa wykonywanie programu, przełącza do systemu operacyjnego w celu opróżnienia bufora i zapisania jego zawartości do pliku raportu. Aby zapobiec tym przełączeniom wielkość bufora powinna być odpowiednio duża aby przechować jak największą liczbę wpisów.
+
+<a name="MemConfig"></a><h4>MemConfig/K/N</h4>
+Ta opcja pozwala wybrać alternatywną konfigurację pamięci, jeśli Slave ją obsługuje.
+Wartość 1 wybiera pierwszą alternatywną konfigurację.
+Slave może obsługiwać wiele alternatywnych konfiguracji.
+Zazwyczaj dokumentacja instalacji informuje o dostępności alternatywnych konfiguracji pamięci.
 
 <a name="MMU"></a><h4>MMU/S</h4>
 Opcja ta musi być włączona na procesorach 68030, aby uzyskać opcje powiązane z
@@ -547,6 +613,21 @@ href="#NoWriteInfo">NoWriteInfo</a>. Wartość opcji PreloadSize nie jest jedynie 
 
 <br>Są dwa możliwe etapy działania opcji pokazywane różnymi kolorami paska postępu. Tylko gdy plik .slave posiada ustawioną flagę <a href="../autodoc.html#WHDL_Examine">WHDLF_Examine</a> - WHDLoad zgromadzi metadane dotyczące plików wczytywanych opcją Preload. Domyślnie kolorem pierwszego etapu jest czarny. Drugi etap jest zawsze aktywny gdy opcja <ahref="#Preload">Preload</a> jest ustawiona. Domyślnym kolorem drugiego etapu jest niebieski.
 
+<a name="PreloadSmart"></a><h4>PreloadSmart/S</h4>
+Opcja ta wybiera inny tryb wcześniejszego wczytywania plików. Jeśli ta opcja
+jest włączona, WHDLoad zapamięta wczytywane/zapisywane pliki w pliku
+<tt>.load-sequence</tt>. Jeśli plik ten istnieje, WHDLoad wczyta tylko pliki
+zapisane w tym pliku. Jeśli plik jeszcze nie istnieje, opcja ta działa jak
+normalna opcja  <a href="#Preload">Preload</a>. Jeśli w trakcie działania
+zostaną odczytane/zapisane jakiekolwiek nowe pliki, plik z listą plików
+zostanie zaktualizowany przy wychodzeniu z WHDLoad.
+
+<br>Przyspiesza to proces wcześniejszego wczytywania plików w przypadku wielu plików.
+Zapewnia także, że tylko niezbędne pliki zostaną wcześniej wczytane. Pliki zostaną
+wczytane w kolejności, w jakiej były one odczytywane przy poprzednim uruchomieniu.
+Pomaga to w środowiskach z małą ilością pamięci wczytać pliki, do których dostęp
+następuje wcześniej.
+
 <a name="Proxy"></a><h4>Proxy/K</h4>
 Używając tej opcji możesz określić adres serwera pośredniczącego (proxy) wykorzystywanego przez WHDLoad do <a href="net.html">połączenia z Internetem</a>. Opcja ta powinna być wykorzystywana jedynie w przypadku niemożliowści nawiązania bezpośredniego połączenia, ponieważ WHDLoad potrafi wykonywać jedynie pojedyncze proste zapytania HTTP. Składnia wpisywania adresu serwera pośredniczącego to [użytkownik:hasło@]serwer[:port]. Nazwa serwera dla serwera pośredniczącego jest wymagana. Numer portu jest opcjonalny, w przypadku nie podania numeru portu domyślnie używany jest port 80. Jeżeli serwer pośredniczący wymaga autoryzacji należy również podać użytkownika i hasło. WHDLoad obsługuje jedynie podstawowy tryb autoryzacji.
 
@@ -574,13 +655,15 @@ Opcja ta określa podkatalog dla operacji zapisu zainstalowanego programu w połąc
 <a name="SavePath"></a><h4>SavePath/K</h4>
 Opcja ta wymusza na WHDLoad przekierowanie wszystkich operacji zapisywania danych dokonywanych przez zainstalowany program do innego podkatalogu na dysku. Opcja ta określa katalog bazowy dla wszystkich zainstalowanych programów. Każdy zainstalowany program będzie posiadał własny podkatalog w katalogu bazowym. W przypadku braku podkatalogu, zostanie on utworzony przez WHDLoad (podczas pierwszej operacji zapisu). Nazwa podkatalogu może zostać określona poprzez opcję <a href="#SaveDir">SaveDir/K</a> lub w przypadku jej braku będzie pobierana przez WHDLoad z informacji z pliku .slave (<a href="../autodoc.html#ws_name">ws_name</a> lub nazwa pliku .slave). Wewnętrznie ten podkatalog jest obsługiwany jak dodatkowy podkatalog <a href="#Data">Data</a>.
 
-<a name="ShowRegs"></a><h4>ShowRegs/K/N</h4>
+<a name="ShowRegs"></a><h4>ShowRegs/K</h4>
 Opcja ta jest wykorzystywana jedynie w połączeniu z opcją <a
 href="#Expert">Expert/S</a>. Używając tej opcji można określić program, który
 będzie używany do wyświetlania zrzutów rejestrów po naciśnięciu przycisku
 <i>Show Regs</i> w oknie komunikatu błędu wyświetlanym przez WHDLoad. WHDLoad
 doda nazwę tymczasowo zapisanego pliku (obecnie <tt>T:.whdl_register</tt>) do
 podanej linii wywołującej.
+<br>Jeśli opcja ta nie jest ustawiona, a WHDLoad zostanie uruchomiony z poziomu CLI/Shella
+wyświetli zrzut rejestrów bezpośrednio w oknie terminala, z którego program został uruchomiony.
 
 <a name="Slave"></a><h4>Slave</h4>
 Nazwa pliku .slave, który powinien być użyty przez WHDLoad w celu wczytania
@@ -627,6 +710,17 @@ utworzonego pliku <a href="dump.html">.whdl_register</a> i odszukaj wartości
 <code>ciaa-event</code>. Jeżeli korzystasz z ekranów PAL (50 Hz) jest to
 wartość, którą należy podać przy parametrze TimeOut/K/N. W przypadku ekranów
 NTSC (60 Hz) musisz przemnożyć wartość przez 5/6.
+
+<a name="Trace"></a><h4>Trace/S</h4>
+Ta opcja włącza rejestrowanie niektórych wewnętrznych informacji o przetwarzaniu do pliku <tt>.whdl_trace</tt>.
+Lokalizacja pliku jest określana przez opcję <a href="#CoreDumpPath">CoreDumpPath</a>.
+Jest to przeznaczone głównie do debugowania WHDLoad i przy zgłoszeniach wsparcia.
+
+<a name="TraceCon"></a><h4>TraceCon/S</h4>
+Ta opcja włącza rejestrowanie niektórych wewnętrznych informacji o przetwarzaniu na aktualną konsolę.
+Wymaga uruchomienia WHDLoad z wiersza poleceń (CLI/Shell).
+Może być użyta w przypadku poważnych awarii WHDLoad, aby zobaczyć ostatnią aktywność.
+Po każdym wyjściu następuje krótkie opóżnienie.
 
 <a name="WriteCache"></a><h4>WriteCache/S</h4>
 Opcja ta włącza funkcję zapisu buforów WHDLoad. Jako, że domyślnie ta opcja jest włączona, wykorzystywanie jej ma sens jedynie by zastąpić ustawienie globalne <a href="#NoWriteCache">NoWriteCache/S</a>. Możesz wyłączyć tę funkcję dla wszystkich zainstalowanych tytułów, a włączyć ją jedynie dla wybranych tytułów.

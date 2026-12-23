@@ -4,7 +4,6 @@
 <meta name="DC.Language" content="pl">
 <meta http-equiv="content-language" content="pl">
 <meta http-equiv="content-type" content="text/html; charset=iso-8859-2">
-<!-- $Id: freezer.html 1.7 2014/12/04 23:37:38 wepl Exp wepl $ -->
 </HEAD>
 <BODY>
 <h3>Monitory systemu / programy zatrzymujące działanie innych programów</h3>
@@ -12,12 +11,13 @@
 Istnieje wiele programów zatrzymujących działanie innych programów.
 Wykorzystanie tych programów może być bardzo pomocne w trakcie prac nad
 rozwojem i testowaniem plików .slave oraz zainstalowanych programów. WHDLoad
-bezpośrednio wspólpracuje z HRTMon i ThrillKill. Jeśli potrzebujesz wsparcia
-dla innego oprogramowania, możesz się ze mną skontaktować, a ja spróbuję dodać obsługę dla Twojego
-monitora systemu. Przy uruchomieniu WHDLoad sprawdza, czy jest aktywny jeden z
+bezpośrednio wspólpracuje z HRTMon i ThrillKill. Dodatkowo istnieje
+<a href="#interface">uniwersalny interfejs</a>, który może zaimplementować
+dowolny program zatrzymujący, aby automatycznie uzyskać obsługę przez WHDLoad.
+Przy uruchomieniu WHDLoad sprawdza, czy jest aktywny jeden z
 obsługiwanych monitorów systemu. Jeśli takowy znajdzie, uruchomi dodatkowe
 procedury. Jeśli MMU jest używane przez WHDLoad, zadeklaruje pamięć używaną
-przez monitor jako obowiązującą buforowalną w trybie WriteThrough.
+przez monitor jako obowiązującą i ustawi dla niej odpowiedni tryb buforowania.
 W trakcie działania gry/programu demonstracyjnego będzie przekazywał wszystkie
 wyjątki NMI do wektora NMI zapisywanego z tabeli wektorów monitora. Dodatkowo,
 jeśli VBR jest przeniesiony przez WHDLoad (opcja <a href="opt.html#NoVBRMove">NoVBRMove/S</a>
@@ -26,7 +26,50 @@ porówna <a href="opt.html#FreezeKey">FreezeKey</a> z aktualną wartością
 z klawiatury przy każdym wywołanym przerwaniu.
 Jeśli klawisze się zgadzają, WHDLoad rozpozna klawiaturę, następnie przekształci
 ramkę stosu na ramkę stosu NMI i przejdzie do monitora poprzez jego handler
-NMI.
+NMI. Monitor musi powrócić do przerwanego programu instrukcją <tt>RTE</tt>.
+
+<p>Kilka uwag dotyczących wszystkich programów zatrzymujących:
+<ul>
+<li>Obsługiwany jest tylko jeden program zatrzymujący naraz. Wykrywanie kończy
+się na pierwszym trafieniu, <a href="#interface">uniwersalny interfejs</a> jest
+sprawdzany jako ostatni.
+<li>Program zatrzymujący musi być zainstalowany, tzn. jego wektor NMI musi być
+ustawiony przed uruchomieniem WHDLoad, ponieważ WHDLoad odczytuje ten wektor
+tylko raz przy starcie.
+<li>Program zatrzymujący musi znajdować się poza obszarem BaseMem (pamięć
+wymagana przez plik .slave), w przeciwnym razie WHDLoad odmówi uruchomienia.
+<li>Pamięć programu zatrzymującego jest zapisywana w <a href="dump.html">zrzucie
+pamięci</a> i może być używana jako argument <a href="../autodoc.html">funkcji
+resload</a> oraz jako stos.
+<li><a href="cd32.html">WHDLoadCD32</a> nie zawiera obsługi programów
+zatrzymujących.
+</ul>
+
+<h4>Obsługiwane programy zatrzymujące</h4>
+
+<p><table border=1 cellpadding=3>
+<tr><th>Typ</th><th>Program</th><th>Wykrywanie</th></tr>
+<tr><td align=center>1</td><td>ThrillKill 1.04d ... 1.05d</td>
+	<td>porównanie kodu przed wektorem NMI</td></tr>
+<tr><td align=center>2</td><td>ThrillKill 1.05d zmodyfikowany przez stembbe@ala.net</td>
+	<td>porównanie kodu przed wektorem NMI</td></tr>
+<tr><td align=center>3</td><td>ThrillKill 17 zmodyfikowany przez stembbe@ala.net</td>
+	<td>sygnatura <tt>"TKTK"</tt> przed wektorem NMI</td></tr>
+<tr><td align=center>4</td><td>HRTmon 2.1d ... 2.19</td>
+	<td>sygnatura <tt>"HRT!"</tt> względem VBR</td></tr>
+<tr><td align=center>5</td><td>HRTmon 2.20 ... 2.24</td>
+	<td>sygnatura <tt>"HRT!"</tt> przed wektorem NMI</td></tr>
+<tr><td align=center>6</td><td>HRTmon 2.25 i nowsze</td>
+	<td>sygnatury <tt>"HRT!"</tt> i <tt>"NEWHRT"</tt></td></tr>
+<tr><td align=center>7</td><td>HRTmon 2.32 wbudowany w WinUAE</td>
+	<td>sygnatura <tt>"HRT!"</tt> pod stałym adresem $a10000</td></tr>
+<tr><td align=center>8</td><td>ACA500plus oraz każdy inny program zatrzymujący,
+	który implementuje <a href="#interface">uniwersalny interfejs</a></td>
+	<td>sygnatura <tt>"ACAF"</tt> przed wektorem NMI</td></tr>
+</table>
+
+<p>Typ jest wypisywany w pliku dziennika, jeśli użyta zostanie opcja
+<a href="opt.html#Trace">Trace/S</a>.
 
 <h4>HRTMon</h4>
 Wykrycie w pamięci powinno być bezpieczne szczególnie z nowymi wersjami monitorów,
@@ -61,7 +104,95 @@ WHDLoad</a>.
 <h4>ThrillKill</h4>
 Nie ma żadnej użytecznej sygnatury w tym programie zatrzymującym działanie
 innych programów, więc jest wykorzystywane
-porównywanie fragmentów kodu. Dlatego też detekcja nie zadziała z innymi
+porównywanie fragmentów kodu. Dlatego też detekcja działa tylko ze znanymi
 wersjami.
+
+<h4><a name="interface">Uniwersalny interfejs programów zatrzymujących</a></h4>
+
+Ten interfejs został wprowadzony w WHDLoad 18.6 dla programu zatrzymującego
+z ACA500plus (który może zawierać kod ActionReplay lub HRTmon), nie jest on
+jednak ograniczony do tego sprzętu. Każdy program zatrzymujący, sprzętowy lub
+programowy, który implementuje ten interfejs, zostanie automatycznie wykryty
+i obsłużony przez WHDLoad; nie są do tego wymagane żadne zmiany w WHDLoad.
+
+<p>Interfejs składa się z sygnatury oraz z listy obszarów pamięci używanych
+przez program zatrzymujący; oba elementy znajdują się bezpośrednio przed
+punktem wejścia handlera NMI. Przy starcie WHDLoad odczytuje wektor NMI
+(przesunięcie $7c) z tablicy wektorów wyjątków (znajdującej się pod adresem VBR
+na procesorze 68010 lub lepszym, w przeciwnym razie pod adresem 0) i sprawdza
+tam sygnaturę.
+
+<pre>
+	dc.l	memlist			;NMI-8  wskaźnik na listę pamięci
+	dc.l	"ACAF"			;NMI-4  sygnatura
+nmi	...				;NMI    punkt wejścia handlera NMI
+	...
+	rte
+
+memlist	dc.l	$aa0000,$be0000,3	;kod i dane programu, WriteThrough
+	dc.l	$400000,$480000,3	;bufor programu, WriteThrough
+	dc.l	$bff000,$c00000,1	;rejestry sprzętowe, bez buforowania
+	dc.l	$d8c000,$d90000,1	;rejestry sprzętowe, bez buforowania
+	dc.l	0			;koniec listy
+</pre>
+
+<p>Lista pamięci składa się z wpisów po trzy długie słowa każdy i jest
+zakończona długim słowem o wartości zero. Każdy wpis opisuje jeden obszar
+pamięci:
+<table border=1 cellpadding=3>
+<tr><th>Przesunięcie</th><th>Zawartość</th></tr>
+<tr><td align=center>0</td><td>adres początku obszaru</td></tr>
+<tr><td align=center>4</td><td>adres końca obszaru (wyłącznie)</td></tr>
+<tr><td align=center>8</td><td>flagi stron MMU dla obszaru, patrz niżej</td></tr>
+</table>
+
+<p>Jako flagi stron MMU obsługiwane są następujące wartości:
+<table border=1 cellpadding=3>
+<tr><th>Wartość</th><th>Znaczenie</th></tr>
+<tr><td align=center>0</td><td>nieprawidłowy (każdy dostęp powoduje błąd dostępu)</td></tr>
+<tr><td align=center>1</td><td>bez buforowania</td></tr>
+<tr><td align=center>2</td><td>bez buforowania, serializowany</td></tr>
+<tr><td align=center>3</td><td>buforowany, WriteThrough</td></tr>
+<tr><td align=center>4</td><td>buforowany, CopyBack</td></tr>
+<tr><td align=center>+8</td><td>dodatkowo zabezpieczony przed zapisem</td></tr>
+</table>
+
+<p>O czym należy pamiętać przy implementacji interfejsu:
+<ul>
+<li>Pierwszy wpis listy pamięci musi opisywać główny obszar programu
+zatrzymującego, czyli jego kod i dane. WHDLoad używa tego obszaru do
+sprawdzenia programu względem obszaru BaseMem, do zapisania go w
+<a href="dump.html">zrzucie pamięci</a> oraz do dopuszczenia tej pamięci jako
+argumentu <a href="../autodoc.html">funkcji resload</a> i jako stosu w trakcie
+działania programu zatrzymującego.
+<li>Lista pamięci musi zawierać całą pamięć i wszystkie rejestry sprzętowe, do
+których program zatrzymujący się odwołuje, w przeciwnym razie WHDLoad zgłosi
+przy takim dostępie błąd dostępu, gdy tylko używane jest <a href="mmu.html">MMU</a>.
+Obszarów, które WHDLoad konfiguruje i tak ($0...BaseMem, rejestry Custom
+$dff000...$dff200, rejestry CIA $bfd000...$bff000, plik .slave, WHDLoad
+i Resload), nie trzeba podawać.
+<li>MMU zarządza pamięcią w stronach po 4096 bajtów, dlatego adresy początku
+i końca powinny być wyrównane do tego rozmiaru. Adresy niewyrównane są
+zaokrąglane tak, aby podany obszar został pokryty w całości.
+<li>Lista pamięci jest analizowana tylko wtedy, gdy WHDLoad używa MMU, powinna
+być jednak udostępniana zawsze, ponieważ użytkownik może włączyć MMU w dowolnym
+momencie.
+<li>Program zatrzymujący musi radzić sobie ze środowiskiem tworzonym przez
+WHDLoad, co oznacza w szczególności, że nie może odwoływać się do pamięci,
+która nie została podana na liście pamięci i nie należy do BaseMem/ExpMem,
+ponieważ wynikający z tego wyjątek błędu dostępu nie może zostać obsłużony
+przez ten program.
+<li>WHDLoad wchodzi do programu zatrzymującego z ramką stosu NMI (wektor $7c)
+na stosie nadzorcy, a program musi powrócić instrukcją <tt>RTE</tt>.
+<li>Sygnatura jest sprawdzana jako ostatnia, czyli po wszystkich pozostałych
+obsługiwanych programach zatrzymujących. Jeśli więc program zawiera HRTmon lub
+ThrillKill wykrywany po własnej sygnaturze, to takie wykrycie ma pierwszeństwo
+i uniwersalny interfejs nie jest używany.
+<li>W celu sprawdzenia implementacji należy uruchomić WHDLoad z opcją
+<a href="opt.html#Trace">Trace/S</a> i skontrolować utworzony plik dziennika
+<tt>.whdl_trace</tt>. Zawiera on wiersz <tt>"freezer found type=8 start=...
+end=... nmi=... mem=..."</tt>, a po nim po jednym wierszu dla każdego wpisu
+listy pamięci.
+</ul>
 </BODY>
 </HTML>
