@@ -1,5 +1,5 @@
 @DATABASE "BenchTrash"
-@$VER: BenchTrash.guide 1.36 (24.08.204)
+@$VER: BenchTrash.guide 1.37 (30.09.2026)
 @(C) THOR Software
 @SMARTWRAP
 @AUTHOR Thomas Richter
@@ -7,7 +7,7 @@
 @NODE MAIN "BenchTrash Guide"
                         BenchTrash Guide
 
-Guide Version 1.36                     BenchTrash Version 1.75
+Guide Version 1.37                     BenchTrash Version 1.80
 
 
 
@@ -15,7 +15,7 @@ Guide Version 1.36                     BenchTrash Version 1.75
 Table of Contents
 
 
-I.      @{"The Licence" link Licence}
+I.      @{"The License" link License}
 
                 Read This First!
 
@@ -56,12 +56,12 @@ VIII.   @{"History" link history}
 
 
 
-EMail:  richter\@tik.uni-stuttgart.de
+EMail:  thomas.richter\@alumni.tu-berlin.de
 
 
 BenchTrash 1.51 to 1.73 are copyrighted © 2000 by Amiga Inc.
 
-BenchTrash 1.75 is copyrighted by Thomas Richter (THOR Software)
+BenchTrash 1.75 and up are copyrighted by Thomas Richter (THOR Software)
 
 
 "Amiga" is a trademark of "Amiga Inc."
@@ -73,9 +73,11 @@ ZIP is a trademark of Iomega corp.
 DPaint is a trademark of the Electronic Arts (EA) corp.
 
 @ENDNODE
-@NODE Licence "Copyright and Licence Agreement"
+@NODE License "The THOR-Software License"
+                        The THOR-Software License (v3, January 2nd 2021)
 
-This Licence applies to the computer programs known as "BenchTrash" and
+
+This License applies to the computer programs known as "BenchTrash" and
 the "BenchTrash.guide". The "Program", below, refers to such program. The
 "Archive" refers to the package of distribution, as prepared by the author
 of the Program, Thomas Richter. Each licensee is addressed as "you".
@@ -85,48 +87,41 @@ The Program and the data in the archive are freely distributable
 under the restrictions stated below, but are also Copyright (c)
 Thomas Richter.
 
-
 Distribution of the Program, the Archive and the data in the Archive by a
 commercial organization without written permission from the author to any
 third party is prohibited if any payment is made in connection with such
 distribution, whether directly (as in payment for a copy of the Program) or
 indirectly (as in payment for some service related to the Program, or
 payment for some product or service that includes a copy of the Program
-"without charge"; these are only examples, and not an exhaustive enumeration
-of prohibited activities).
+"without charge"; these are only examples, and not an exhaustive
+enumeration of prohibited activities).
 
 
-However, the following methods of distribution
-involving payment shall not in and of themselves be a violation of this
-restriction:
+However, the following methods of distribution involving payment shall not
+in and of themselves be a violation of this restriction:
 
+@{CODE}
+(i) Distributing the Program on a physical data carrier (e.g. CD-ROM,
+    DVD, USB-Stick, Disk...) provided that:
 
-(i) Posting the Program on a public access information storage and
-retrieval service for which a fee is received for retrieving information
-(such as an on-line service), provided that the fee is not
-content-dependent (i.e., the fee would be the same for retrieving the same
-volume of information consisting of random data).
+a) the Archive is reproduced entirely and verbatim on such data carrier,
+   including especially this license agreement;
 
+b) the data carrier is made available to the public for a nominal
+   fee only, i.e. for a fee that covers the costs of the data carrier,
+   and shipment of the data carrier;
 
-(ii) Distributing the Program on a CD-ROM, provided that
+c) a data carrier with the Program installed is made available to the
+   author for free except for shipment costs, and
 
-a) the Archive is reproduced entirely and verbatim on such CD-ROM, including
-especially this licence agreement;
-
-b) the CD-ROM is made available to the public for a nominal fee only,
-
-c) a copy of the CD is made available to the author for free except for
-shipment costs, and
-
-d) provided further that all information on such CD-ROM is redistributable
-for non-commercial purposes without charge.
-
+d) provided further that all information on said data carrier is
+   redistributable for non-commercial purposes without charge.
+@{BODY}
 
 Redistribution of a modified version of the Archive, the Program or the
 contents of the Archive is prohibited in any way, by any organization,
 regardless whether commercial or non-commercial. Everything must be kept
 together, in original and unmodified form.
-
 
 
 
@@ -142,13 +137,12 @@ THE PROGRAM PROVE DEFECTIVE, YOU ASSUME THE COST OF ALL NECESSARY
 SERVICING, REPAIR OR CORRECTION.
 
 
-IF YOU DO NOT ACCEPT THIS LICENCE, YOU MUST DELETE THE PROGRAM, THE ARCHIVE
+IF YOU DO NOT ACCEPT THIS LICENSE, YOU MUST DELETE THE PROGRAM, THE ARCHIVE
 AND ALL DATA OF THIS ARCHIVE FROM YOUR STORAGE SYSTEM. YOU ACCEPT THIS
-LICENCE BY USING OR REDISTRIBUTING THE PROGRAM.
+LICENSE BY USING OR REDISTRIBUTING THE PROGRAM.
 
 
                                                         Thomas Richter
-
 @ENDNODE
 @NODE Overview "About BenchTrash"
 "BenchTrash" is a workbench application that creates a global "Trashcan"
@@ -164,7 +158,7 @@ To say it in one word: BenchTrash is a Mac-like implementation of a
 trashcan.
 
 
-The icon, its position and the eject procedures can be freely choosen to
+The icon, its position and the eject procedures can be freely chosen to
 match your personal taste and hardware.
 
 
@@ -177,7 +171,7 @@ of the options have changed with 1.30, read the
 @{"configuration section" link Config}.
 
 
-Last but not least:     IT'S FREE! (But please read the @{"licence" link licence}!)
+Last but not least:     IT'S FREE! (But please read the @{"license" link license}!)
 
 @ENDNODE
 @NODE Install "Installing BenchTrash"
@@ -201,13 +195,13 @@ i.e. "Deutsch/BenchTrash.catalog" has to go to
 More translations are always welcome, contact @{"me" link me}.
 
 
-After installatation, you should @{"configure" link Config} BenchTrash.
+After installation, you should @{"configure" link Config} BenchTrash.
 
 @ENDNODE
 @NODE me "Contacting the Author"
 Here's my EMail address:
 
-        richter\@tik.uni-stuttgart.de
+        thomas.richter\@alumni.tu-berlin.de
 
         Thomas Richter
 
@@ -246,7 +240,7 @@ ____________________________________________________________________________
         ICON=                                                   (rigid)
 
                 Select the path of the icon to use on the workbench screen.
-This is the default trashcan icon if you ommit this tooltype.
+This is the default trashcan icon if you omit this tooltype.
 
 @{B}WARNING: THIS IS DIFFERENT TO PREVIOUS VERSIONS.@{UB}
 
@@ -375,8 +369,8 @@ ____________________________________________________________________________
 global trashcan, if this feature is enabled at all. If COPYFIRST is enabled,
 the complete set of data is copied first, and then, in a second step, the
 data is erased from its original place. This is safest because no data loss
-can occure, but your HD must be big enough to store the complete set
-of files AT LEAST TWICE. It might also defragmentate your HD somewhat, but
+can occur, but your HD must be big enough to store the complete set
+of files AT LEAST TWICE. It might also defragment your HD somewhat, but
 an unexpected failure while copying the files won't affect the data because
 the original is still kept.
 
@@ -558,7 +552,7 @@ ejected. BenchTrash cannot do this ejection itself, since there is no
 standard way to do it!
 
 
-Starting with release 1.08, DiskSafe can also recognize ejectable drives
+Starting with release 1.08, DiskSafe can also recognize eject-able drives
 by the exec device and unit number. Insert a slash "/" instead of a equal
 sign and give the exec device name behind it, replace "device" by the unit
 number.
@@ -718,7 +712,7 @@ ____________________________________________________________________________
 
 ICON    (rigid)
 
-The pathname of the icon to use for the benchtrash. Defaults to the system's
+The path name of the icon to use for the BenchTrash. Defaults to the system's
 default trashcan icon. (NEW FOR 1.22, no longer the SYS:Trashcan icon)
 
 ____________________________________________________________________________
@@ -899,7 +893,7 @@ enter:
 @{I}EJECT ZIP:C:ZipTool >NIL: EJECT ZIP:@{UI}
 
 
-The redirection to NIL: isn't really necessary, but suppresses an anoying
+The redirection to NIL: isn't really necessary, but suppresses an annoying
 window.
 
 
@@ -932,9 +926,9 @@ the same way as from the workbench, i.e. will present a confirmation
 requester, a progress bar, might move or delete the files in quite the same
 way.
 
-@{B}WARNING@{UB}: This operation is asynchroniously, i.e. launched once and
+@{B}WARNING@{UB}: This operation is asynchronously, i.e. launched once and
 stays in background. The BenchTrash command will return immediately to the
-shell, without waiting for the completion. If you want a synchronisation,
+shell, without waiting for the completion. If you want a synchronization,
 run BenchTrash AGAIN, without any DELETE arguments.
 
 ____________________________________________________________________________
@@ -947,7 +941,7 @@ Forces a clean up of the global trashcan drawer. All files older than MAXAGE
 will be removed. This DOES NOT touch any other trashcan drawers.
 
 
-@{B}WARNING@{UB}: This operation is again asynchroniously.
+@{B}WARNING@{UB}: This operation is again asynchronously.
 
 ____________________________________________________________________________
 
@@ -1088,7 +1082,7 @@ this error message. You have to quit this program first before trying again.
 
 If this still fails, an assign might be set to a drawer you want to erase.
 For example, BenchTrash will fail to remove the "Devs" drawer, since it is
-assigned to "DEVS:". If you REALLY wamt to remove the drawer, remove the
+assigned to "DEVS:". If you REALLY want to remove the drawer, remove the
 assign first with
 
 
@@ -1137,7 +1131,7 @@ creation of the trashcan icon in the format requester.
 
 
 c)      Use a different @{"trashcan mode" link Config} mode if you don't
-want to create trashcans. (My personal favourite is the
+want to create trashcans. (My personal favorite is the
 @{"Delete All Files" link Config} mode since I always know when I want to
 remove stuff -I am used to UNIX: If it's gone, it's gone!)
 
@@ -1169,7 +1163,7 @@ reboot.
 
 
 
-IV) I get an error message, "Disk Full" when droping icons.
+IV) I get an error message, "Disk Full" when dropping icons.
 
 ____________________________________________________________________________
 
@@ -1311,11 +1305,11 @@ Sauvageau.
 
 
 Version 1.12:           Added the DONOTASK flag and a pattern background for
-the BenchTrash progressbar. Pattern matching was introduced to the ejection
+the BenchTrash progress bar. Pattern matching was introduced to the ejection
 support.
 
 
-Version 1.13:           Added a checkmark to the menu to enable/disable the
+Version 1.13:           Added a check-mark to the menu to enable/disable the
 confirmation requester.
 
 
@@ -1458,6 +1452,48 @@ copyright went back to me two years after publication, thus this release is
 again made available under my own license conditions. Release 1.75 fixes a
 bug in the allocation and drawing of the BenchTrash icon which did not set
 the condition codes correctly when returning from the function.
+
+
+Version 1.76:           The reaction-based user interface did not honor the
+CENTER tooltype/command line argument due to an oversight. This
+release fixes this glitch. Otherwise, nothing else changed.
+
+
+Version 1.76.1:         This version only fixed the installer script that
+tried to pick the NewIcons from the wrong position. It now refers to the
+"Icons" directory as it should.
+
+
+Version 1.76.2:         This release only re-packages the 1.76.1 version,
+hopefully correctly this time.
+
+
+Version 1.76.3:         This release only re-packages the 1.76.2 version,
+hopefully correctly this time.
+
+
+Version 1.77:	        The %N pattern of the EJECT tooltype expands
+now to the volume name in case the icon matches a handler that does
+not run on a physical device. This allows BenchTrash to shut down
+handlers such as those implemented by Lha.
+
+
+Version 1.80:           BenchTrash tries now to preserve links when
+moving objects to other volumes. If the global trashcan is on the same
+volume as the object(s) to be deleted, then objects are only moved,
+not copied. The available stack determines now the maximal recursion
+depth. The stack size of the BenchTrash supervisor is now inherited
+from the started process, and thus can be set by the stack size of the
+BenchTrash icon. Softlinks and links to directories are no longer
+copied if the global trashcan directory is on another volume. They are
+just deleted.  The requester for the global trashcan directory had the
+wrong title which was not localized correctly. Now a gadtools version
+of BenchTrash is included as well if you do not want to use
+Boopsis/Reaction. It is otherwise identical. The version number was
+not fully updated throughout all texts. BenchTrash has now been
+streamlined and optimized a bit, making the binary shorter, though
+otherwise functionally identical.
+
 
 @ENDNODE
 @NODE INDEX "Index"

@@ -2,41 +2,45 @@ Short:          Picture viewer for public screens. It uses DataTypes
 Uploader:       stefano.giovannozzi@gmail.com (Stefano Giovannozzi)
 Author:         stefano.giovannozzi@gmail.com (Stefano Giovannozzi)    
 Type:           gfx/show
-Version:        1.5b
+Version:        1.7
 Replaces:       1.5
 Architecture:   m68k-amigaos >= 3.0 (V39)
 Distribution:   Aminet
 
-                           *************************
-                           *      CRC-32bit  ???   *
-                           *************************
+                          *****************************
+                          *       CRC-32bit  ???      *
+                          *lha does this automatically*
+                          *****************************
 
 COPYRIGHT
-
-DTView2 IS COPYRIGHT © 2015-2019, Stefano Giovannozzi. Copy, modify, alter or reverse 
-engineer this code is not allowed!
+~~~~~~~~~
+DTView2 IS COPYRIGHT © 2015-2021, Stefano Giovannozzi.
+To earn money wit this application needs express permission of the author; to 
+use the code that construct the original application, in other applications, too!
 
 DISCLAIMER
-
+~~~~~~~~~~
 THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT ANY WARRANTIES.
 
 THE AUTHOR OF THIS PROGRAM CALLED DTView2, IS NOT RESPONSABLE OF ANY TYPE OF 
 DAMAGE OR MALFUCTIONING OR LOSS OF DATA CAUSED, DIRECTLY OR INDIRECTLY, BY THE 
 USAGE (CORRECT OR INCORRECT) OF THIS PROGRAM IN ANY ELECTRONIC SYSTEM!
 
-THIS PROGRAM IS NOW GIFTWARE! IF YOU LIKE THIS SOFTWARE, SEND EVERYTHING YOU
-WISH TO THE AUTHOR, OR JUST A COMMENT IS ENOUGH! 
-HE IS PLEASED TO RECEIVE GIFTS FROM EVERYWHERE AROUND THE WORLD....TO HIS EMAIL
-OR SNAIL ADDRESS!
+THIS PROGRAM IS NOW GIFTWARE! IF YOU LIKE THIS APPLICATION, PLEASE SEND 
+EVERYTHING YOU WISH TO THE AUTHOR, OR JUST A COMMENT IS ENOUGH! 
+THE AUTHOR IS PLEASED TO RECEIVE GIFTS FROM EVERYWHERE AROUND THE WORLD, ON HIS
+EMAIL OR SNAIL ADDRESS!
 
 IMPORTANT NOTES
- 
-DTView2 IS ON AMINET!
+~~~~~~~~~~~~~~~ 
+The sequence of binary datas that constructs the file DTView2 has meaning only 
+on an AMIGA® DOS system (where Amiga® is a registered trademark of computers 
+line, sold between the 80' and the beginning of this new century; and DOS means 
+Disk Operating System, or something similar!). 
 
-The sequence of DATA that construct the file DTView2 has meaning only on an 
-AMIGA® DOS system (where Amiga® is a registered trademark of computers line, and
-DOS means Disk Operating System, or something similar!). Any other place or site
-from where this file, for AMIGA® DOS systems, can be downloaded, needs express 
+DTView2 IS ON AMINET!
+Any other place or internet-site or collection on electronic media, from where 
+this application, for AMIGA® DOS systems, may be obtained, needs express 
 authorization of the author; otherwise the file is to be consider not original,
 if intended to be for AMIGA® DOS systems! 
 
@@ -57,7 +61,7 @@ SYSTEMS; ANY OTHER PURPOSE CAN LEAD TO UNPREDICTABLE RESULTS! DONT DO IT!!!
 This documentation is sketchy and can be annoying, you are warned!
 
 OVERVIEW
-
+~~~~~~~~
 Months ago (summer 2015) i was surfing through an old Aminet compilation and 
 stumped on an archive with a program capable to launch the Workbench on an HAM
 screen.
@@ -84,23 +88,76 @@ An A500 with ROM 3.1 and 512 Kb of chip-ram is enough. Cybergraphx and
 Picasso96 are supported, but not completely tested.
 
 USAGE
+~~~~~
+From CLI, DTView2 accepts now many arguments. They are 
 
-From CLI, it accepts now two arguments: the file name with full path and '-s'
-for 'Save', to save the (remapped) picture as ILBM file. I.e. DirectoryOpus4 
-accepts this program as picture viewer. You need to set it on the configuration's 
-screen of DOpus.
-From icon (Workbench), it opens a requester to choose the file to display; 
-closed the window that show the picture, the requester appears newly to choose
-the next picture; the option 'cancel' quits definitively the program.
-The tooltypes accepted by the icon are now two: 'DEFAULTDIR', to choose the 
-default path by the ASL requester; and 'SAVE' tells to the program where to save
-the picture created by DataTypes...easy!
-About this last option, a requester will pop-up to ask you definitively, if you 
-wish to save the displayed picture (because, many pictures can be displayed on 
-a session), and this happens only on screen with 8 Bitplanes or less (the 
-picture is saved ever as an ILBM file, but not true color). 
+ file name 
+ -d	debug
+ -s 	save file
+ -v	advert 
+ -r	direction 
+ -a	A times	
+ -b	B times	
+ -g	ping-pong
+ -n	name
+ -o	oltre
+ -p	pausa
+ -t 	seconds	as time interval!
 
-Input text does not need quotation marks!
+1) file name of the picture to show (with or without quotations); 2) -d as debug
+; 3) -s with a name to save file as (many options are allowed, with or without
+quotations; only the name without path, will be considered as to save the object
+into PROGDIR); 4) -v accepts a string to be shown on the title bar; 5) -r means
+direction of the moving advert; it accepts "sx" or "dx"; 6) -a as a number, how
+many times will blink the text on the bar, with the file name, till it switches
+to the advert string; 7) -b as a number, how many times will blink the advert 
+string on the title bar, till it switches to the file name; 8) -g to moves text
+back and forward; 9) -n to add the name of this application ("DTView2") to the 
+advert's string; 10) -o if the moving advert disappears from the other side it 
+appears (otherwise, the cycle restart from the same corner); 11) -p as number of 
+ticks, a pause is to be place, to see the whole advert string; 12) -t as number 
+ (integer or fractionary, in EU style or UK/USA style) how many seconds a blink 
+lasts.
+More explanations on the icon's ToolType section of this DOC...the things become
+more complex...mmh
+
+From icon, the ToolType are
+
+ "DEFAULTDIR=" path of the directory you wish to scroll at the start for a file.
+ "SAVE=" name of the file to save as ILBM picture (with full path or just the 
+ file name, to save it into the well know PROGDIR).
+ "DEBUG" to debug some things, funny to know!
+ "ADVERT=" the string to show as advert on the title bar; how many times 
+ declared by the variables Atime & Btime (the string must have quotation marks,
+ otherwise it will be shown till the first space/null byte encountered!).
+n.b. If this string is not declared and Btime is not null, a standard advertise 
+string will be shown instead!
+ "DIRECTION=sx/dx" as you guess, to toward the moving text.
+ "PINGPONG" if you wish the moving text, back and forward.
+ "NAME" if you wish to see the name of this program during advertising...but it 
+ won't moves!
+ "OTHERPASS" if you wish the advert string to disappear on the opponent side 
+ this string appears...try it and yo will know...
+ "PAUSE=" how many seconds you wish to see the whole advert before it starts to
+ move again.
+ "Atime=" how many blinks stays the file name on the title bar.
+ "Btime=" ...and how many blinks stays the advert string on the title bar 
+ (moving), before it leave the place to the file name.
+n.b. If you put to null this two values, no advert will be shown; if you put non
+zero value on one of this couple of variables, only the string related will be 
+shown (this means, the value itself will be ignored...just to know what to show).
+ "SECONDS=" how many seconds lasts the blink (a fractional value is allowed!).
+n.b. If this variable is not declared, a standard value will be applied too!
+
+From icon (on Workbench), DTView2 opens a requester to choose the file to 
+display; closed the window that shows the picture, the requester appears newly 
+to choose a new picture; to quit, the option 'cancel' quits definitively the 
+application.
+
+Input text does not need quotation marks!...but This is no longer true! If you 
+plan to have space charachters on your string of text, please put '"' at the 
+start and at the end of the string, to help the proprietary alghorithm to 
+understand the meaning of the string itself.
 
 If you need to setup some prefs programs related to the usage of the datatypes,
 the task (process) that creates the object (picture) and displays it on a window
@@ -108,20 +165,28 @@ is named 'PinUpGirl': use this name to refer to this program.
 DTView2 is only the root process (a little bit more of a startup code) and
 nothing more; you can rename it, but 'PunUpGirl' still remain valid.
 
-ERRORS
+This program is localized, so if your language is not included, please contact 
+me to help to have the right catalog for your country.
+Actually only the most important notices are on the catalog.
+English language is built in!
+An installation script is not present (at the moment, may be in the future); so
+put by yourself the catalog of your preferred language on 
+"LOCALE:catalogs/yourpreferredlanguage" and rename it "dtview2.catalog". 
 
+ERRORS
+~~~~~~
 There is a lot of messages, displayed through requesters, that inform you about
-errors, during the creation of the object and the layout of it on the screen.
+errors, during the creation of the object and the layout of it on the window.
 Some are self explanatory, others can have a mysterious meaning. In many cases,
 the missing chip-ram is the first cause: try with a different picture or resize
 the window, do it smaller! 
-In the event of very low chip-ram (on Amiga screens), the window will be not 
+In the event of very low chip-ram, on Amiga screens, the window will be not 
 resized correctly, following the aspect ratio of the picture; instead it will
-be left unchanged by the system: this is not a bug! Just resize the windo to 
-free some chip-ram! 
+be left unchanged by the system: this is not a bug! Just resize the window to 
+free some chip-ram (do it smaller!). 
 
-SOMETHING INTERESTING...
-
+INTERESTING THINGS
+~~~~~~~~~~~~~~~~~~
 Two words about the algorythm that resize the picture (bitmap): there is no
 quantization, but the computation has a good precision. What does it means?
 If you have a picture that has a dithered area, if the pattern is quiet
@@ -134,15 +199,38 @@ dithered area can be affected by problem reported above!
 A public screen with more colors solve this issue.
 
 About the resize of the bitmap, it is made with many direct-memory accesses
-(Read/Write) that are safe, because the bitmaps are hidden (the BitMap are 
-two!). 
+(Read/Write) that are safe, because the bitmaps are hidden (the BitMaps are 
+two! The original one, as reference and the displayed one, resized as the user
+wishes!). 
 
-The string '$VER' may be here and there inside other text strings! This is not 
-a bug! Just because this programm refers to DataTypes engine and not to an IFF 
-form (IFF can be a DataTypes, in the system where DataTypes are present), 
-datatypes.library can report a string, from an IFF chunk, whitout takes any 
+About the "save" option, please, read "History version 1.3". Thanks!
+
+About the usage from CLI and the new many arguments accepted by this application,
+the algorithm to manage a string of arguments is original and does not respect 
+some conventions that come from other systems (like UNIX), because i am not
+graduated! Anyway, this may be better for the user! The arguments follow
+not a specific order, just intermix it as you wish, all will be fine!
+You may put two or more file-name, and just the first insertion will be
+considered. Obviously, this result is possible only with more session of debug.
+Anyway, as said, the followers of the strictly rule, will be disappointed by 
+this behaviour of this application...sorry for that!
+This algorithm is in common with DTView4 and B&W, developed in conjunction.
+This two others application have different requestes, so the algorithm is 
+customizable!
+
+About the new function that displays a string of characters on the title bar of
+the public screen where the application is running, the arbitration is done with
+EXEC functions, so in the respect of the System!
+Maybe, the manage of the title bar, done by this application, may be better on 
+emulators like WinUAE...please, report the bugs encountered during usage of 
+DTView2 on this systems.
+
+The string '$VER' may be here and there inside visible text! This is not a bug!
+Just because this programm refers to DataTypes engine and not to an IFF form 
+(IFF ILBM can be a DataTypes, in the system where DataTypes are present), 
+datatypes.library may report a string, from an IFF chunk, whitout takes any 
 consideration about the meaning of the whole text string. So, the string '$VER'
-can be present and not excluded by datatypes.library. This program does not know
+may be present and not excluded by datatypes.library. This program does not know
 nothing about IFF, it prints on screen what picture.datatype reports! 
  
 About the code, wrote in assembler, it supports Cybergraphx directly and
@@ -153,7 +241,7 @@ inverted sequence of color-bytes on the pixel-data of some graphics cards
 (supported by Picasso96), are incompatible with the Cybergraphx environment.
 
 END NOTES
-
+~~~~~~~~~
 This program is assembled with DevPac from HiSoft and tested on 
 
 Amiga 1200, 68EC020 2mb chip-ram
@@ -162,7 +250,7 @@ WinUAE on AMD AthlonII P320 Dual-Core/AMD Mobility Radeon HD4200 series,
 with Amikit, OS3.9, Picasso96
 
 This program supports every version of the picture.datatype (V40, V42 and V43),
-that means, you do not take care about what in your system is installed!
+that means, you do not need to take care about what in your system is installed!
 
 Please, report bugs and opinions to
 
@@ -176,17 +264,42 @@ This very little tool meets users of old and new Amiga computers...
 enjoy with it!
 
 HISTORY
+~~~~~~~
+Version 1.7
+Solved some bugs! Now DTView2 is localized...the most important informations are
+localized, actually on four languages of the west of the world (you guess what,
+but one is missing!). 
+If you wish to help me to have your language on this little application (i.e. 
+the missing one!...and you guess what...), please contact me!
+
+Version 1.6
+New algorithm to calculate CAMG, saving picture as ILBM file (on screens with 256
+colors or less); new sub-process to manage strings showed on title-bar (the 
+arbitration of all this good is right, done with tools that the Master, exec, 
+has ready for you, developer!). 
+
+Version 1.5d
+Now the algorythm to resize the displayed picture (on planar screens) is proof 
+error! Not flaws of bits on unauthorized (speaks not allocated by DTview2) chip-
+ram! 
+The 68K version had a bug, that happens after the creation of the ILBM picture.
+Not if launched without the option "SAVE="! 
+  
+Version 1.5c
+Solved a little bug on the asl-requester window, during file selection.
+
 Version 1.5b
 It has now better code; better code to manage strings of characters, and better
 code to dispatch messages (Multitasking).
 Theoretically, every lenght of string of characters, passed to this program, 
 will do. No way to have guru!...but don't exagerate please!
 Small changes on the structure of the code...it is now better.
-As said, only on not True Color screen will appear the requester to save the
-displayed picture (remapped if it happens) as ILBM. Now, just because the name
-into Icon ToolTypes is just one, the program will do the best to save the 2nd
-(and the others) with a unique name, to avoid missing pictures...Look!
-The version of the program, in this last archive, are still two, updated both,
+As said, only on not-Hi/True-Color screens will appear the requester, that asks
+to save the displayed picture (remapped if it happens) as ILBM. 
+Now, just because the name into Icon ToolTypes, to save the picture as, is just
+one, the program will do the best to save the 2nd displayed one (and the others)
+with a unique name, to avoid missing pictures...Look!
+The version of the program, in this last archive, are still two, both updated,
 for 68000 cpu and for 68020+ cpu.
 The new option '-s', works from CLI.
 
@@ -225,6 +338,13 @@ DTView2 is on RTG screens!
 Version 1.2
 The code is now only 020+! The program is faster 5%-10% on my machine (a plain
 Amiga 3000D with normal Fast memory). 
+
+Version 1.1d
+Found a Big-Bug on IDCMP port (on my code, not on Intuition!). Solved!
+Solved too, dirty assembler routine to manage argument string!
+
+Version 1.1c
+Some improvements on 68k version.
 
 Version 1.1b
 Added a ToolType named 'SAVE'! Read the specifications on 'Version 1.3', above.
