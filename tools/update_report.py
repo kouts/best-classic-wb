@@ -537,6 +537,27 @@ def archive_member_update(package, source):
 
 
 def discover_update(package, candidates):
+    holds = package.get("holdUpdates", [])
+    if not isinstance(holds, list):
+        raise ValueError("holdUpdates must be a list of version and reason objects.")
+    versions = set()
+    for hold in holds:
+        if (not isinstance(hold, dict) or set(hold) != {"version", "reason"}
+                or not all(isinstance(hold[key], str) and hold[key].strip() for key in ("version", "reason"))
+                or hold["version"] in versions):
+            raise ValueError("Each update hold must have a unique nonempty version and reason.")
+        versions.add(hold["version"])
+    result = _discover_update(package, candidates)
+    if result.get("status") == "newer_release":
+        for hold in holds:
+            if result.get("observedVersion") == hold["version"]:
+                result.pop("candidate", None)
+                result.update(status="held_update", detail=hold["reason"], hold=hold.copy())
+                break
+    return result
+
+
+def _discover_update(package, candidates):
     source = package.get("updates")
     if source is None:
         return {"status": "pinned_archive_check_only"}

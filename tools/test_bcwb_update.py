@@ -16,6 +16,31 @@ import update_report
 
 
 class DiscoveryTests(unittest.TestCase):
+    def test_version_hold_reports_reason_without_hiding_later_releases(self):
+        package = update_report.catalogue()["ilbm-datatype"]
+        for version, status in (("47.7", "held_update"), ("47.8", "newer_release")):
+            with self.subTest(version=version), patch.object(
+                    update_report, "content", return_value=f"Version: {version}\n\n".encode()):
+                result = bcwb.discover(package)
+            self.assertEqual(result["status"], status)
+            self.assertEqual(result["observedVersion"], version)
+            if status == "held_update":
+                self.assertIn("Copper-Demon", result["detail"])
+                self.assertNotIn("candidate", result)
+                with patch.object(update_report, "content", return_value=b"Version: 47.7\n\n"):
+                    with self.assertRaisesRegex(ValueError, "Copper-Demon"):
+                        bcwb.available_update(package, None)
+            else:
+                self.assertIn("candidate", result)
+
+    def test_invalid_hold_fails_before_network_request(self):
+        package = {"updates": {"type": "readme", "url": "https://example.invalid"},
+                   "holdUpdates": [{"version": "47.7", "reason": ""}]}
+        with patch.object(update_report, "content") as fetch:
+            result = bcwb.discover(package)
+        self.assertEqual(result["status"], "check_failed")
+        fetch.assert_not_called()
+
     def test_check_defaults_to_the_full_catalogue_and_accepts_explicit_packages(self):
         names = list(update_report.catalogue())
         for arguments, expected in (

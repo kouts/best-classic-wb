@@ -1,6 +1,6 @@
 # Local BCWB package builds
 
-The catalogue includes Directory Opus 4.16, FBlit 3.79, SnoopDos 3.11, iGame 2.4.6, DeliTracker 2.34, EaglePlayer 2.06, SongPlayer 1.62, INOVAMusic 3.1, mpega.library 2.4, playsid.library 1.1, ACDPlay 1.6, DTView2 1.7, MUI 3.8, guigfx.library 20.0, render.library 31.0, WHDLoad 18.9, WHDLoadCD32 18.9, WBDock 2.907, PeterK IconLib 46.4.582, NewIconEmu 45.0, FText 1.7, FullPalette 40.22, TitleShadow 1.0B, ViNCEd 3.107, OpenDrawer 0.1, WBRun 2.2, OpenURL 7.18, MagicMenu 2.35, ToolsMenu 1.10.2, PopupMenu.library 10.8.6, ClickNot 37.3, ToolAlias 1.02, WBStartEmu 45.1a, CharMap 2.0b, NewMode 3.9, PowerSnap 2.2a, Personal Paint 7.1c, GrabIFF 1.00, ILBM 47.6, JFIF 44.16, PCX 39.7, Targa 43.1, TIFF 43.2, fixiff 1.0, topaz6, XCourier, XEN, XHelvetica, ttengine.library 7.2, FileX 2.7a, JanoEditor 1.01d, SimpleFind 2.5, ABackup 5.22, SuperDuper 3.13, ReOrg 3.11, and BenchTrash 1.80 based on BestClassicWB 2.1.12. Each entry maps an archive member or a BCWB source file to a path on `SYS:`, with the expected SHA-256, Amiga protection mask, and comment.
+The catalogue includes Directory Opus 4.16, FBlit 3.79, SnoopDos 3.11, iGame 2.4.6, DeliTracker 2.34, EaglePlayer 2.06, SongPlayer 1.62, INOVAMusic 3.1, mpega.library 2.4, playsid.library 1.1, ACDPlay 1.6, DTView2 1.7, MUI 3.8, guigfx.library 20.0, render.library 31.0, WHDLoad 18.9, WHDLoadCD32 18.9, WBDock 2.907, PeterK IconLib 46.4.582, NewIconEmu 45.0, FText 1.7, FullPalette 40.22, TitleShadow 1.0B, ViNCEd 3.107, OpenDrawer 0.1, WBRun 2.2, OpenURL 7.18, MagicMenu 2.35, ToolsMenu 1.10.2, PopupMenu.library 10.8.6, ClickNot 37.3, ToolAlias 1.02, WBStartEmu 45.1a, CharMap 2.0b, NewMode 3.9, PowerSnap 2.2a, Personal Paint 7.1c, GrabIFF 1.00, ILBM 47.6, JFIF 44.16, PCX 39.7, Targa 43.1, TIFF 43.2, fixiff 1.1, topaz6, XCourier, XEN, XHelvetica, ttengine.library 7.2, FileX 2.7a, JanoEditor 1.01d, SimpleFind 2.5, ABackup 5.22, SuperDuper 3.13, ReOrg 3.11, and BenchTrash 1.80 based on BestClassicWB 2.1.12. Each entry maps an archive member or a BCWB source file to a path on `SYS:`, with the expected SHA-256, Amiga protection mask, and comment.
 
 Directory Opus takes `DirectoryOpus.CFG` and the replacement icons directly from the tracked BCWB payload. The Aminet archives supply the application, library, and class-file add-on. The catalogue records the installed spelling of accented paths as observed in 2.1.12. FBlit takes `FBlit.cfg` from the BCWB payload and records the executable protection setting on `C/FBlit` separately from the other files. The BCWB system supplies the shared startup scripts. The WBDock manifest maps the dock settings.
 
@@ -60,7 +60,7 @@ ILBM 47.6 uses Richter’s all-in-one 68k class, descriptor, and English readme 
 
 Arthur Pijpers's Targa 43.1 archive supplies the 68000 class, filename-matching descriptor and English guide. Bert Wynants's TIFF 43.2 archive supplies the class, the descriptor for both TIFF byte orders and the English guide. The akTIFF archive supplies the two additional byte-order descriptors that name the akTIFF class. The checked BCWB payload supplies the four descriptor icons. The Workbench TIFF default icon belongs to the shared BCWB defaults. The stock installer copies these additions and startup registers the descriptors through AddDataTypes. [Targa 43.1 archive](https://aminet.net/util/dtype/targadtype.lha) [TIFF 43.2 archive](https://se.aminet.net/util/dtype/TIFFDT.lha) [akTIFF archive](https://se.aminet.net/util/dtype/akTIFF-dt.lha)
 
-The fixiff 1.0 command comes from the ILBM 47.6 archive. The ILBM entry owns its English readme, which documents the command. Stock protection mask 2 blocks direct Shell execution.
+The fixiff 1.1 command comes from the ILBM 47.7 archive; the ILBM datatype remains at 47.6 pending compatibility review. The ILBM entry owns its English readme, which documents the command. The command is installed with Shell execution enabled.
 
 The pinned ViNCEd 3.107 archive supplies the topaz6 descriptor and its 8-pixel extended bitmap. The installed ViNCEd guide describes it as an optional console font. [ViNCEd 3.107 archive](https://web.archive.org/web/20240509064829id_/http://sg.aminet.net/util/shell/ViNCEd.lha)
 
@@ -142,7 +142,7 @@ Thomas Schwarz's `CrM.library` 4.30 and its English guide match Crunch-Mania 1.9
 
 The Gui4Cli update supplies the 3.8.5 interpreter, its `Gui` launcher and the English readme. The bundle installs both commands in `C:` and leaves GUI scripts to callers. [Gui4Cli update](https://se.aminet.net/dev/gui/gui4cli-update.lha)
 
-Olaf Barthel's optimized `gtlayout.library` 47.1 matches the exact member bundled with MagicMenu II. The installed MagicMenuPrefs 2.35 editor uses the shared library and retains its own MagicMenu icon and profile. [MagicMenu II](https://aminet.net/util/wb/MagicMenu_II.lha)
+The standalone `gtlayout.library` 47.2 archive supplies the optimized 68020-and-later member. The installed MagicMenuPrefs 2.35 editor uses the shared library and retains its own MagicMenu icon and profile. [GTLayout 47.2](https://ftp.fau.de/aminet/dev/gui/gtlayout.lha)
 
 ReqTools 2.9 supplies `reqtools.library` 38.1436. Copper-Demon, FileX, VirusZ and ADF2FMS use the shared library for requesters. The distribution carries their own configuration and icons under their respective paths. [ReqTools user archive](https://se.aminet.net/util/libs/ReqToolsUsr.lha)
 
@@ -432,6 +432,8 @@ The DMS live check uses the `sds_sfx` extractor. Put both `lsar` and `unar` on P
 `aminet_successor_advisory` uses `url` for the Aminet directory, `baselineArchive` for the catalogue-relative archive path, and `archivePattern` for the filenames to inspect. It reads the sidecar readme for each matching sibling archive. A match needs a `Replaces:` header that names the exact baseline path, an `Architecture:` header that matches the configured family with an optional minimum OS version, and a matching `Author:` header when `authorPattern` is set. The check returns `release_advisory` with the matching archives and review links, `no_verified_successor` when no readme matches, or `check_failed` when a relevant readme is unavailable. An upload with a different filename pattern or a missing replacement declaration still needs manual discovery. The check reads metadata only.
 
 Review candidates explicitly before adopting any update.
+
+An optional `holdUpdates` list in a package manifest records exact release versions and reasons for deferring them. When discovery finds a held version, `check` reports `held_update` and the reason; automatic candidate selection does not select it. Other versions remain discoverable. This is a discovery and automatic selection guard: a manually supplied candidate manifest still requires independent review.
 
 ## Prepare a candidate update
 
