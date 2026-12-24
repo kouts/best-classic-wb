@@ -1,6 +1,6 @@
 @DATABASE VNC
-@$VER: ViNCEd.guide 41.40 (1.4.2024)
-@(C) THOR-Software 1997-2001,2020-2024
+@$VER: ViNCEd.guide 41.42 (6.11.2026)
+@(C) THOR-Software 1997-2001,2020-2026
 @AUTHOR Thomas "the Judge" Richter
 @SMARTWRAP
 @INDEX Index
@@ -18,11 +18,11 @@
         \\  /        |     |      \\ |   \\      --   |          |      |
          \\/       __|__  _|_      \\|    \\_____/    |_______|   \\____/|
 
-                                                Version 3.107
+                                                Version 3.110
 ____________________________________________________________________________
 
 
-ViNCEd - Guide  41.40                                      ViNCEd 3.107
+ViNCEd - Guide  41.42                                      ViNCEd 3.110
 
 
 
@@ -2214,7 +2214,7 @@ arguments and all parameters of ConMan. Here's the the list:
 @{"[/FONT name.size]" link Op_FONT}
 @{"[/KEEP]" link Op_KEEP}
 @{"[/SCREEN pubname]" link Op_SCREEN}
-@{"[/ALT leftedge/topedge/width/height]" link Op_ALT}
+@{"[/ALT leftedge,topedge,width,height]" link Op_ALT}
 @{"[/STITLE title]" link Op_STITLE}
 @{"[/SDEPTH depth]" link Op_SDEPTH}
 @{"[/SFONT name.size]" link Op_SFONT}
@@ -17539,6 +17539,21 @@ when scrolling.
 3.107: The secondary result code of ACTION_SCREEN_MODE is now set correctly. 
 See the RKRM Dos for details.
 
+
+3.108: This release fixes a potential MuForce hit when printing
+lines and the first and only line printed is not yet allocated in 
+the buffer structure.
+
+
+3.109: The arguments of the ALT argument of the window path can now
+also be separated by colons, same as the arguments of the CON-Handler
+in the kickstart.
+
+
+3.110: Inserting many characters into a line could have caused an
+integer wrap around which resulted in a buffer overflow.  For this,
+about more than 65500 characters wouldneed to be inserted, for example
+by a CSI @ control sequence.
 
 
 Read also the @{"credits" link THANKS} section of this guide, to find out
