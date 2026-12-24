@@ -1,18 +1,12 @@
 {
   "name": "TSgui",
-  "version": "2.6b22",
+  "version": "2.6b25",
   "baseline": "2.1.12",
   "updates": {
     "type": "archive_member",
     "path": "Programs/TSgui/TSgui",
     "url": "https://thomas-rapp.hier-im-netz.de/download.html",
-    "memberSources": {
-      "Programs/TSgui/TSgui": {
-        "archive": "tsgui-2.6b25.lha",
-        "source": "tsgui/tsgui"
-      }
-    },
-    "reason": "Compare the live publisher archive member with the locally shipped TrackSaver GUI executable using its exact archive mapping. The live member identifies as 2.6 beta 25 while BCWB ships 2.6 beta 22; review the beta change and compatibility before adoption."
+    "reason": "Compare the installed TSgui executable against the publisher archive member; review changed bytes."
   },
   "archives": {
     "tsgui-2.6b25.lha": {
@@ -26,7 +20,7 @@
     "GZIP and a working pipe handler for optional gzip operations, and DMS for optional DMS operations"
   ],
   "notes": [
-    "The installed executable identifies as TrackSaver 2.6 beta 22 (14 June 2020). The exact binary archive is unresolved. The publisher's 2.6b25 archive supplies the byte-identical guide, which still identifies as 2.5.",
+    "The publisher archive supplies TSgui 2.6 beta 25 and its guide.",
     "The checked BCWB payload supplies the executable and three icons. Stock ships no S:tsgui.prefs, TSgui catalogs, or C:TSgui command. The standalone rawread command and shared GZIP and DMS commands are separate.",
     "Directory Opus and the Workbench default DMS icon reference SYS:Programs/TSgui/TSgui. The Directory Opus configuration stays with that package and the default DMS icon stays with the shared Workbench defaults."
   ],
@@ -47,10 +41,11 @@
     },
     {
       "path": "Programs/TSgui/TSgui",
-      "source": "src/BestClassicWB/BCWB_Files/Programs/TSgui/TSgui",
-      "sha256": "1723394b603468cceb6d364e16dcb7a992680439141168f4f3785016b7dd81d6",
+      "source": "tsgui/tsgui",
+      "sha256": "70a7102f57982fe62f7adf9e451432ebede55e2e6a6e8f4c0c5174972710371b",
       "protection": 0,
-      "comment": ""
+      "comment": "",
+      "archive": "tsgui-2.6b25.lha"
     },
     {
       "path": "Programs/TSgui/tsgui.guide",
