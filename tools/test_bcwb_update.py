@@ -16,6 +16,22 @@ import update_report
 
 
 class DiscoveryTests(unittest.TestCase):
+    def test_hash_hold_does_not_hide_other_changed_members(self):
+        digest = "a" * 64
+        hold = {"path": "C/Tool", "sha256": digest, "reason": "Compatibility issue"}
+        package = {"holdUpdates": [hold]}
+        member = {"path": "C/Tool", "pinnedMemberSha256": "b" * 64,
+                  "observedMemberSha256": digest}
+        cases = [
+            ({"status": "payload_changed", **member}, "held_update"),
+            ({"status": "payload_changed", **(member | {"observedMemberSha256": "c" * 64})}, "payload_changed"),
+            ({"status": "payload_changed", "members": [member, member | {"path": "C/Other"}]}, "payload_changed"),
+            ({"status": "same_payload", **member}, "same_payload"),
+        ]
+        for result, status in cases:
+            with self.subTest(status=status, result=result), patch.object(update_report, "_discover_update", return_value=result):
+                self.assertEqual(update_report.discover_update(package, None)["status"], status)
+
     def test_version_hold_reports_reason_without_hiding_later_releases(self):
         package = update_report.catalogue()["ilbm-datatype"]
         for version, status in (("47.7", "held_update"), ("47.8", "newer_release")):

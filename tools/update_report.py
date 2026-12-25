@@ -540,20 +540,37 @@ def discover_update(package, candidates):
     holds = package.get("holdUpdates", [])
     if not isinstance(holds, list):
         raise ValueError("holdUpdates must be a list of version and reason objects.")
-    versions = set()
+    keys = set()
     for hold in holds:
-        if (not isinstance(hold, dict) or set(hold) != {"version", "reason"}
-                or not all(isinstance(hold[key], str) and hold[key].strip() for key in ("version", "reason"))
-                or hold["version"] in versions):
-            raise ValueError("Each update hold must have a unique nonempty version and reason.")
-        versions.add(hold["version"])
+        if not isinstance(hold, dict) or set(hold) not in ({"version", "reason"}, {"path", "sha256", "reason"}):
+            raise ValueError("Each update hold needs a version or a path and SHA-256, plus a reason.")
+        if not all(isinstance(value, str) and value.strip() for value in hold.values()):
+            raise ValueError("Update hold values must be nonempty strings.")
+        if "sha256" in hold and not re.fullmatch(r"[0-9a-f]{64}", hold["sha256"]):
+            raise ValueError("Update hold SHA-256 must be lowercase hexadecimal.")
+        key = (hold["path"], hold["sha256"]) if "sha256" in hold else (hold["version"],)
+        if key in keys:
+            raise ValueError("Update holds must have unique identifiers.")
+        keys.add(key)
     result = _discover_update(package, candidates)
     if result.get("status") == "newer_release":
         for hold in holds:
-            if result.get("observedVersion") == hold["version"]:
+            if "version" in hold and result.get("observedVersion") == hold["version"]:
                 result.pop("candidate", None)
                 result.update(status="held_update", detail=hold["reason"], hold=hold.copy())
                 break
+    elif result.get("status") == "payload_changed":
+        members = result.get("members", [result])
+        changed = [member for member in members if member.get("observedMemberSha256")
+                   and member.get("observedMemberSha256") != member.get("pinnedMemberSha256")]
+        matched = [hold.copy() for hold in holds if "sha256" in hold and any(
+            member.get("path") == hold["path"] and member.get("observedMemberSha256") == hold["sha256"]
+            for member in changed)]
+        if matched:
+            result["heldMembers"] = matched
+            if all(any(member.get("path") == hold["path"] and member.get("observedMemberSha256") == hold["sha256"]
+                       for hold in matched) for member in changed):
+                result.update(status="held_update", detail="; ".join(hold["reason"] for hold in matched))
     return result
 
 

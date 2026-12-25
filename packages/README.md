@@ -433,7 +433,7 @@ The DMS live check uses the `sds_sfx` extractor. Put both `lsar` and `unar` on P
 
 Review candidates explicitly before adopting any update.
 
-An optional `holdUpdates` list in a package manifest records exact release versions and reasons for deferring them. When discovery finds a held version, `check` reports `held_update` and the reason; automatic candidate selection does not select it. Other versions remain discoverable. This is a discovery and automatic selection guard: a manually supplied candidate manifest still requires independent review.
+An optional `holdUpdates` list records a reason and either an exact release `version` or an installed `path` plus the candidate member's lowercase `sha256`. A matching candidate is reported as `held_update`; automatic version selection does not select held releases. In a multi-member check, a changed member without a matching hold keeps the overall `payload_changed` status, and matching holds appear in `heldMembers`. Other versions and hashes remain discoverable. Manually supplied candidate manifests still require independent review.
 
 ## Prepare a candidate update
 

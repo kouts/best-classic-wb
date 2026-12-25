@@ -89,6 +89,9 @@ def check_updates(args):
                 print(f"  Release advisory: {advisory['observedVersion']} ({advisory['url']})")
             if result["status"] == "manual_review":
                 print(f"  Review source: {result['source']}")
+            if result["status"] != "held_update":
+                for hold in result.get("heldMembers", []):
+                    print(f"  Held member: {hold['path']} ({hold['reason']})")
             if review := result.get("manualReview"):
                 print(f"  Manual review: {review['reason']} ({review['url']})")
     return int(any(result["status"] == "check_failed" for result in report.values()))
