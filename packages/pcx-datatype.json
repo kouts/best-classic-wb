@@ -1,41 +1,43 @@
 {
   "name": "Tron’s PCX DataType",
-  "version": "39.7",
+  "version": "43.7",
   "updates": {
     "type": "readme",
-    "comparisonVersion": "39.7",
-    "url": "https://ftp.fau.de/aminet/util/dtype/TPD.readme",
-    "archiveUrl": "https://se.aminet.net/util/dtype/TPD.lha",
+    "comparisonVersion": "43.7",
+    "url": "https://ftp.fau.de/aminet/util/dtype/PCX-DT43.readme",
+    "archiveUrl": "https://ftp.fau.de/aminet/util/dtype/PCX-DT43.lha",
     "architecture": "m68k-amigaos",
-    "versionPattern": "Short:[ \\t]*Tron's PCX DataType (?P<version>[0-9]+(?:\\.[0-9]+)+)[ \\t]*",
-    "manualReview": {
-      "url": "https://ftp.fau.de/aminet/util/dtype/PCX-DT43.readme",
-      "reason": "Review the separate PCX 43.x branch for compatibility with picture.datatype 43.x. Its archive depends on the PCX and PCX.info files from TPD."
-    }
+    "versionPattern": "Short:[ \\t]*Pcx\\.datatype[ \\t]+(?P<version>[0-9]+(?:\\.[0-9]+)+)[ \\t]+for[ \\t]+Picture\\.datatype[ \\t]+43\\.x"
   },
   "baseline": "2.1.12",
   "archives": {
     "TPD.lha": {
       "url": "https://aminet.net/util/dtype/TPD.lha",
       "sha256": "0635f1aa06c3afcfe63bf0a574de920fd5045225a4464880a2772188f3152a29"
+    },
+    "PCX-DT43.lha": {
+      "url": "https://ftp.fau.de/aminet/util/dtype/PCX-DT43.lha",
+      "sha256": "d1964011c26e514b92973ac66e68775b50f0b4bd7304f9d41b327eebb4a09162",
+      "extractor": "7zip"
     }
   },
   "runtimeDependencies": [
-    "AmigaOS 3.0 or later with datatypes.library and picture.datatype"
+    "AmigaOS with datatypes.library and picture.datatype 43 or later",
+    "The PCX descriptor and icon supplied by TPD"
   ],
   "notes": [
-    "Matthias Scheler’s class identifies as PCX datatype 39.7. The Aminet TPD archive supplies the class, descriptor and TPD.guide, which BCWB installs as PCX.guide.",
+    "Matthias Scheler’s PCX 43.7 class is from PCX-DT43; the required descriptor and the older TPD.guide remain from the TPD release.",
     "The checked BCWB descriptor icon preserves the installed AddDataTypes default tool and artwork."
   ],
   "directories": [],
   "files": [
     {
       "path": "Classes/DataTypes/pcx.datatype",
-      "source": "TPD/pcx.datatype",
-      "sha256": "0848acdbf9d7cb641bfa7c311791edf09fecc7cb661817f7c1bb1edf698ce423",
+      "source": "PCX/pcx.datatype",
+      "sha256": "c2383b3f4469dc1481ca0899c18c2e8637f8b3d7e1c7c839d73f93619f9239e2",
       "protection": 2,
       "comment": "",
-      "archive": "TPD.lha"
+      "archive": "PCX-DT43.lha"
     },
     {
       "path": "Devs/DataTypes/PCX",

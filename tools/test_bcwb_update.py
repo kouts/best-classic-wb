@@ -109,20 +109,20 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_pcx_readme_requires_one_matching_version_line(self):
         package = update_report.catalogue()["pcx-datatype"]
-        title = b"Short: Tron's PCX DataType 39.8\n"
+        title = b"Short: Pcx.datatype 43.8 for Picture.datatype 43.x\n"
         for readme_title, expected in (
             (title, "newer_release"),
             (title + title, "version_unverified"),
-            (b"Short: Pcx.datatype 43.7 for Picture.datatype 43.x\n", "version_unverified"),
+            (b"Short: Pcx.datatype 43.7 for Picture.datatype 43.x\n", "same_version"),
+            (b"Short: Tron's PCX DataType 39.8\n", "version_unverified"),
         ):
             with self.subTest(readme_title=readme_title):
                 readme = readme_title + b"Architecture: m68k-amigaos\n\n39.7:\n- Older history entry\n"
                 with patch.object(update_report, "content", return_value=readme):
                     result = bcwb.discover(package)
                 self.assertEqual(result["status"], expected)
-                self.assertEqual(result["manualReview"], package["updates"]["manualReview"])
                 if expected == "newer_release":
-                    self.assertEqual(result["observedVersion"], "39.8")
+                    self.assertEqual(result["observedVersion"], "43.8")
                     self.assertEqual(result["candidate"]["url"], package["updates"]["archiveUrl"])
                 else:
                     self.assertNotIn("candidate", result)
