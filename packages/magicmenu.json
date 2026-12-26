@@ -1,14 +1,12 @@
 {
   "name": "MagicMenu",
-  "version": "2.35",
+  "version": "3.2",
   "baseline": "2.1.12",
   "updates": {
-    "type": "github_advisory",
+    "type": "github",
     "repository": "AmiKit/MagicMenu",
-    "comparisonVersion": "2.35",
     "tagPattern": "v(?P<version>[0-9]+\\.[0-9]+)",
-    "assetPattern": "MagicMenu_[0-9]+(?:\\.[0-9]+)+\\.lha",
-    "reason": "Review the current MagicMenu release against BCWB's 2.35 commodity, preferences editor and saved settings. The selected branch was tested on 68020 AmigaOS 3.x; plain 68000 is untested."
+    "assetPattern": "MagicMenu_[0-9]+(?:\\.[0-9]+)+\\.lha"
   },
   "archives": {
     "MagicMenu_2.35.lha": {
@@ -18,18 +16,22 @@
     "MagicMenu_II.lha": {
       "url": "https://aminet.net/util/wb/MagicMenu_II.lha",
       "sha256": "14529f18dd185462bd25bbcb8b76c4225365f087e6f36c30c02c58178ebf6eda"
+    },
+    "MagicMenu_3.2.lha": {
+      "url": "https://github.com/AmiKit/MagicMenu/releases/download/v3.2/MagicMenu_3.2.lha",
+      "sha256": "18684e0b905cab8b84b844c6a2a132a7f00d559e5ae8b93f3f78426bbb60533e",
+      "publisherDigest": "sha256:18684e0b905cab8b84b844c6a2a132a7f00d559e5ae8b93f3f78426bbb60533e",
+      "extractor": "7zip"
     }
   },
   "runtimeDependencies": [
     "AmigaOS 2.04 or later",
-    "68020 or later for the shipped 020+/PPC fat binary",
-    "gtlayout.library v37 or later for the MagicMenuPrefs editor"
+    "MUI 3.8 or later for the MagicMenuPrefs editor"
   ],
   "notes": [
-    "The 2.35 commodity and MagicMenuPrefs match the Aminet release. The installed English guide is the 2.30 guide from MagicMenu_II.lha.",
+    "The 3.2 commodity and MUI preferences editor use the publisher release. The older 2.30 guide remains for historical context.",
     "The checked BCWB payload supplies the WBStartup icon, preferences icon and saved ENVARC settings. The startup icon sets STARTPRI=60, DONOTWAIT and CX_POPUP=NO. The saved settings enable MagicMenu and bind its keyboard menu to Right Amiga+Space.",
-    "MagicMenu patches Intuition menus. It is independent of the shared popupmenu.library.",
-    "The installer enables execution for MagicMenuPrefs."
+    "MagicMenu patches Intuition menus. It is independent of the shared popupmenu.library."
   ],
   "directories": [],
   "files": [
@@ -50,12 +52,11 @@
     },
     {
       "path": "Prefs/MagicMenuPrefs",
-      "source": "MagicMenuPrefs",
-      "sha256": "f724f7da39a218ca3faf8cd34775595486e7d969b5fefd941ad52218fb143761",
+      "source": "MagicMenu/Prefs/MagicMenuPrefs",
+      "sha256": "1b2896ebdc785947033a0c25b066e417ecd2fba4013c963d6a4afc1c5ebf2df0",
       "protection": 0,
       "comment": "",
-      "protectionReason": "Kept runnable: earlier runtime fix; the archive marks it not runnable.",
-      "archive": "MagicMenu_2.35.lha"
+      "archive": "MagicMenu_3.2.lha"
     },
     {
       "path": "Prefs/MagicMenuPrefs.info",
@@ -66,11 +67,11 @@
     },
     {
       "path": "WBStartup/MagicMenu",
-      "source": "MagicMenu",
-      "sha256": "e9d276e409999ab622e40774d75ebeaffc1d462ec52deec3750346289c2e0650",
-      "protection": 2,
+      "source": "MagicMenu/WBStartup/MagicMenu",
+      "sha256": "ad61a653833002ad7be00e60d230b1ff8bb2a6a0eb42e23038f63c4c13787adf",
+      "protection": 0,
       "comment": "",
-      "archive": "MagicMenu_2.35.lha"
+      "archive": "MagicMenu_3.2.lha"
     },
     {
       "path": "WBStartup/MagicMenu.info",
@@ -78,6 +79,24 @@
       "sha256": "1798a9cf2434b0296d7c8938f64598a0f4edcca489c7dbf9057daa0f8e5a7411",
       "protection": 2,
       "comment": ""
+    },
+    {
+      "path": "Locale/Help/english/MagicMenu-3.readme",
+      "source": "MagicMenu/MagicMenu.readme",
+      "archive": "MagicMenu_3.2.lha",
+      "sha256": "b1bd2a7e2c43603e0c988ef2790f0df5a8f46afa1a241d4d0628cda2020324e1",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/MagicMenu.guide"
+    },
+    {
+      "path": "Locale/Help/english/MagicMenu-3-license.txt",
+      "source": "MagicMenu/LICENSE",
+      "archive": "MagicMenu_3.2.lha",
+      "sha256": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/MagicMenu.guide"
     }
   ]
 }
