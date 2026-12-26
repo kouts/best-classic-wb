@@ -1,8 +1,89 @@
-## iGame v2.4.6 - [2024-02-18]
+## iGame v3.0.0 - [2026-12-17]
+
+### Added
+
+- Added the collections, where users can have multiple differenet lists in one
+  installation of iGame and switching between them from the menu.
+- Added options in settings to hide the Players or the Year columns in the main
+  items list
+
+### Changed
+
+- Moved the "Scan repository" under the new Collections menu and renamed to
+  "Scan collection"
+- Refactored the settings window
+- When the "Hide side panel" is enabled or disabled from settings, this is now applied
+  as soon as the Save or Use button is clicked, without the need to restart iGame
+- When the "No GuiGfx" is enabled or disabled from settings, this is now applied
+  as soon as the Save or Use button is clicked, without the need to restart iGame
+- The Width and Height options in settings are disabled when "No GuiGfx" is enabled
+- Changed the "Game" menu to "Selection"
+- Changed the "Open game folder" to "Open drawer"
+
+### Fixed
+
+- Reduced memory leaks
+- Fixed a crash when the chipset list had more than fifteen items
+- Reduced the number of main list redraws
+
+## iGame 2.6.1 - [2026-05-03]
+### Fixed
+- Fixed the screenshots being visible for the selected entry on MorphOS (#255)
+- Fixed duplicate records in list when the repository was scanned repeatedly, and the igame.data files were used. This was surfaced only on MorphOS, but could be a potential problem on other systems as well (#265)
+- Fixed a few memory leaks
+- Code optimisations to speed up the gamelist load and save, as well as the folder scanning
+
+## iGame 2.6.0 - [2025-06-14]
+### Added
+- By changing the Genre select box to a PopupString, it is now possible to edit the Genre title and create new ones, which will be added to the Genre lists
+- Added Portuguese language
+
+### Changed
+- The genres in the Information window changed to a PopupString. Now, it takes less space to choose a genre, making it possible even on small resolutions.
+- The genres lists have the titles sorted alphabetically
+- Removed some not necessary fill ups of genre cycle boxes and loops. This should make iGame start a little bit faster
+- Removed some extra change notifications in Genres lists, which should avoid not necessary refreshes of the games/demos lists
+- Added a requester to show the errors occure when iGame is started and a library is missing
+- Now the iGame icon is set back to start by Workbench
+- Revamped the About window, adding a new logo and links
+- Changed the main image in the repository
+
+### Fixed
+- The genres lists were not populated when the right sidebar was disabled (#260)
+
+## iGame 2.5.2 - [2025-05-31]
+### Fixed
+- Fixed the execution of whdload that broke on v2.5.1 for those that use an old icon library
+
+## iGame 2.5.1 - [2025-05-29]
+### Added
+- Added a file requester in the Properties window, which can be used to set a different WHDLoad slave file for an item. This is useful when a game/demo changed place on the hard disk. (#174)
+- Based on the selected file by the new field, the tooltypes text is updated, enabled/disabled, based if the selected file is a WHDLoad slave one.
+
+### Changed
+- Moved the Properties window code to its own files
+- Added the "Open game folder" menu in the MorphOS version, that was missing
+- Disabled the gamepad usage on MorphOS because it was reported giving problems while playing a game
+
+### Fixed
+- Fixed starting WHDLoad games in MorphOS using WHDLoadopener (#253)
+
+## iGame 2.5.0 - [2025-05-12]
+### Added
+- Added a new "Information" window that includes the "Released date", the "Released by", the "Chipset", the links to external websites and most of the fields from the properties window.
+- Added the option to use repositories based on assigns (fixes #240)
+
+### Changed
+- The "Properties" window has only the tooltypes of the selected item available to change.
+
+### Fixed
+- Fixed a potential crash on exit, happening mostly on AmigaOS 3.1 systems (fixes #239)
+
+## iGame 2.4.6 - [2024-02-18]
 ### Changed
 - Some optimisation in list loading reducing the time needed more than 42%
 
-## iGame 2.4.4 - [2023-09-11]
+## iGame 2.4.5 - [2023-11-03]
 ### Changed
 - Speedup the slavesListAddTail(), almost 200% faster. This has an impact on the slaves list creation during the scan and the loading from the file.
 
