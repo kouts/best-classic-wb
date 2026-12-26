@@ -5,6 +5,7 @@ from collections import Counter
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -14,7 +15,7 @@ from amitools.fs.ADFSVolume import ADFSVolume
 from amitools.fs.blkdev.BlkDevFactory import BlkDevFactory
 
 from package import (
-    REPO, load_package, relative_path, unpack_archives, verified_sources, walk, windows_name,
+    REPO, load_package, protection_reason, relative_path, unpack_archives, verified_sources, walk, windows_name,
 )
 
 
@@ -23,6 +24,11 @@ ARCHIVED = 0x10
 AMIGA_OS = 65  # The LhA header's host system "A".
 # Runnable or not, plain, pure or script. Other masks deserve a look.
 COMMON_MASKS = {0x00, 0x02, 0x20, 0x22, 0x40, 0x42}
+NOT_RUNNABLE = 0x02
+KEPT_RUNNABLE = "Kept runnable: earlier runtime fix; the archive marks it not runnable."
+# A JSON object without nested objects, which is how each manifest file entry is written.
+STRING = r'"(?:[^"\\]|\\.)*"'
+FLAT_OBJECT = re.compile(r'\{(?:[^{}"]|' + STRING + r')*\}')
 
 
 @dataclass
@@ -101,15 +107,6 @@ def member_flags(flags, source):
         if windows_name(relative_path(name)) == wanted
     ]
     return matches[0] if len(matches) == 1 else None
-
-
-def protection_reason(entry):
-    if "protectionReason" not in entry:
-        return None
-    reason = entry["protectionReason"]
-    if not isinstance(reason, str) or not reason.strip():
-        raise ValueError(f"Expected a nonempty protectionReason: {entry['path']}")
-    return reason
 
 
 def decide(package_data, archive_dir, *, cache=None):
@@ -193,6 +190,77 @@ def summary(decisions):
     return counts
 
 
+def apply_entry(text, values):
+    """Write new values into one file entry without reformatting it."""
+    for key in ("protection", "comment"):
+        value = json.dumps(values[key], ensure_ascii=False)
+        text, count = re.subn(
+            rf'("{key}":\s*)(?:\d+|{STRING})', lambda match: match[1] + value, text,
+        )
+        if count != 1:
+            raise ValueError(f"Expected one {key} field: {text}")
+    if "protectionReason" in values and '"protectionReason"' not in text:
+        comment = re.search(rf'(\s*)"comment":\s*{STRING}', text)
+        reason = json.dumps(values["protectionReason"], ensure_ascii=False)
+        separator = comment[1] if "\n" in comment[1] else " "
+        text = f'{text[:comment.end()]},{separator}"protectionReason": {reason}{text[comment.end():]}'
+    return text
+
+
+def apply_manifest(path, decisions, *, keep_runnable=False):
+    """Write the decisions into a manifest and return how many file entries changed."""
+    text = path.read_bytes().decode("utf-8")
+    data = json.loads(text)
+    decided = {decision.path: decision for decision in decisions}
+    updates = {}
+    for entry in data["files"]:
+        decision = decided[entry["path"]]
+        if decision.source == "exception":
+            continue
+        values = {"protection": decision.decided, "comment": decision.comment}
+        if keep_runnable and decision.decided & NOT_RUNNABLE and not entry["protection"] & NOT_RUNNABLE:
+            values.update(protection=entry["protection"], protectionReason=KEPT_RUNNABLE)
+        if any(entry.get(key) != value for key, value in values.items()):
+            entry.update(values)
+            updates[entry["path"]] = values
+
+    def rewrite(match):
+        entry = json.loads(match[0])
+        values = updates.get(entry.get("path")) if "sha256" in entry else None
+        return apply_entry(match[0], values) if values else match[0]
+
+    if updates:
+        text = FLAT_OBJECT.sub(rewrite, text)
+        if json.loads(text) != data:
+            raise ValueError(f"Cannot rewrite the file entries of {path}")
+        path.write_bytes(text.encode("utf-8"))
+    return len(updates)
+
+
+def apply(args):
+    results = catalogue_decisions(args.archives.resolve(), args.package)
+    changed = sum(
+        apply_manifest(REPO / "packages" / f"{package}.json", decisions, keep_runnable=args.keep_runnable)
+        for package, decisions in results.items()
+    )
+    print(f"Updated {changed} file entries.")
+    return 0
+
+
+def check(args):
+    results = catalogue_decisions(args.archives.resolve(), args.package)
+    drift = [
+        f"{package}: {decision.path}: {decision.current} differs from the decision "
+        f"{{'protection': {decision.decided}, 'comment': {decision.comment!r}}} ({decision.source})"
+        for package, decisions in results.items() for decision in decisions if differs(decision)
+    ]
+    if drift:
+        print("\n".join(drift), file=sys.stderr)
+        return 1
+    print(f"The protection and comments of {len(results)} manifests match the decisions.")
+    return 0
+
+
 def report(args):
     results = catalogue_decisions(args.archives.resolve(), args.package)
     total = Counter()
@@ -232,9 +300,18 @@ def main():
     report_args.add_argument("--archives", type=Path, required=True)
     report_args.add_argument("--package", nargs="+", metavar="ID")
     report_args.add_argument("--json", type=Path)
+    apply_args = commands.add_parser("apply", help="write the decisions into the manifests")
+    apply_args.add_argument(
+        "--keep-runnable", action="store_true",
+        help="keep currently runnable files runnable and record why",
+    )
+    check_args = commands.add_parser("check", help="fail if a manifest differs from the decisions")
+    for command in (apply_args, check_args):
+        command.add_argument("--archives", type=Path, required=True)
+        command.add_argument("--package", nargs="+", metavar="ID")
     args = parser.parse_args()
     try:
-        return {"report": report}[args.command](args)
+        return {"report": report, "apply": apply, "check": check}[args.command](args)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         print(error, file=sys.stderr)
         return 1

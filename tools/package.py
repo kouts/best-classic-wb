@@ -128,6 +128,16 @@ def load_package(package):
     return load_manifest(REPO / "packages" / f"{package}.json")
 
 
+def protection_reason(entry):
+    """Return why an entry keeps its hand-reviewed protection, or None."""
+    if "protectionReason" not in entry:
+        return None
+    reason = entry["protectionReason"]
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError(f"Expected a nonempty protectionReason: {entry['path']}")
+    return reason
+
+
 def load_manifest(path):
     data = json.loads(path.read_text(encoding="utf-8"))
     paths = set()
@@ -136,6 +146,7 @@ def load_manifest(path):
         if key == "install" or key in paths:
             raise ValueError(f"Reserved or duplicate install path: {entry['path']}")
         paths.add(key)
+        protection_reason(entry)
     return data
 
 

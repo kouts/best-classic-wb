@@ -1,3 +1,5 @@
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import subprocess
@@ -180,6 +182,81 @@ class DecisionTests(unittest.TestCase):
         self.catalogue.archive("outer.lha", {"Libs/Ace_": TEXT}, {"Libs/Ace?": {"XADAmigaProtectionBits": 0}})
 
         self.assertEqual(self.catalogue.decide([entry("Libs/Ace_")])["Libs/Ace_"].source, "archive")
+
+
+class ApplyTests(unittest.TestCase):
+    MANIFEST = """{
+  "paths": ["C/Tool", "C/Fixed"],
+  "archives": {"outer.lha": {"sha256": "outer"}},
+  "directories": [],
+  "files": [
+    {
+      "path": "C/Tool",
+      "source": "C/Tool",
+      "archive": "outer.lha",
+      "sha256": "%(tool)s",
+      "protection": 2,
+      "comment": ""
+    },
+    {
+      "path": "C/Fixed",
+      "source": "C/Fixed",
+      "sha256": "%(tool)s",
+      "archive": "outer.lha",
+      "protection": 0,
+      "comment": ""
+    }
+  ]
+}
+""" % {"tool": package.digest(HUNK)}
+
+    def setUp(self):
+        self.catalogue = Catalogue(self)
+        self.catalogue.archive("outer.lha", {"C/Tool": HUNK, "C/Fixed": HUNK}, {
+            "C/Tool": {"XADAmigaProtectionBits": 0, "XADComment": "Tool {1}"},
+            "C/Fixed": {"XADAmigaProtectionBits": 2},
+        })
+        (self.catalogue.root / "packages").mkdir()
+        self.manifest = self.catalogue.root / "packages/fixture.json"
+        self.manifest.write_text(self.MANIFEST, encoding="utf-8")
+
+    def run_tool(self, *arguments):
+        argv = ["amiga_metadata.py", *arguments, "--archives", str(self.catalogue.root)]
+        with patch("sys.argv", argv), redirect_stdout(StringIO()), redirect_stderr(StringIO()) as errors:
+            return amiga_metadata.main(), errors.getvalue()
+
+    def test_apply_changes_only_the_values_and_then_check_passes(self):
+        status, errors = self.run_tool("check")
+        self.assertEqual(status, 1)
+        self.assertIn("C/Tool", errors)
+
+        self.assertEqual(self.run_tool("apply")[0], 0)
+
+        self.assertEqual(self.run_tool("check")[0], 0)
+        self.assertEqual(self.manifest.read_text(encoding="utf-8"), self.MANIFEST.replace(
+            '''"protection": 2,
+      "comment": ""''', '''"protection": 0,
+      "comment": "Tool {1}"''',
+        ).replace('''"protection": 0,
+      "comment": ""''', '''"protection": 2,
+      "comment": ""'''))
+
+    def test_keep_runnable_records_the_reason_after_the_comment(self):
+        self.assertEqual(self.run_tool("apply", "--keep-runnable")[0], 0)
+
+        fixed = json.loads(self.manifest.read_text(encoding="utf-8"))["files"][1]
+        self.assertEqual(fixed["protection"], 0)
+        self.assertEqual(list(fixed)[-2:], ["comment", "protectionReason"])
+        self.assertEqual(fixed["protectionReason"], amiga_metadata.KEPT_RUNNABLE)
+        self.assertEqual(self.run_tool("check")[0], 0)
+
+    def test_manifests_reject_an_empty_reason(self):
+        self.manifest.write_text(
+            self.MANIFEST.replace('"comment": ""', '"comment": "", "protectionReason": ""'), encoding="utf-8",
+        )
+
+        with self.assertRaisesRegex(ValueError, "protectionReason"):
+            package.load_manifest(self.manifest)
 
 
 if __name__ == "__main__":
