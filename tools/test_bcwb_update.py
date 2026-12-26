@@ -419,18 +419,17 @@ class ArchiveMemberDiscoveryTests(unittest.TestCase):
         self.assertEqual(len(result["members"]), 3)
         fetch.assert_called_once_with("https://ftp.fau.de/aminet/util/boot/fblit.lha")
 
-    def test_mpega_advisory_accepts_current_header_and_rejects_other_architecture(self):
+    def test_mpega_readme_accepts_current_header_and_rejects_other_architecture(self):
         package = update_report.catalogue()["mpega"]
-        for arch, status in (("m68k-amigaos >= 2.0.4", "same_payload"),
-                             ("ppc-amigaos", "check_failed")):
+        for arch, status in (("m68k-amigaos >= 2.0.4", "same_version"),
+                             ("ppc-amigaos", "version_unverified")):
             page = f"Version: 3.2\nArchitecture: {arch}\n\n".encode()
             with self.subTest(arch=arch), \
-                    patch.object(update_report, "archive_member_update", return_value={"status": "same_payload"}), \
                     patch.object(update_report, "content", return_value=page):
                 result = bcwb.discover(package)
             self.assertEqual(result["status"], status)
-            if status == "same_payload":
-                self.assertEqual(result["releaseAdvisory"]["observedVersion"], "3.2")
+            if status == "same_version":
+                self.assertEqual(result["observedVersion"], "3.2")
 
     def test_pinned_archive_confirms_member(self):
         result = self.check_archive(self.pinned)

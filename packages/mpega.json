@@ -1,40 +1,38 @@
 {
   "name": "MPEG Audio decoder library",
-  "version": "2.4",
+  "version": "3.2",
   "baseline": "2.1.12",
   "updates": {
-    "type": "archive_member",
+    "type": "readme",
     "url": "https://ftp.fau.de/aminet/util/libs/mpega_library_3.readme",
-    "path": "Libs/mpega.library",
-    "releaseAdvisory": {
-      "type": "readme",
-      "url": "https://ftp.fau.de/aminet/util/libs/mpega_library_3.readme",
-      "architecture": "m68k-amigaos >= 2.0.4",
-      "reason": "Review CPU requirements, decoder editions, CPU load and player compatibility."
-    },
-    "reason": "Compare the original 2.4 integer decoder member only. The 3.x libmad-based builds are a separate implementation and remain manual compatibility review."
+    "archiveUrl": "https://ftp.fau.de/aminet/util/libs/mpega_library_3.lha",
+    "comparisonVersion": "3.2",
+    "architecture": "m68k-amigaos >= 2.0.4"
   },
   "archives": {
-    "mpega_library.lha": {
-      "url": "https://aminet.net/util/libs/mpega_library.lha",
-      "sha256": "4bf8cc22fe88ce20f85fe400ec670e08e1ef5fc85ae136a04384c0eb72abcc03"
+    "mpega_library_3.lha": {
+      "url": "https://ftp.fau.de/aminet/util/libs/mpega_library_3.lha",
+      "sha256": "a8398a6dbf87c7d7ce0657d30bb24fba7c46020ca60aab2e844f2c2ea4a8ee8f",
+      "extractor": "7zip"
     }
   },
-  "runtimeDependencies": [],
+  "runtimeDependencies": [
+    "AmigaOS 2.04 or later"
+  ],
   "notes": [
-    "The installed library is the 68020/30 integer build: mpega_library/libs/mpega020.library.",
-    "Eagleplayer.lha also contains identical bytes at Eagleplayer_2.06/Libs/68020/mpega.library. Ownership remains here.",
-    "The installed inventory and published payload contain no C/mpega command. MPEGA35.lha is a separate application and is not installed by this manifest."
+    "The recommended Hi-Fi edition follows player quality settings and needs no FPU.",
+    "The earlier 2.4 integer library is also bundled in EaglePlayer; the shared library is owned by this package.",
+    "The installed inventory contains no C/mpega command."
   ],
   "directories": [],
   "files": [
     {
       "path": "Libs/mpega.library",
-      "source": "mpega_library/libs/mpega020.library",
-      "sha256": "a0e82ba6347809139067a6be0d88ddcdbe3ffcb0e09a225a87792a4744d21a12",
+      "source": "mpega_library_3/mpega.library",
+      "sha256": "7bab4850da0a2acf07f3c71e97d48710a96f32527ff436be91b63e6be0ec1c28",
       "protection": 0,
-      "comment": "",
-      "archive": "mpega_library.lha"
+      "comment": "Hi-Fi & bugfix",
+      "archive": "mpega_library_3.lha"
     }
   ]
 }
