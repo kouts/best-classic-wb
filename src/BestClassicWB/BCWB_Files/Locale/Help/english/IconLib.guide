@@ -1,7 +1,7 @@
 @database 40a62710-0
 @master RamDisk:IconLib.guide
 @$VER: 1.0
-@width 84
+@width 77
 @remark Created with Heddley v1.20ß © Edd Dumbill 1994-5
 
 @node "Main" "icon.library 46.4"
@@ -35,13 +35,13 @@
 
   @{" Contact and Feedback " link "Contact" 0}    @{" Kontakt und Berichte " link "Kontakt" 0}
 
-  @{" Important Restrictions " link "Restrictions" 0}  @{" Einschränkungen !! " link "Einschraenkungen" 0}
+  @{" Donations are welcome " link "Donations" 0}   @{" Spenden willkommen " link "Spenden" 0}
 
   @{" Rights & Distribution " link "Copyright" 0}   @{" Rechte & Verteilung " link "Rechtliches" 0}
 
 
 
-                 Copyright 2007-2024
+                 Copyright 2007-2026
 
                    Peter Keunecke
 @endnode
@@ -287,6 +287,21 @@
  can be reduced by 20-40%, but the 2. images only < 5%,
  because the glow effect covers most of the free space.
 
+ Some small speed improvements 2-8% on chunky screens
+ for icons with 64 colors or more and for WB v44+ only
+ by using the cybergraphics WritePixelArray() function
+ and the LUT8 format without C2P conversion or masks.
+ This concerns only unselected icons and no deficons.
+
+ Added support for IconControlA() GetARGBImageData1
+ and GetARGBImageData2, two tags of the Aros API, plus
+ GetImageData1/2 with the OS4 tag SetImageDataFormat=2
+ for extracting TrueColor images with Alpha Channel.
+
+ New SetARGBImageData1/2 functions for v51 libraries,
+ but only if the zlib.library v3.2 by Achim Stegemann
+ is installed for compressing the loaded ARGB images.
+ Added include files with my additional v51 ARGB tags.
 @endnode
 
 @node "Versions" " Library versions "
@@ -303,13 +318,12 @@
  icons in this OS 3.5 format, they will become smaller
  and can be loaded much faster than the TrueColor icons.
 
- @{b}OS 3.2 won't accept the v46 libraries, but TC020 works.@{ub} 
-
- @{fg shine}The 68020 version@{fg text} is probably the best choice for slow
+ @{fg shine}The Smart version@{fg text} is probably the best choice for slow
  Amigas and it already has support for direct drawing on
  graphics cards. On Hi/TrueColor screens it displays all
- color-mapped icons perfectly, only OS4 and PNG icons in
+ palette based icons perfectly, only OS4 and PNG icons in
  a little lower quality but with less memory than TC020.
+ @{b}The new SmartIcons also have two levels of transparency@{ub}.
  After saving TrueColor icons in the OS 3.5 format they
  can be loaded much faster than the original ARGB icons!
 
@@ -321,16 +335,44 @@
  copied and saved in their original OS4 or PNG format.
  TC020 has additional ARGB buffers for faster rendering.
  Furthermore, TC020 supports 8-bit and native modes by
- a color reduction in the same way as the 68020 version.
+ a color reduction in the same way as the Smart version.
 
  PNG icons can be converted into the OS4 format, which
  makes them about 15 % larger, but loading 30 % faster.
  @{b}If, for some reason, you would like to save ARGB icons@{ub} 
  @{b}in the OS 3.5 format, you could still use the command@{ub} 
  @{b}"ConvertTrueColor"@{ub} before displaying them. This works
- like a downgrade to the 68020 mode. "PreserveTrueColor"
- switches back to the TC020 mode. The v51 versions can
+ like a downgrade to the Smart mode. "PreserveTrueColor"
+ switches back to the TC020 mode. @{fg shine}The v51 versions@{fg text} can
  display the preview icons of Eastern in TrueColor, too.
+
+ The v51 libraries can also import and export raw ARGB
+ TrueColor images with additional IconControlA() tags.
+ Exporting of ARGB images is possible for all formats.
+
+ @{b}v51 improvements for Scalos@{ub} rel 1.9 v41.8 or similar:
+ (not in Pack) https://sourceforge.net/projects/scalos
+
+ Several work-arounds for iconobject.datatype systems.
+ Only iconobject.datatype and amigaiconobj35.datatype
+ should stay installed when this icon.library is used.
+ They are located under Scalos:icondatatypes/Datatypes.
+
+ Backup amigaiconobject, glowiconobject, newiconobject
+ and pngiconobject.datatype, remove them, don't rename.
+ Old descriptors must be deleted from Devs:datatypes.
+
+ Then my library will do all the decoding and supplies
+ ARGB images for all icon formats, but the iconobject
+ datatype system does the rendering and maybe scaling.
+
+ Old planar and MWB icons will always be displayed in
+ the 8 system + MWB colors on Scalos TrueColor screens.
+
+ It's possible to switch the Scalos screen to a chunky
+ mode and the color mapping will be done automatically
+ if the WB39 and WBrexx.plugins are installed to call
+ the "UpdateAll" function from the main menu by ARexx.
 
 
  @{u}Some special versions are stored in the Bonus drawer:@{uu} 
@@ -354,7 +396,7 @@
  has some additional support for Wanderer which uses the
  alpha channel data to make the background transparent.
  This feature needs to be enabled in the preferences for
- Wanderer. It's no v51 version, because Eastern doesn't
+ Wanderer. It's also a v51 version, just Eastern doesn't
  work on Aros yet, but you can use DefIcons v44+ from
  Stephan Rupprecht in WBstartup + ENVARC:deficons.prefs.
 
@@ -371,48 +413,210 @@
  "Smurf" has no support for OS 3.2, datatype detection,
  and no icon size scaling or grayscale mapping options.
 
+ I've written @{b}some versions which are compressed with@{ub} 
+ @{fg shine}Shrinkler (Copyright by Aske Simon Christensen)@{fg text} and
+ are 12-15 kB smaller to fit easier into a custom Rom
+ or onto floppy disks. The internal default icons have
+ also been replaced and got tiny images to save space.
+
+ If you want to put "icon.library" as a module into a
+ 3.2 custom Rom then you have to rename the 2 strings
+ in the system-startup module to avoid name conflicts.
+
+ There are 5 libraries: @{fg shine}Pack@{fg text}, @{fg shine}Lite@{fg text}, @{fg shine}Dark@{fg text}, @{fg shine}Mini@{fg text}, @{fg shine}Aroz@{fg text}  
+ with support for rendering in @{b}full TrueColor@{ub} quality,
+ but the v51 work-arounds for Scalos are not included:
+
+ @{fg shine}Pack@{fg text} has the same features as TC020 but no requester. 
+ @{fg shine}Lite@{fg text} has further no DTtype, RLEjit, Chunky or FastWB.
+ @{fg shine}Dark@{fg text} is similar to Lite, but has BWswap + HalfBright.
+ @{fg shine}Mini@{fg text} is like Lite with HalfBright, but no v47 IDtype.
+ @{fg shine}Aroz@{fg text} with DTtype, but no v47 IDtype, WBfix or Chunky.
+
+ @{fg shine}Lean@{fg text}, @{fg shine}Mean@{fg text}, @{fg shine}Cool@{fg text} and @{fg shine}Base@{fg text} are 4 @{b}palette based@{ub} libraries
+ (17-19 kB). @{b}Base@{ub} is the smallest icon.library and it
+ @{b}uses the@{ub} @{fg shine}zlib inflate routine written by Keir Fraser@{fg text},
+ which is much shorter than my own code, but can still
+ decode all OS4 and PNG icons like Lean and Mean, too.
+
+ @{fg shine}Lean@{fg text} has a ColorReduction requester, IDtype, WB47fix.
+ @{fg shine}Mean@{fg text} has none of that, but a Line by line Drawing and
+ it never maps colors to pen 0 to support CopperFades.
+ @{fg shine}Base@{fg text} is the most reduced version made for custom Roms
+ with little space, but it can still handle all icons.
+ @{fg shine}Cool@{fg text} is like Base, but with additional Smart support.    
+
  @{fg shine}The HAM6 and HAM8 versions@{fg text} are based on TC020, but are
  able to display NewIcons, ColorIcons, OS4 and PNG icons
  with much more different HAM colors on the Workbench by
  using the AGA chipset. Makes not much sense on OCS/ECS.
  Unfortunately, the Amiga is too slow to enjoy HAM WBs.
+
+ There is another new special version "@{fg shine}BWswap@{fg text}" which
+ can swap pen 1 and 2 with "@{b}BWswappingOnOff@{ub}" in order
+ to exchange Black and White in a dark theme by force,
+ because some programs don't allow to configure their
+ colors by user defined settings as it is possible in
+ the WB assignments in palette and font preferences.
 @endnode
 
 @node "Changes" " Latest changes "
 
- @{fg shine}Build #582 (2024/03/20):@{fg text} 
+ @{fg shine}Build #605 (2026/11/21):@{fg text} 
 
- Another small fix for the color mapping, when more than
- one screen is open and an icon of a mounted disk should
- suddenly appear on the inactive screen in the background.
- There was a workaround for a few P96 3.x versions which
- forced DOpus5 to map icon colors for the active screen,
- because P96 was confused by switching screenmodes, but
- then mounted disks showed wrong colored icons. Now disk
- icons are an exception for this older P96 workaround.
+ Optimized the conversion of the alpha channel colors
+ from portions of gray into levels of transparency on
+ Hi/Truecolor screens for the SmartIcons by using a 6
+ byte table for the 6x6x6 cubes instead of longer and
+ slower multiplications with $5556 to divide by three.
+ This may improve the speed a bit on 68020/30/40 CPUs.
 
- And there was an Enforcer read-hit on WB 3.0/3.1 after
- the switching to a new screenmode when the wrong colored
- icons were selected. The screen depth was read from the
- old rastport bitmap. Since an icon selection will only
- happen on the active screen, this can be corrected now,
- although it was a harmless bug anyway.
+ A new verification routine for the lower RGB bits in
+ the palette of SmartIcons will fix invalid colors by
+ setting the lowest bits to %011, making them opaque,
+ if somebody has tried to modify colors with IconEdit.
+ It's not recommended without respecting the concept:
+ the MSBs of opaque colors are always %011, the 6x6x6
+ cube RGBs must all be $30, $50, $70, $90, $B0 or $D0,
+ all the 3x3x3 cube RGBs must contain $5C, $86 or $B1.
+ This code is not included in shrinked libraries with
+ the exception of Pack in order to keep sizes small.
+ The probability to select a valid transparent color
+ of the cubes accidentally is just one of 69042 cases,
+ but what it really needs is some support by IconEdit
+ to be able to create transparent colors by design.
 
- In order to get a correct color mapping after a screen
- mode switching on WB 3.0/3.1 I've written the small tool
- @{b}RefreshIcons@{ub}, which will try to reload or remap wrong
- colored icons in all open or silent windows and also the
- disk icons and left out icons on the Workbench screen.
- This tool executes the "Update All" function from the
- WB menu, then calls the UpdateWorkbench() function for
- all the objects that were skipped and for all volumes
- as well as all left out icons in the ".backdrop" files.
- If disks don't have a real icon then only a DiskChange
- can reload the deficons by sending an Inhibit command.
- Unfortunately, a DiskChange can take quite a long time,
- therefore the update for floppy disks waits 5 seconds.
- The new RefreshIcons tool was added to the bonus drawer
- together with some nice icons contributed by Mason. Thx!
+ Added a new "@{b}Grizzly@{ub}" library on demand, which shows
+ deficons on the WB in shades of gray instead of half
+ transparent. This is not supported on other GUIs yet.
+
+ The LibID string has changed, which also contains the
+ date now as an additional meaningless information.
+
+ The WbLib patch got an update from v45.132 to 45.150.
+ 
+  
+ @{fg shine}#604:@{fg text} 
+
+ A new "@{fg shine}Smart@{fg text}" palette based icon.library supporting
+ @{b}2 additional levels of alpha channel transparency@{ub} for
+ the conversion of TrueColor icons into normal OS 3.5
+ ColorIcons, which @{b}allows a softer fading of borders@{ub} 
+ over the background @{b}and also some transparent shades@{ub} 
+ on Hi/TrueColor screens @{b}with just one byte per pixel@{ub}.  
+
+ In comparison to loading and rendering real TrueColor
+ icons like done by TC020 @{b}these converted@{ub} "@{fg shine}SmartIcons@{fg text}"
+ @{b}can be loaded and displayed really fast@{ub} and with much
+ @{b}less memory consumption than real ARGB icons@{ub}. "Smart"
+ icons have two alpha channel levels with 37.5 % and
+ 62.5 % transparency which calculate their colors from
+ two virtual 6x6x6 and 3x3x3 color cubes and a simple
+ brightness checkerboard dithering for even more mixed
+ colors. On chunky and planar screens this alpha level
+ transparency is replaced by merging with gray instead.
+
+ This Smart color reduction is still compatible to the
+ OS 3.5 ColorIcon format and the new icons can also be
+ displayed by other icon.libraries, but will then only 
+ fade a bit into gray at the borders, as this was done
+ already in the past by the 68020 library or with the
+ option ConvertTrueColor. Most of my libraries are now
+ also able to convert TrueColor icons into SmartIcons.
+ Only the 68000 version, Smurf and Base can't do this,
+ but a new packed "Cool" library is like Base + Smart.
+
+ When TrueColor icons are loaded by the OS 3.9 IconEdit
+ then you can click on the first color in the palette,
+ which is the more or less "yellow" transparent color.
+ This color0 should have a Red of 250 and Green of 222
+ plus a Blue, which shows the number of alpha colors.
+ In hexa-decimal this RGB value should contain $FADE..
+ The alpha channel colors are the last of the palette
+ until you are saving the converted icons. Then my own
+ palette optimization will remove gaps and doublets by
+ rewriting the palette with a new color order, but the
+ alpha transparency fading remains working just fine.
+
+ Unfortunately, the OS 3.2 IconEdit deletes color #0,
+ which means that it destroys the alpha transparency,
+ but this can still be repaired manually on 3.9 again.
+
+ The @{b}Aros libraries are now v51 too@{ub} and include all of
+ the ARGB conversion routines with support for Scalos,
+ except for the packed Aroz, supporting Wanderer only.
+ A new ARGB icon dragging of Wanderer in the Aros 68k
+ Deadwood fork works now and old planar and MWB icons
+ are always converted into ARGB images with the 8 MWB
+ colors and are drawn by WritePixelArray() on Wanderer.
+
+ The icon.library of Aros 68k must be removed from the
+ list of resident modules by RemLib >NIL: icon.library
+ before SetPatch or replaced by tools like LoadModule.
+ To load Aros deficons from ENVARC:Sys instead of ENV:
+ you should make an Assign ENV: ENVARC: ADD somewhere.
+
+ Download (classic): https://github.com/deadwood2/AROS  
+
+ The support for Scalos on Aros 68k has beeen improved
+ a lot. You have to remove all iconobject datatypes in
+ Scalos:icondatatypes/Datatypes out of this directory
+ except for the 2 files amigaiconobj35.datatype and
+ iconobject.datatype in order to get best results with
+ my icon.library, which will then do the decoding for
+ all icon formats. Scalos does most of the drawing and
+ can even scale the images up or down. Unfortunately,
+ only the scaled icons still get invisible on Aros 68k
+ when you are dragging them around. But you can switch
+ the icon label text ON for icon dragging to see their
+ position while you move scaled icons around. Scalos
+ can also be switched to chunky or native screen modes
+ and will update and remap the icons and their colors
+ automatically, if the wb39.plugin and wbrexx.plugin
+ are installed and the RexxMast, rexxsupport.library 
+ and rexxsyslib.library of OS 3.1 exist (not the Aros
+ versions), C:RexxMast was started and the RX command
+ can be found in C: or maybe somwehere in your PATH.
+ Of course, Scalos needs to be started standalone as a
+ replacement for Wanderer in your startup-sequence, if
+ you really want to get most of Scalos' functionality.
+
+ If your Aros 68k causes some transparent holes in the
+ icons on Scalos after you've clicked on them and the
+ mouse pointer is moved then you can avoid this bug by
+ enabling the hardware sprite support in your emulator.
+
+ Some Scalos preferences which can cause other issues:
+ "Masked click area" for icons can make it impossible
+ to select scaled icons. Disable it if this happens.
+ "Mark icon under mouse" might also have side effects.
+ Keep Deficons opaque in case that they disappear when
+ you drag them around. This icon.library supports the
+ custom bob routines with "Real Transparent" dragging,
+ although the Scalos code seems to have a little bug,
+ because it uses the masks of the first images for the
+ dragged second images when this Truecolor mode is ON.
+ There is a newer scalosgfx.library from 1.4.2025 for
+ April fools which is buggy and crashes sometimes. You
+ better replace it by the older file from Scalos 41.8.
+
+ Download: https://sourceforge.net/projects/scalos
+
+ The usage of GetARGBImageData1/2 tags was probably a
+ bit limited, caused by of a restriction to Scalos RTG
+ screens, which now only exists for the Scalos tasks.
+
+ Some of the fixes in the palette based libraries:
+
+ The handling of mixed Aros icons with 1 palette based
+ image and 1 ARGB TrueColor image is the same as in my
+ v51 libraries now, which means that the poor looking
+ palette based image is replaced by a color reduction
+ and color mapping of the TrueColor image with better
+ quality.
+
+ The viewmodes and drawer flags of PNG icons are also
+ set correctly now. Don't know why they were set to 0?
 @endnode
 
 @node "Downloads" " Download links "
@@ -448,9 +652,10 @@
  http://aminet.net/package/driver/moni/HighGFXnmore
 
  @{fg shine}A very useful tool for icons is ImageConverter:@{fg text} 
- https://sourceforge.net/p/amega1/code/HEAD/tree/Sources/Tools/ImageConverter
+ https://sourceforge.net/p/amega1/code/HEAD/tree/Sources/Tools
+/ImageConverter
 
- @{fg shine}Icon sets:@{fg text}
+ @{fg shine}Icon sets:@{fg text} 
  http://aminet.net/pix/gicon
  http://aminet.net/pix/icon
  http://aminet.net/pix/mwb
@@ -460,9 +665,12 @@
  http://www.five-star.com/kens_icons/icons.htm
  http://www.amiga-look.org/category/glowicons
  http://www.intuitionbase.com/customisation.php?category=icons
- http://os4depot.net/index.php?function=browse&cat=graphics/icon
 
- @{fg shine}Icon structure:@{fg text}
+
+
+ http://os4depot.net/index.php?function=browse&cat=graphics/ic on
+
+ @{fg shine}Icon structure:@{fg text} 
  http://krashan.ppa.pl/articles/amigaicons
  http://www.evillabs.net/wiki/index.php/Amiga_Icon_Formats
 @endnode
@@ -649,6 +857,12 @@
  MWB icons with 256 colors for using the pens 0-7 only.
  This option is an alternative to the previous options.  
 
+ Added the new option @{fg shine}PaletteForPlanar@{fg text} which converts
+ old planar and MWB icons into the OS 3.5 format and
+ can display them with true RGB or mapped MWB colors
+ always optimal for any existing screen configuration.
+ PaletteForPlanar is a global option, toggles On/Off.
+
  @{fg shine}FakeIconSizeForAfA@{fg text} compensates the problem that AfA_OS
  has with different sizes of my internal default images
  in comparison to the larger color mapped or OS4 icons.
@@ -702,7 +916,7 @@
 
  "DOnoColorMapping" is always activated for TrueColor
  versions now, so @{b}this option is not required anymore@{ub} 
- @{b}for "Tricky Drag°n"@{ub}, except for the old 68020 version.
+ @{b}for "Tricky Drag°n"@{ub}, except for the Smart version.
 
  
  @{fg shine}IconUpScaling@{fg text} and @{fg shine}IconDownScaling@{fg text}, only for the 68020
@@ -830,6 +1044,10 @@
  The new "@{b}Tricky Drag°n@{ub}" also works under DOpus5 on P96
  RTG screens @{b}without using "Custom Dragging Routines"@{ub},
  even with DOpus 5.9x, but not under Aros 68k or CGX4.
+ If you want to run DOpus5 standalone by LoadDB on 3.2.x
+ then add my option IconsToFastMem after calling IPrefs.
+ The fastest screenmode under DOpus5 is "Use Workbench".
+
  "DOnoColorMapping" is always activated in all TrueColor
  versions now, so this option is not required anymore.
 
@@ -921,8 +1139,8 @@
  @{fg shine}The HB020 version@{fg text} displays a @{b}HalfBright second image@{ub}
  for TrueColor icons with one image, not a glow effect.
 
- The @{fg shine}patches for workbench.library@{fg text} 45.127 and 45.131 to
- 45.132 include some fixes, explained in the lha file.
+ A @{fg shine}new patch for workbench.library@{fg text} 45.127 to 45.150
+ includes some fixes, explained in the lha file.
 @endnode
 
 @node "Contact" " Contact and Feedback"
@@ -953,25 +1171,35 @@
  sent bugreports or made suggestions for improvements!
 @endnode
 
-@node "Restrictions" " Important restrictions "
+@node "Donations" " Donations"
 
- It's not allowed to distribute or install the
+ Donations are welcome, if you like this program.
 
- TrueColor versions of this icon.library with or
+ You can transfer some money to my bank account at
 
- on AmiKit X or XE or any other freeware distro
 
- or software package for more than 10 Euro. Any
+ German Postbank, BIC (SWIFT): PBNKDEFFXXX
 
- bundling with commercial products is prohibited!
+ Account holder: Peter Keunecke
 
- This applies to the Aros-, LD020 and all the v51
+ Account IBAN: DE38 2001 0020 0453 0682 01
 
- versions. But you can still use the new 68000 or
+ Intended purpose: A donation for the icon.library
 
- 68020 versions, or any other versions of older
+ Mention your name or email address, if you like.
 
- releases up to Build #538 without restrictions.
+
+
+ Please let your bank verify the receiver first.
+
+ Unfortunately, the data transmission through the
+
+ internet is never safe and there are trickeries.
+
+
+ So, don't send large amounts of money. Thank you!
+
+ Peter
 @endnode
 
 @node "Copyright" " Rights & distribution "
@@ -982,10 +1210,8 @@
  system. This icon.library is completely independent
  and free of the AmigaOS copyright. :)
 
- @{"Read the restrictions for the distribution here, too!" link "Restrictions" 0}
 
-
- @{b}Copyright 2007-2024:@{ub}
+ @{b}Copyright 2007-2026:@{ub}
 
    @{b}Peter Keunecke@{ub}
 @endnode
@@ -1243,6 +1469,21 @@
  können um 20-40% verkleinert werden, die 2. nur < 5%,
  weil der Glow-Effekt den meisten freien Platz abdeckt.
 
+ Eine kleine Beschleunigung (2-8%) auf Chunky Screens
+ für Icons mit 64 oder mehr Farben und nur bei WB v44+
+ durch Nutzung der CGX WritePixelArray() Funktion und
+ dem LUT8 Format ohne C2P Konvertierung oder Masken.
+ Es betrifft nur unselektierte Icons, keine DefIcons.
+
+ IconControlA() unterstützt nun die GetARGBImageData1
+ und GetARGBImageData2 Tags der Aros API und die Tags
+ GetImageData1/2 mit SetImageDataFormat=2 der OS4 API,
+ um TrueColor-Bilder mit Alphakanal zu extrahieren.
+
+ Neue SetARGBImageData1/2 Funktionen für die v51 Libs,
+ aber nur wenn die zlib.library v3.2 (Achim Stegemann)
+ installiert ist, um die ARGB Bilder zu komprimieren.
+ Include-Dateien mit den neuen Tags liegen im Source bei.
 @endnode
 
 @node "Versionen" " Library Versionen "
@@ -1261,9 +1502,7 @@
  konvertierten Icons im OS 3.5 Format werden sie kleiner
  und können danach schneller geladen werden als zuvor.
 
- @{b}OS 3.2 akzeptiert v46 nicht mehr, aber TC020 geht noch.@{ub} 
-
- @{fg shine}Die 68020 Version@{fg text} ist wahrscheinlich die beste Wahl für
+ @{fg shine}Die Smart Version@{fg text} ist wahrscheinlich die beste Wahl für
  langsame Amigas und sie hat bereits Unterstützung für
  direktes Zeichnen auf Grafikkarten. Auf Hi/TrueColor
  Bildschirmen zeigt sie alle ColorIcons perfekt an, nur
@@ -1271,6 +1510,7 @@
  mit weniger Speicher als TC020. Nach dem Speichern von
  TrueColor Icons im OS 3.5 Format können sie dann viel
  schneller geladen werden als die originalen Icons.
+ @{b}SmartIcons besitzen zwei Level mit Alpha-Transparenz@{ub}.
 
  @{fg shine}Die TC020 Version@{fg text} kann die OS4 und PNG Icons in bester
  TrueColor Qualität und dank Alphakanalüberblendung mit 
@@ -1282,16 +1522,45 @@
  Format. TC020 besitzt zusätzliche ARGB Puffer für ein
  schnelleres Anzeigen. Außerdem unterstützt TC020 8-Bit
  und native Bildschirme durch eine Farbreduktion in der
- gleichen Weise wie die 68020 Version.
+ gleichen Weise wie die Smart Version.
 
  PNG Icons können in das OS4 Format konvertiert werden,
  was sie etwa 15% größer macht, aber 30% schneller lädt.
  @{b}Wer aus irgendeinem Grund ColorIcons speichern möchte,@{ub} 
  @{b}kann immer noch den Befehl ConvertTrueColor verwenden@{ub}, 
  bevor sie anzeigt werden. Dies wirkt wie ein Downgrade
- zum 68020 Modus. PreserveTrueColor schaltet zurück in
- den TC020 Modus. Die v51 Libraries können die Vorschau-
+ zum Smart Modus. PreserveTrueColor schaltet zurück in
+ den TC020 Modus. @{fg shine}Die v51 Libraries@{fg text} können die Vorschau-
  bilder-Icons von Eastern auch in TrueColor anzeigen.
+
+ @{b}v51 Libraries@{ub} können jetzt rohe ARGB TrueColor Bilder
+ mit zusätzlichen IconControlA() Tags importieren und
+ exportieren. Letzteres geht bei allen Icon-Formaten. 
+
+ @{b}Verbesserungen für Scalos@{ub} rel 1.9 v41.8 und ähnliches:
+ (ausser Pack) https://sourceforge.net/projects/scalos
+
+ Mehrere Work-Arounds für iconobject.datatype Systeme.
+ Nur iconobject.datatype und amigaiconobj35.datatype
+ sollten bei dieser icon.library installiert bleiben.
+ Sie befinden sich in Scalos:icondatatypes/Datatypes.
+ 
+ Sichere amigaiconobject, glowiconobject, newiconobject
+ und pngiconobject.datatype und entferne diese Dateien,
+ aber mache keine Umbenennungen in den Verzeichnissen.
+ Alte Diskriptoren sind aus Devs:datatypes zu löschen.
+
+ Dann dekodiert meine Library immer alles und liefert
+ ARGB Bilder für alle Iconformate, aber das iconobject
+ datatype System sorgt für die Anzeige und Skalierung.
+
+ Alte planare und MWB Icons werden auf Scalos TrueColor
+ Schirmen immer in den 8 System + MWB-Farben angezeigt.
+
+ Es ist möglich, Scalos auf einen Chunky Screenmode zu
+ schalten und das ColorMapping erfolgt dann von selbst,
+ falls die WB39 und WBrexx.plugins installiert sind, um
+ die "UpdateAll" Menü-Funktion durch ARexx aufzurufen.
 
 
  @{u}Im Bonus Ordner findet man einige spezielle Versionen:@{uu} 
@@ -1318,10 +1587,10 @@
  hat aber zusätzlich noch Unterstützung für Wanderer, um
  mittels Alphakanal Daten den Hintergrund transparent zu
  machen. Diese Funktion muss in den Voreinstellungen für
- Wanderer aktiviert werden. Es ist kein v51, denn bisher
- funktioniert Eastern noch nicht auf Aros 68k, aber man
- kann DefIcons v44+ von Stephan Rupprecht nach WBstartup
- kopieren und zusätzlich ENVARC:deficons.prefs kopieren.
+ Wanderer aktiviert werden. Bisher funktioniert Eastern
+ noch nicht auf Aros 68k, aber man kann DefIcons v44+
+ von Stephan Rupprecht nach WBstartup kopieren und sich
+ zusätzlich ENVARC:deficons.prefs kopieren.
 
  @{fg shine}Die LD020 Version@{fg text} verwendet eine ältere zeilenbasierte
  Routine zum direkten Zeichen, die manchmal immer noch
@@ -1337,50 +1606,211 @@
  "Smurf" hat keinen OS 3.2 Support, Datatype Erkennung,
  noch Optionen für IconUp/DownScaling oder Graustufen.
 
+ Ich habe auch Versionen geschrieben, die @{fg shine}mit Shrinkler@{fg text} 
+ @{fg shine}(Copyright Aske Simon Christensen) komprimiert@{fg text} wurden
+ und 12-15 kB kleiner sind, um sie leichter in ein Rom
+ oder auf eine Diskette zu packen. Die internen Icons
+ wurden auch ersetzt und erhielten sehr kleine Bilder.
+
+ Wenn man eine "icon.library" als Modul in ein OS 3.2
+ Rom integrieren möchte, muss man die zwei Strings mit
+ dem selben Namen im system-startup Modul umbenennen. 
+
+ Es gibt 5 Libraries: @{fg shine}Pack@{fg text}, @{fg shine}Lite@{fg text}, @{fg shine}Dark@{fg text}, @{fg shine}Mini@{fg text} und @{fg shine}Aroz@{fg text} 
+ die alle die @{b}volle Unterstützung für TrueColor@{ub} haben,
+ aber die v51-Verbesserungen für Scalos fehlen hier: 
+
+ @{fg shine}Pack@{fg text} tut die gleichen Dinge wie TC020 ohne Requester.
+ @{fg shine}Lite@{fg text} fehlt auch DTtype, RLEjit, Chunky oder FastWB.
+ @{fg shine}Dark@{fg text} ist etwa wie Lite, aber mit BWswap + HalfBright.
+ @{fg shine}Mini@{fg text} ist wie Lite + HalfBright, aber ohne v47 IDtype.
+ @{fg shine}Aroz@{fg text} mit DTtype, aber ohne v47 IDtype, WBfix, Chunky.
+
+ @{fg shine}Lean@{fg text}, @{fg shine}Mean@{fg text}, @{fg shine}Cool@{fg text} und @{fg shine}Base@{fg text} sind vier @{b}paletten-basierte@{ub} 
+ @{b}Libraries@{ub} (17-19 kB). @{b}Base@{ub} ist am kleinsten und nutzt
+ die @{fg shine}zlib inflate Routine von Keir Fraser@{fg text}, die viel
+ kürzer als mein eigener Code ist, aber dennoch alle
+ OS4 und PNG Icons ebenso wie Lean und Mean dekodiert.
+
+ @{fg shine}Lean@{fg text} hat'ne Farbreduzierungswarnung, IDtype, WB47fix.
+ @{fg shine}Mean@{fg text} nichts davon, aber das Line by line Drawing und
+ es weist Farben nie Pen 0 zu, unterstüzt CopperFades.
+ @{fg shine}Base@{fg text} wurde für Roms mit wenig Platz möglichst weit
+ reduziert, kann aber immer noch alle Icons handhaben.
+ @{fg shine}Cool@{fg text} ist wie Base, besitzt aber Smart Unterstützung.
+
  @{fg shine}Die HAM6 und HAM8 Versionen@{fg text} basieren auf TC020, können
  aber NewIcons, ColorIcons, OS4 und PNG Icons nativ auf
  dem AGA Chipset mit viel mehr verschiedenen HAM-Farben
  anzeigen. Das macht auf OCS/ECS wenig Sinn. Leider ist
  der Amiga zu langsam, um HAM WBs tatsächlich zu nutzen.
+
+ Es gibt noch eine weitere neue Version "@{fg shine}BWswap@{fg text}", bei
+ der mittels "@{b}BWswappingOnOff@{ub}" die Farbstifte 1 und 2
+ vertauscht werden können, um in einem Dark Theme die
+ Farben Schwarz und Weiß zwangsweise zu wechseln, denn
+ bei einigen Programmen können die Farben nicht vom
+ Anwender konfiguriert werden, wie in den Preferences
+ für Palette und Fonts mit entsprechnden Zuweisungen.
 @endnode
 
 @node "Aenderungen" " Letzte Änderungen "
 
- @{fg shine}Build #582 (2024/03/20):@{fg text} 
+ @{fg shine}Build #605 (2026/11/21):@{fg text} 
 
- Ein weiterer kleiner Fix für das Colormapping bei mehr
- als einem geöffneten Bildschirm, wenn gemountete Disks
- mit ihrem Icon plötzlich auf einem inaktiven Screen im
- Hintergrund erscheinen sollen. Es gab einen Workaround
- für einige P96 3.x Versionen, bei dem DOpus5 gezwungen
- wurde, Icons für den aktiven Screen zu mappen, da P96
- durch die Screenumschaltung verwirrt wurde (gefixt),
- aber im Hintergrund geladene Disks hatten nun falsche
- Farben. Disks werden jetzt vom Workaround ausgenommen.
+ Eine optimierte Umwandlung der Alpha-Kanal Farben
+ von den Grauanteilen in 2 Stufen von Transparenz
+ auf Hi/TrueColor Screens mit SmartIcons, bei der
+ nun für die 6x6x6 Farbwürfel eine 6 Byte Tabelle
+ statt längerer und langsamer Multiplikationen mit 
+ $5556 zwecks Division durch 3 benutzt wurde. Dies
+ könnte auf 68020/30/40 CPUs etwas schneller sein.
 
- Und es gab einen Enforcer Read-Hit auf WB 3.0/3.1 nach
- einer Screenumschaltung, wenn ein falschfarbiges Icon
- selektiert wurde. Die Farbtiefe wurde noch vom alten
- Screen aus der RastPort-Bitmap gelesen. Weil Icons nur
- auf dem aktiven Screen selektiert werden können, wird
- dieser Fehler jetzt korrigiert, obwohl er harmlos war.
+ Eine neue Prüfroutine für die niederwertigen Bits
+ in den RGB Palettenfarben von SmartIcons, die bei
+ ungültigen Werten die unteren Bits auf %011 setzt
+ und somit normale Farben ohne Transparenz erzeugt,
+ falls jemand versucht hatte, sie mit IconEdit zu
+ verändern, was nicht ratsam ist, ohne das Konzept
+ zu beachten: voll sichtbare Pixel haben RGB-Werte
+ mit %011 als unterste Bits, die 6x6x6 Farbwürfel
+ müssen als Werte $30, $50, $70, $90, $B0 oder $D0
+ haben und die 3x3x3 Farben $5C, $86 oder $B1 sein. 
+ Dieser Code befindet sich nicht in den gepackten
+ Libraries mit Ausnahme von Pack selbst, damit die
+ Dateien möglichst klein bleiben. Die Wahrschein-
+ lichkeit versehentlich eine transparente Farbe zu
+ erzeugen, liegt bei 1/69042, aber was eigentlich
+ fehlt, ist eine Smart-Unterstützung im IconEdit,
+ um auch gezielt transparente Farben zu erstellen.
 
- Um @{b}für die WB 3.0/3.1@{ub} nach einer Screenmodeumschaltung
- wieder korrekte Farbzuweisungen für die ColorIcons zu
- erhalten, habe ich das @{b}RefreshIcons Tool@{ub} geschrieben,
- das versucht, alle Icons neu zu laden oder zu mappen,
- die sich in geöffneten oder Silent-Fenstern befinden,
- sowie alle Disks und ausgelagerten Icons auf der WB.
- Das Tool führt zunächst "Alles aktualisieren" aus dem
- WB Menü aus und ruft danach für ausgelassene Objekte
- die Funktion UpdateWorkbench() auf, aber auch für alle
- Volumes und ausgelagerte Icons auf der Workbench. Bei
- Disks ohne ein echtes Icon funktioniert dies nicht,
- weshalb dann ein DiskChange zum Laden des DefIcons mit
- dem Befehl Inhibit ausgeführt wird. Bei Floppy-Disks
- kann dieser Reload mit 5 Sekunden Delay lange dauern.
- Das neue RefreshIcons Tool liegt im Bonus-Verzeichnis
- zusammen mit einigen schönen Icons von Mason. Danke!
+ Es gibt auf Wunsch eine neue "@{b}Grizzly@{ub}" Library,
+ die Default-Icons auf der WB in Graustufen statt
+ halb-transparent anzeigt, nicht bei anderen GUIs.
+
+ Der LibID String wurde geändert und das Datum ist
+ jetzt als bedeutungslose Information enthalten.
+
+ Mein WbLib Patch erhielt ein Update auf v45.150.
+
+
+ @{fg shine}#604@{fg text}: 
+
+ Es gibt jetzt eine neue palettenbasierte "@{fg shine}Smart@{fg text}" 
+ icon.library als besseren Ersatz für die 68020
+ Version, die es @{b}mittels zweier zusätzlicher Level@{ub} 
+ @{b}von Alpha-Kanal Transparenz@{ub} erlaubt, die Ränder 
+ der Icons auf Hi/Truecolor Bildschirmen etwas
+ @{b}weicher über dem Hintergrund auszublenden@{ub} und
+ auch @{b}teil-transparente Schatten@{ub} ermöglicht. Das
+ funktioniert jetzt mit nur einem Byte pro Pixel, 
+ nachdem die TrueColor Icons konvertiert wurden.
+
+ Im Vergleich zum Laden und Anzeigen von echten
+ TrueColor Icons, zB. durch TC020, können diese
+ konvertierten "SmartIcons" sehr schnell geladen
+ und dargestellt werden und benötigen dabei viel
+ weniger Speicher als PNG, OS4 und Aros Icons.
+ "SmartIcons" besitzen zwei Alpha-Kanal Bereiche
+ mit 37.5% und 62.5% Transparenz und berechnen
+ die Farben dafür mittels zweier virtueller 6x6x6
+ und 3x3x3 Farbwürfel und einem einfachen Hellig-
+ keitsdithering per Schachbrettmuster, was noch
+ weitere Mischfarben ermöglicht. Auf Chunky und
+ planaren Bildschirmen wird die Alpha-Transparenz
+ durch ein Mischen der Farben mit Grau ersetzt.
+
+ Diese smarte Farbreduzierung ist trotzdem immer
+ noch kompatibel zum OS 3.5 ColorIcon Format und
+ die neuen Icons können auch mit allen anderen OS
+ v44+ icon.libraries angezeigt werden, allerdings
+ werden die transparenten Iconränder und Schatten
+ dann durch ein Mischen mit Grauanteilen ersetzt,
+ wie dies auch schon bisher bei der 68020 Version
+ oder mit der Option ConvertTruecolor passierte.
+ Die meisten meiner Libraries können jetzt auch
+ TrueColor Icons zu SmartIcons konvertieren. Nur
+ die 68000 Version, Smurf und Base tun es nicht.
+ Die gepackte "Cool" Library ist Base plus Smart.
+
+ Wenn man TrueColor Icons in den OS 3.9 IconEdit
+ lädt, kann man durch Anklicken der ersten Farbe
+ in der Palette, die mehr oder weniger als gelbe
+ transparente Farbe erscheint, Informationen zum
+ Alpha-Kanal erhalten. Der Rotanteil sollte 250,
+ der Grünanteil 222 betragen und Blau zeigt die
+ Anzahl der verwendeten Alphafarben an, die ganz
+ am Ende der Palette erscheinen. Der hexadezimale
+ RGB-Wert der Farbe #0 sollte also $FADE.. sein.
+ Wenn man diese konvertierten Icons abspeichert,
+ wird meine Palettenoptimierung allerdings Lücken
+ und doppelte Farben aus der Palette entfernen,
+ so dass sich deren Reihenfolge ändert, aber die
+ 2 teil-transparenten Alpha-Kanal Level bleiben.
+
+ Leider löscht der OS 3.2.x IconEdit die Farbe 0
+ und zerstört dadurch die Alpha-Transparenz, was
+ man aber mit 3.9 wieder manuell reparieren kann.
+
+ Die Aros Libraries sind jetzt auch v51 inklusive
+ der ganzen ARGB Konvertierungsroutinen und dem
+ Support für Scalos, bis auf die gepackte "Aroz"
+ Version, die nur Wanderer unterstützt. Eine neue
+ ARGB Icon-Ziehroutine von Wanderer im Deadwood
+ Aros-Zweig funktioniert nun und alte sowie MWB
+ Icons werden immer in ARGB Bilder mit MWB-Farben
+ konvertiert und mit WritePixelArray() angezeigt.
+
+ Die icon.library von Aros 68k muss zunächst aus
+ der Liste der residenten Module entfernt werden,
+ was man mittels "RemLib >NIL: icon.library" oder
+ LoadModule tun kann. Um unter Aros DefIcons von
+ ENV:Sys zu laden anstelle von ENVARC:Sys, sollte
+ man auch ein "Assign ENV: ENVARC: ADD" benutzen.
+
+ Download (classic): https://github.com/deadwood2/AROS
+
+ Die Unterstützung für Scalos auf Aros 68k wurde
+ bei den Aros und ArosHB Libs deutlich verbessert.
+ Man muss dazu alle iconobject datatypes bis auf
+ die zwei Dateien amigaiconobj35.datatype und den
+ iconobject.datatype völlig aus dem Verzeichnis
+ Scalos:icondatatypes/Datatypes entfernen, damit
+ meine icon.library die Dekodierung aller Icons
+ übernimmt und Scalos sie nur skaliert und anzeigt.
+ Skalierte Icons werden unter Aros 68k beim Ziehen
+ leider unsichtbar, aber man kann Iconlabel-Text
+ für das Dragging aktivieren, um die Position zu
+ verfolgen. Mit meinen Libraries kann man Scalos
+ auch auf Chunky und native Bildschirme umschalten
+ und die Icons werden dann automatisch remapped,
+ wenn man auch das wb39.plugin und wbrexx.plugin
+ installiert hat und RexxMast, rexxsupport.library
+ sowie rexxsyslib.library von OS 3.1 benutzt. Mit
+ den Aros Dateien funktioniert es nicht. RexxMast
+ muss bereits laufen und der RX-Befehl sollte im
+ C: Verzeichnis liegen oder irgendwo unter PATH.
+ Um alle Eigenschaften von Scalos nutzen zu können,
+ muss man es als Ersatz für Wanderer starten.
+
+ Wenn Aros 68k transparente Löcher in den Icons
+ auf Scalos erzeugt, sobald man sie anklickt und
+ den Mauszeiger bewegt, kann man dies verhindern,
+ indem man im Emulator Hardware Sprites aktiviert,
+ um den Mauszeiger zu ersetzen.
+
+ Einige Scalos Einstellungen können noch weitere
+ Probleme bereiten: "Maskierte Klickbereiche" für
+ Icons können es verhindern, dass man skalierte
+ Icons selektieren kann. Man sollte es abschalten.
+ "Icons unter der Maus markieren oder hervorheben"
+ kann auch Nebeneffekte haben. Lasse DefIcons 100%
+ sichtbar, falls sie beim Ziehen verschwinden.
+ Eine neuere scalosgfx.library vom 1.4.2025 ist
+ instabil, crasht manchmal und sollte gegen die
+ alte aus Scalos v41.8 ersetzt werden.
+
+ Download: https://sourceforge.net/projects/scalos
 @endnode
 
 @node "Bezugsquellen" " Bezugsquellen "
@@ -1416,9 +1846,10 @@
  http://aminet.net/package/driver/moni/HighGFXnmore
 
  @{fg shine}Sehr nützlich für Icons ist auch ImageConverter:@{fg text} 
- https://sourceforge.net/p/amega1/code/HEAD/tree/Sources/Tools/ImageConverter
+ https://sourceforge.net/p/amega1/code/HEAD/tree/Sources/Tools
+/ImageConverter
 
- @{fg shine}Icon Pakete:@{fg text}
+ @{fg shine}Icon Pakete:@{fg text} 
  http://aminet.net/pix/gicon
  http://aminet.net/pix/icon
  http://aminet.net/pix/mwb
@@ -1428,9 +1859,12 @@
  http://www.five-star.com/kens_icons/icons.htm
  http://www.amiga-look.org/category/glowicons
  http://www.intuitionbase.com/customisation.php?category=icons
- http://os4depot.net/index.php?function=browse&cat=graphics/icon
 
- @{fg shine}Icon Strukturen:@{fg text}
+
+
+ http://os4depot.net/index.php?function=browse&cat=graphics/ic on
+
+ @{fg shine}Icon Strukturen:@{fg text} 
  http://krashan.ppa.pl/articles/amigaicons
  http://www.evillabs.net/wiki/index.php/Amiga_Icon_Formats
 @endnode
@@ -1629,6 +2063,12 @@
  und 3 Bitplanes zu konvertieren. Es ist als Alternative
  zu den vorherigen Optionen gedacht.  
 
+ Als weitere Option konvertiert @{fg shine}PaletteForPlanar@{fg text} alte
+ planare und MWB icons in das OS 3.5 Format und kann
+ dann immer die echten RGB oder gemappten MWB-Farben
+ anzeigen, optimal für alle existierenden Screenmodes.
+ PaletteForPlanar ist eine globale Option (An<=>Aus).
+
  @{fg shine}FakeIconSizeForAfA@{fg text} kompensiert das Problem, dass AfA_OS
  mit unterschiedlichen Größen der internen Ersatzbilder
  im Vergleich zu den größeren OS 3.5 oder OS4 Icons hat.
@@ -1684,7 +2124,7 @@
 
  "DOnoColorMapping" ist bei den TrueColor Versionen nun
  immer aktiviert, so dass die Option @{b}mit "Tricky Drag°n"@{ub} 
- @{b}jetzt überflüssig@{ub} wird, bis auf die alte 68020 Version.
+ @{b}jetzt überflüssig@{ub} wird, bis auf die Smart Version.
 
 
  @{fg shine}IconUpScaling@{fg text} und @{fg shine}IconDownScaling@{fg text}, nur für die Version
@@ -1819,6 +2259,10 @@
  "@{b}Tricky Drag°n@{ub}" funktioniert jetzt auch mit DOpus 5.x
  auf P96 RTG Screens @{b}ohne die "speziellen Ziehroutinen"@{ub},
  sogar mit DOpus 5.9x, aber nicht unter Aros oder CGX4.
+ Wer DOpus5 eigenständig mittels LoadDB von 3.2.x starten
+ will, sollte dazu IconsToFastMem nach IPrefs aufrufen.
+ Der schnellste DOpus5 Screenmode ist "Workbench nutzen".
+
  "DOnoColorMapping" ist bei den TrueColor Versionen nun
  immer aktiviert, so dass die Option überflüssig wird.
  
@@ -1916,8 +2360,8 @@
  @{fg shine}Die HB020 Version@{fg text} zeigt ein @{b}zweites halbhelles Bild@{ub} bei
  TrueColor Icons mit nur einem Bild, keinen Glow-Effekt. 
 
- Die @{fg shine}Patches für workbench.library@{fg text} 45.127 und 45.131 auf
- 45.132 enthalten einige Fehlerkorrekturen (siehe lha).
+ Ein @{fg shine}neuer Patch für die workbench.library@{fg text} von v45.127
+ auf v45.150 enthält einige Fehlerkorrekturen (siehe lha).
 @endnode
 
 @node "Kontakt" " Kontakt und Berichte"
@@ -1951,25 +2395,38 @@
  gemeldet oder mir ihre Vorschläge mitgeteilt haben!
 @endnode
 
-@node "Einschraenkungen" " Einschränkungen !! "
+@node "Spenden" " Spenden "
 
- Die Verteilung oder die Installation der TrueColor
+ Spenden sind willkommen. Falls dir dieses Programm
 
- Versionen dieser icon.library mit oder auf AmiKit X,
+ gefällt, kannst Du Geld auf mein Konto überweisen:
 
- AmiKit XE oder einer anderen Freeware Distribution
 
- für mehr als 10 Euro sind nicht erlaubt. Auch die
 
- Bündelung mit kommerziellen Produkten ist verboten!
+ Postbank Hamburg, BIC (SWIFT): PBNKDEFFXXX
 
- Dies gilt für alle Aros-, LD020 und v51 Versionen.
+ Kontoinhaber: Peter Keunecke
 
- Sie können aber weiterhin die neuen 68000 oder 68020
+ Kontonummer IBAN: DE38 2001 0020 0453 0682 01
 
- Versionen oder andere Versionen von älteren Ausgaben
+ Verwendungszweck: Eine Spende für die icon.library
 
- bis hin zu Build #538 ohne Einschränkungen verwenden.
+ und füge deinen Namen oder die E-Mail Adresse hinzu,
+
+ wenn Du es möchtest.
+
+
+
+ Bitte, lass deine Bank erst den Empfänger überprüfen.
+
+ Leider sind Datenübertragungen im Internet nie sicher
+
+ und es gibt zu viele Betrügereien.
+
+
+ Überweise also keine großen Geldbeträge. Vielen Dank!
+
+ Peter
 @endnode
 
 @node "Rechtliches" " Rechte & Verteilung "
@@ -1980,10 +2437,8 @@
  Verantwortung. Diese icon.library ist vollständig frei
  und unabhängig vom AmigaOS Copyright. :)
 
- @{"Diese Einschränkungen zur Verteilung sind zu beachten!" link "Einschraenkungen" 0} 
 
-
- @{b}Copyright 2007-2024:@{ub}
+ @{b}Copyright 2007-2026:@{ub}
 
    @{b}Peter Keunecke@{ub}
 @endnode
