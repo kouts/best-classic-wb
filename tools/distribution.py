@@ -43,8 +43,10 @@ RELOCATED_ICONS = {"Tools/Commodities/MenuTools.info", "WBStartup/ClickToFront.i
 DELETED_DESCRIPTORS = ("Devs/DataTypes/JPEG", "Devs/DataTypes/JPEG.info")
 EXECUTE_TARGETS = ("C/FBlit", "C/FText", "C/FPPrefs")
 CHECK_ANCHOR = b"; BCWB:FLAG-CHECK"
+LEGACY_ANCHOR = b"; BCWB:LEGACY-NAMES"
 PROTECTION_ANCHOR = b"; BCWB:CATALOGUE-PROTECTION"
 CHECK_MARKERS = ("; Generated: flag check", "; Generated: end of flag check")
+LEGACY_MARKERS = ("; Generated: old names", "; Generated: end of old names")
 PROTECTION_MARKERS = ("; Generated: flags and comments", "; Generated: end of flags and comments")
 # One file of each class the ZIP encodes. The installer reads their flags to see whether UnZip restored them.
 FLAG_SENTINELS = {
@@ -340,8 +342,33 @@ def protection_script(files, drawers):
     return {"check": check, "always": always, "repair": repair}
 
 
+def legacy_script(files, drawers):
+    """Delete what older installs left under the garbled names of accented paths.
+
+    Those installs have the name guest_name() gives. Drawers go last, deepest first, and only
+    when empty, so a drawer with a user's files stays.
+    """
+    current = {entry["path"].lower() for entry in [*files, *drawers]}
+
+    def old_paths(entries):
+        for entry in entries:
+            old = guest_name(entry["path"])
+            if old == entry["path"]:
+                continue
+            if (not literal_operation_path(old) or any(char in old for char in '*"\r\n')
+                    or old.lower() in current):
+                raise ValueError(f"Unsafe old path for the installer script: SYS:{old}")
+            yield old
+
+    ordered = [*sorted(old_paths(files)), *sorted(old_paths(drawers), key=lambda path: (-path.count("/"), path))]
+    commands = []
+    for path in ordered:
+        commands.extend([f'IF EXISTS "SYS:{path}"', f'  Delete "SYS:{path}" QUIET', "ENDIF"])
+    return ["FAILAT 21", *commands, "FAILAT 10"] if commands else []
+
+
 def generated_blocks(files, drawers):
-    """Return the two blocks that replace the installer's anchors, and the size of each part."""
+    """Return the three blocks that replace the installer's anchors, and the size of each part."""
     parts = protection_script(files, drawers)
     check = [CHECK_MARKERS[0], *parts["check"], CHECK_MARKERS[1]]
     protection = [
@@ -349,14 +376,16 @@ def generated_blocks(files, drawers):
         'IF "$BCWBRepairFlags" EQ "1"', *("  " + command for command in parts["repair"]), "ENDIF",
         "Unset BCWBRepairFlags", PROTECTION_MARKERS[1],
     ]
-    encode = [[command.encode("latin-1") for command in block] for block in (check, protection)]
-    return encode, {name: len(commands) for name, commands in parts.items()}
+    old_names = legacy_script(files, drawers)
+    legacy = [LEGACY_MARKERS[0], *old_names, LEGACY_MARKERS[1]]
+    encode = [[command.encode("latin-1") for command in block] for block in (check, legacy, protection)]
+    return encode, {"legacy": len(old_names), **{name: len(commands) for name, commands in parts.items()}}
 
 
 def add_catalogue_protection(contents, files, drawers):
     lines = contents.splitlines(keepends=True)
     blocks, counts = generated_blocks(files, drawers)
-    for anchor, block in zip((CHECK_ANCHOR, PROTECTION_ANCHOR), blocks):
+    for anchor, block in zip((CHECK_ANCHOR, LEGACY_ANCHOR, PROTECTION_ANCHOR), blocks, strict=True):
         anchors = [index for index, line in enumerate(lines) if line.rstrip(b"\r\n") == anchor]
         if len(anchors) != 1:
             raise ValueError(f"Expected one {anchor.decode('ascii')} anchor in the BCWB installer.")
@@ -370,17 +399,17 @@ def split_protection(contents):
     lines = contents.splitlines(keepends=True)
     text = [line.rstrip(b"\r\n") for line in lines]
     spans = []
-    for markers in (CHECK_MARKERS, PROTECTION_MARKERS):
+    for markers in (CHECK_MARKERS, LEGACY_MARKERS, PROTECTION_MARKERS):
         found = [[index for index, line in enumerate(text) if line == marker.encode("ascii")]
                  for marker in markers]
         if any(len(indexes) != 1 for indexes in found) or found[0][0] > found[1][0]:
-            raise ValueError("Expected each generated protection block once in the BCWB installer.")
+            raise ValueError("Expected each generated block once in the BCWB installer.")
         spans.append((found[0][0], found[1][0] + 1))
-    (first, first_end), (second, second_end) = spans
-    if first_end > second:
-        raise ValueError("The generated protection blocks are out of order in the BCWB installer.")
-    outside = (lines[:first], lines[first_end:second], lines[second_end:])
-    return outside, [text[first:first_end], text[second:second_end]]
+    if any(end > start for (_, end), (start, _) in zip(spans, spans[1:])):
+        raise ValueError("The generated blocks are out of order in the BCWB installer.")
+    edges = [0, *(edge for span in spans for edge in span), len(lines)]
+    outside = tuple(lines[start:end] for start, end in zip(edges[::2], edges[1::2]))
+    return outside, [text[start:end] for start, end in spans]
 
 
 def catalogue_manifests():

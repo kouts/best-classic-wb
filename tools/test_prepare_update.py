@@ -264,7 +264,7 @@ class ArchiveFlagUpdateTests(unittest.TestCase):
 
 class InstallerDeltaTests(unittest.TestCase):
     INSTALLER = distribution.RELEASE_ROOT + "BCWB"
-    ANCHORED = b"; BCWB:FLAG-CHECK\nCopy\n; BCWB:CATALOGUE-PROTECTION\nEnd\n"
+    ANCHORED = b"; BCWB:FLAG-CHECK\nCopy\n; BCWB:LEGACY-NAMES\n; BCWB:CATALOGUE-PROTECTION\nEnd\n"
 
     def verify(self, installer, catalogue):
         with TemporaryDirectory() as folder:

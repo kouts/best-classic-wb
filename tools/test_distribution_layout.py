@@ -21,7 +21,7 @@ class DistributionLayoutTests(unittest.TestCase):
             output = root / "release.zip"
             payload = distribution.PAYLOAD
             installer_path = distribution.RELEASE_ROOT + "BCWB"
-            installer = (b'; BCWB:FLAG-CHECK\nCOPY "BCWB_Files" TO SYS: ALL BUF 10\n'
+            installer = (b'; BCWB:FLAG-CHECK\nCOPY "BCWB_Files" TO SYS: ALL BUF 10\n; BCWB:LEGACY-NAMES\n'
                          b'; BCWB:CATALOGUE-PROTECTION\nEcho Done\n')
             with ZipFile(stock_path, "w") as archive:
                 archive.writestr(installer_path, installer)
@@ -223,7 +223,7 @@ class InstalledNameTests(unittest.TestCase):
 
 
 class CatalogueProtectionTests(unittest.TestCase):
-    ANCHORED = b"Before\n; BCWB:FLAG-CHECK\nCOPY\n; BCWB:CATALOGUE-PROTECTION\nAfter\n"
+    ANCHORED = b"Before\n; BCWB:FLAG-CHECK\nCOPY\n; BCWB:LEGACY-NAMES\n; BCWB:CATALOGUE-PROTECTION\nAfter\n"
 
     def generate(self, *entries, drawers=()):
         files = [{"path": path, "protection": mask, "comment": comment} for path, mask, comment in entries]
@@ -254,6 +254,8 @@ class CatalogueProtectionTests(unittest.TestCase):
             "Unset BCWBFlags",
             "; Generated: end of flag check",
             "COPY",
+            "; Generated: old names",
+            "; Generated: end of old names",
             "; Generated: flags and comments",
             'Protect "SYS:C/None" FLAGS d',
             'Protect "SYS:C/None" FLAGS -d',
@@ -272,7 +274,34 @@ class CatalogueProtectionTests(unittest.TestCase):
             "; Generated: end of flags and comments",
             "After",
         ])
-        self.assertEqual(counts, {"check": 13, "always": 3, "repair": 8})
+        self.assertEqual(counts, {"legacy": 0, "check": 13, "always": 3, "repair": 8})
+
+    def test_removes_old_files_then_empty_old_drawers_deepest_first(self):
+        files = [{"path": path} for path in ("Docs/Espa\u00f1ol/a", "Docs/Espa\u00f1ol.info", "C/LhA")]
+        drawers = [{"path": path} for path in ("Docs", "Docs/Espa\u00f1ol", "Docs/Espa\u00f1ol/b")]
+        old = "SYS:Docs/Espa\u00c3\u00b1ol"
+
+        self.assertEqual(distribution.legacy_script(files, drawers), [
+            "FAILAT 21",
+            *(line for path in (old + ".info", old + "/a", old + "/b", old)
+              for line in (f'IF EXISTS "{path}"', f'  Delete "{path}" QUIET', "ENDIF")),
+            "FAILAT 10",
+        ])
+
+    def test_rejects_an_old_name_that_reads_as_a_pattern(self):
+        with self.assertRaisesRegex(ValueError, "Unsafe old path"):
+            distribution.legacy_script([{"path": "Docs/Espa\u00f1ol (x)"}], [])
+
+    def test_release_installer_removes_every_old_name_without_all(self):
+        manifests = distribution.catalogue_manifests()
+        files, drawers = distribution.catalogue_files(manifests), distribution.catalogue_drawers(manifests)
+        expected = {distribution.guest_name(entry["path"]) for entry in [*files, *drawers]
+                    if not entry["path"].isascii()}
+
+        deletes = [line.strip() for line in distribution.legacy_script(files, drawers) if "Delete" in line]
+
+        self.assertEqual({line.split('"')[1].removeprefix("SYS:") for line in deletes}, expected)
+        self.assertEqual({line.rsplit('"', 1)[1] for line in deletes}, {" QUIET"})
 
     def test_release_catalogue_has_every_sentinel_and_no_unencodable_file(self):
         files = distribution.catalogue_files(distribution.catalogue_manifests())
