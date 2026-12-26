@@ -127,6 +127,17 @@ class DiscoveryTests(unittest.TestCase):
                 else:
                     self.assertNotIn("candidate", result)
 
+    def test_mui_discovery_tracks_only_version_3(self):
+        package = update_report.catalogue()["mui"]
+        for version, expected in (("3.8", "same_version"), ("3.9", "newer_release"),
+                                  ("4.0", "version_unverified"), ("5.0", "version_unverified")):
+            with self.subTest(version=version):
+                readme = f"Version: {version}\nArchitecture: m68k-amigaos\n\n".encode()
+                with patch.object(update_report, "content", return_value=readme):
+                    result = bcwb.discover(package)
+                self.assertEqual(result["status"], expected)
+                self.assertEqual("candidate" in result, expected == "newer_release")
+
     def test_janoeditor_readme_compares_letter_revisions(self):
         package = update_report.catalogue()["janoeditor"]
         for version, status in (
@@ -380,6 +391,46 @@ class ArchiveMemberDiscoveryTests(unittest.TestCase):
             result = bcwb.discover(self.package)
         fetch.assert_called_once_with(self.url)
         return result
+
+    def test_simplefind_monitors_its_pinned_update_archive(self):
+        package = update_report.catalogue()["simplefind"]
+        member = "SimpleFindUpd/SimpleFind"
+        data = self.archive({member: b"installed update"})
+        package["archives"]["simplefindupd.lha"]["sha256"] = update_report.checksum(data)
+        entry = next(item for item in package["files"] if item["path"] == "Programs/SimpleFind/SimpleFind")
+        entry["sha256"] = update_report.checksum(b"installed update")
+        with patch.object(update_report, "content", return_value=data) as fetch:
+            result = bcwb.discover(package)
+        self.assertEqual(result["status"], "same_payload")
+        fetch.assert_called_once_with(package["archives"]["simplefindupd.lha"]["url"])
+
+    def test_fblit_uses_the_mirror_for_all_three_members(self):
+        package = update_report.catalogue()["fblit"]
+        members = {entry["source"]: entry["path"].encode() for entry in package["files"]
+                   if entry["path"] in package["updates"]["paths"]}
+        data = self.archive(members)
+        package["archives"]["fblit.lha"].update(sha256=update_report.checksum(data), extractor="7zip")
+        for entry in package["files"]:
+            if entry["source"] in members:
+                entry["sha256"] = update_report.checksum(members[entry["source"]])
+        with patch.object(update_report, "content", return_value=data) as fetch:
+            result = bcwb.discover(package)
+        self.assertEqual(result["status"], "same_payload")
+        self.assertEqual(len(result["members"]), 3)
+        fetch.assert_called_once_with("https://ftp.fau.de/aminet/util/boot/fblit.lha")
+
+    def test_mpega_advisory_accepts_current_header_and_rejects_other_architecture(self):
+        package = update_report.catalogue()["mpega"]
+        for arch, status in (("m68k-amigaos >= 2.0.4", "same_payload"),
+                             ("ppc-amigaos", "check_failed")):
+            page = f"Version: 3.2\nArchitecture: {arch}\n\n".encode()
+            with self.subTest(arch=arch), \
+                    patch.object(update_report, "archive_member_update", return_value={"status": "same_payload"}), \
+                    patch.object(update_report, "content", return_value=page):
+                result = bcwb.discover(package)
+            self.assertEqual(result["status"], status)
+            if status == "same_payload":
+                self.assertEqual(result["releaseAdvisory"]["observedVersion"], "3.2")
 
     def test_pinned_archive_confirms_member(self):
         result = self.check_archive(self.pinned)
