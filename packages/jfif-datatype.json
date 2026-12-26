@@ -1,24 +1,22 @@
 {
   "name": "JFIF picture datatype",
-  "version": "44.16",
+  "version": "44.19",
   "baseline": "2.1.12",
   "updates": {
     "type": "archive_member",
     "path": "Classes/DataTypes/jfif.datatype",
     "url": "https://ftp.fau.de/aminet/util/dtype/JFIFdt44.readme",
-    "archiveUrl": "https://ftp.fau.de/aminet/util/dtype/JFIFdt44.lha",
-    "memberSources": {
-      "Classes/DataTypes/jfif.datatype": {
-        "archive": "JFIFdt44-44.18.lha",
-        "source": "jfifdt44.19/Classes/Datatypes/jfif.datatype"
-      }
-    },
-    "reason": "Compare the live 68020+ JFIF class member with the locally shipped 44.16 overlay. The live member embeds 44.19; review runtime behavior, including optional FPU/AMMX paths, before adoption."
+    "reason": "Compare the current 68020+ JFIF class; review datatype compatibility before adoption."
   },
   "archives": {
     "JFIFdt44-44.18.lha": {
       "url": "https://web.archive.org/web/20240507140030id_/http://de.aminet.net/aminet/util/dtype/JFIFdt44.lha",
       "sha256": "56c315c04918de153635d000b66a1f60d51f5ba422b9537338daaba7f5a36e76",
+      "extractor": "7zip"
+    },
+    "JFIFdt44-44.19.lha": {
+      "url": "https://ftp.fau.de/aminet/util/dtype/JFIFdt44.lha",
+      "sha256": "e1b3791d950189f7e89d4ec0c2b85377b4c903e0ada6999536336919116d7cf0",
       "extractor": "7zip"
     }
   },
@@ -27,18 +25,19 @@
     "68020 or later"
   ],
   "notes": [
-    "The checked BCWB class embeds version 44.16 dated 15 December 2021. It is the 68020+ build with runtime selection of FPU and AMMX paths.",
-    "The installed descriptor matches the archived Aminet 44.15 and 44.18 members. The checked BCWB class, English guide and descriptor icon preserve the stock bytes while the exact 44.16 archive remains unresolved.",
+    "Version 44.19 is the 68020+ build, with optional FPU and AMMX paths selected at runtime.",
+    "The installed descriptor matches the archived Aminet 44.18 member; the descriptor icon and English guide preserve stock BCWB bytes.",
     "The stock distribution installer moves the original AmigaOS JPEG class to Storage/DataTypes and removes the original JPEG descriptor and its icon."
   ],
   "directories": [],
   "files": [
     {
       "path": "Classes/DataTypes/jfif.datatype",
-      "source": "src/BestClassicWB/BCWB_Files/Classes/DataTypes/jfif.datatype",
-      "sha256": "3c1a767364134792c11fa4313f2d6adf7315a369ee12cb94f4b25659cc9ec669",
+      "source": "jfifdt44.19/Classes/Datatypes/jfif.datatype",
+      "sha256": "1be9bc798f6c6bf2aee35365c532279c0433041a328b6c4ed50da73b731c397c",
       "protection": 2,
-      "comment": ""
+      "comment": "",
+      "archive": "JFIFdt44-44.19.lha"
     },
     {
       "path": "Devs/DataTypes/JFIF",
