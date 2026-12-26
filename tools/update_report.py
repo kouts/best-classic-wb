@@ -353,10 +353,15 @@ def prerelease_advisory_update(package):
     if not matches:
         return result | {"status": "version_unverified"}
     highest = max(matches)
+    pinned_pre = re.fullmatch(r"([0-9]+)\.([0-9]+)\s*pre([0-9]+)", package["version"])
     pinned = version_tuple(package["version"])
-    if pinned is None:
-        return result | {"status": "version_unverified", "detail": "Expected a numeric stable version."}
-    if highest[:2] <= pinned[0][:2]:
+    if pinned_pre:
+        is_newer = highest > tuple(map(int, pinned_pre.groups()))
+    elif pinned is not None and len(pinned[0]) == 2:
+        is_newer = highest[:2] > pinned[0]
+    else:
+        return result | {"status": "version_unverified", "detail": "Expected a major.minor or major.minor preN version."}
+    if not is_newer:
         return result | {"status": "no_newer_prerelease"}
     if len(matches[highest]) != 1:
         return result | {"status": "candidate_asset_ambiguous", "detail": "Highest prerelease version has multiple matching links"}

@@ -327,6 +327,7 @@ class AminetSuccessorAdvisoryTests(unittest.TestCase):
 class PrereleaseAdvisoryTests(unittest.TestCase):
     def test_selects_highest_prerelease_as_advisory_only(self):
         package = update_report.catalogue()["directory-opus"]
+        package["version"] = "4.16"
         listing = b'<a href="DOpus417pre19.lzx">a</a><a href="DOpus417pre21.lzx">b</a><a href="DOpus417pre20.lzx">c</a>'
         with patch.object(update_report, "content", return_value=listing):
             result = update_report.discover_update(package, None)
@@ -347,6 +348,7 @@ class PrereleaseAdvisoryTests(unittest.TestCase):
 
     def test_ambiguous_highest_and_stale_beta(self):
         package = update_report.catalogue()["directory-opus"]
+        package["version"] = "4.16"
         for listing, expected in (
             (b'<a href="DOpus417pre21.lzx">a</a><a href="./DOpus417pre21.lzx?mirror=1">b</a>', "candidate_asset_ambiguous"),
             (b'<a href="DOpus416pre99.lzx">old</a>', "no_newer_prerelease"),
@@ -355,6 +357,17 @@ class PrereleaseAdvisoryTests(unittest.TestCase):
                 result = update_report.discover_update(package, None)
             self.assertEqual(result["status"], expected)
             self.assertNotIn("candidate", result)
+
+    def test_pinned_prerelease_compares_revision_and_minor_version(self):
+        package = update_report.catalogue()["directory-opus"]
+        package["version"] = "4.17pre21"
+        for filename, expected in (("DOpus417pre20.lzx", "no_newer_prerelease"),
+                                   ("DOpus417pre21.lzx", "no_newer_prerelease"),
+                                   ("DOpus417pre22.lzx", "prerelease_available"),
+                                   ("DOpus418pre1.lzx", "prerelease_available")):
+            with self.subTest(filename=filename), patch.object(update_report, "content", return_value=f'<a href="{filename}">x</a>'.encode()):
+                result = update_report.discover_update(package, None)
+            self.assertEqual(result["status"], expected)
 
 
 class ArchiveMemberDiscoveryTests(unittest.TestCase):
