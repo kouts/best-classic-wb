@@ -1,3 +1,49 @@
+# [2.3.0](https://github.com/kouts/best-classic-wb/compare/v2.2.0...v2.3.0) (2026-12-26)
+
+
+### Bug Fixes
+
+* build from the archives on Linux ([0bb83bb](https://github.com/kouts/best-classic-wb/commit/0bb83bbb7581d8a2a37dd14635fe8701c03be4c8))
+* correct package discovery checks ([95557d1](https://github.com/kouts/best-classic-wb/commit/95557d15c0d2faa879638f02794b05fd49a45dc9))
+* enable DeliTracker SID playback ([83c7b29](https://github.com/kouts/best-classic-wb/commit/83c7b297e341d6751a9508088a54eac74760938b))
+* install accented names with their Amiga spelling ([d769ba5](https://github.com/kouts/best-classic-wb/commit/d769ba5d900670c59ba68e3666a1b5bcd7f06593))
+* remove garbled names left by older installs ([dc9644b](https://github.com/kouts/best-classic-wb/commit/dc9644b8b4f7425f76242d83453bced388a0ac99))
+* repair drawer flags after a non-UnZip unpack ([eca4d70](https://github.com/kouts/best-classic-wb/commit/eca4d701e4c79c2a1bd39e22eefc3c970f3f0ea7))
+* skip strings when rewriting manifest entries ([830e554](https://github.com/kouts/best-classic-wb/commit/830e554bf0b27fad8f514363825e99212804bb09))
+* take Amiga protection from package archives ([dae507b](https://github.com/kouts/best-classic-wb/commit/dae507be6462b3441265d472d2fd1d71ecc67850))
+
+
+### Features
+
+* check unpacked flags and repair them only when needed ([c9ee2eb](https://github.com/kouts/best-classic-wb/commit/c9ee2eb89ed85da2d0a6b50e3ed02aef98c8b150))
+* hold incompatible archive member updates ([b5fae2a](https://github.com/kouts/best-classic-wb/commit/b5fae2ad0ead4da03ac1232754cb4a840bfdc13d))
+* report Amiga protection from package archives ([e0512fe](https://github.com/kouts/best-classic-wb/commit/e0512fe2cec727b9ae794ca2d4c3ec89c8ca5179))
+* store Amiga protection in release ZIP entries ([ae88312](https://github.com/kouts/best-classic-wb/commit/ae88312e0300b419d19c21c641627b6d28825817))
+* take candidate protection from package archives ([bac3020](https://github.com/kouts/best-classic-wb/commit/bac3020792061ceac7f5efb6985146b4f1eae10a))
+* update Directory Opus to 4.17pre21 ([d379f01](https://github.com/kouts/best-classic-wb/commit/d379f015c6b8ba3c848e7fad90722cf574463cb2))
+* update fixiff and GTLayout and hold ILBM 47.7 ([0c00412](https://github.com/kouts/best-classic-wb/commit/0c00412c53cf0acb269237d77383de6ffe5bd402))
+* update IconLib to build 605 ([eeb7ffa](https://github.com/kouts/best-classic-wb/commit/eeb7ffa74b8eb55a4f42ba31744451e2cae4e2f2))
+* update iGame to 3.0.0 ([175d4eb](https://github.com/kouts/best-classic-wb/commit/175d4ebe3b2d85010f381f8dff79479db7871f60))
+* update ixemul to 48.3 ([e75cfa8](https://github.com/kouts/best-classic-wb/commit/e75cfa8bcc6f98a1dacdb39f48f2ec09428dbe52))
+* update JFIF datatype to 44.19 ([990a7a3](https://github.com/kouts/best-classic-wb/commit/990a7a38edf2830507b698eefc4d28eb1472dc1b))
+* update LhA to 40.68 ([8e63b47](https://github.com/kouts/best-classic-wb/commit/8e63b474d9e8fe22cefc6ac5ef6f586d0d32427c))
+* update LhA to 40.69 ([0233ed4](https://github.com/kouts/best-classic-wb/commit/0233ed4bf3a91d9e8ab9468512ea6fc745179646))
+* update MagicMenu to 3.2 ([56ee1ec](https://github.com/kouts/best-classic-wb/commit/56ee1ece68e25b4482993aa041151f354bd72825))
+* update mpega.library to 3.2 ([dc51d16](https://github.com/kouts/best-classic-wb/commit/dc51d165e8573c30469db029678ff2bcd549a9f1))
+* update PCX datatype to 43.7 ([2039cfd](https://github.com/kouts/best-classic-wb/commit/2039cfd3b5055227d099b977500b5121893893e9))
+* update playsid.library to 1.10 ([cffca2e](https://github.com/kouts/best-classic-wb/commit/cffca2e0b49915ee7deccbeae178ccbdc7438f20))
+* update render.library to 32.0 ([aff5458](https://github.com/kouts/best-classic-wb/commit/aff5458a56cc3b1b7e50ee7f473db9a572a0d587))
+* update SimpleFind, DTView2 and BenchTrash ([bc347b8](https://github.com/kouts/best-classic-wb/commit/bc347b80993b6d29e16421cf73225614d41df3e8))
+* update ToolsMenu to 1.11.4 ([4cbd498](https://github.com/kouts/best-classic-wb/commit/4cbd4982d48003b0fb1bd7d66278d61d5733d481))
+* update TSgui to 2.6 beta 25 ([4857544](https://github.com/kouts/best-classic-wb/commit/48575446af2c9ede39bd0a2983f1540ab0f50933))
+* update UnRAR to 6.11 ([1cfddaa](https://github.com/kouts/best-classic-wb/commit/1cfddaa69510440f91583e20642588b27d9d630b))
+* update ViNCEd to 3.110 ([006aca5](https://github.com/kouts/best-classic-wb/commit/006aca5035c3af65d1f9dd44b10322ab14dfd4d1))
+* update VirusZ bootblock database ([dd5e942](https://github.com/kouts/best-classic-wb/commit/dd5e942f22b057d5d26f85e5dd85a57a98e158ff))
+* update WHDLoad and WHDLoadCD32 to 20.1 ([01dc384](https://github.com/kouts/best-classic-wb/commit/01dc384e739cd96dee3a6fa924cbaff8c15fc768))
+* update xvs library and fix MagicMenuPrefs launch ([61b8273](https://github.com/kouts/best-classic-wb/commit/61b8273f80ec2990f7b0b211c0466854be59288c))
+* update Zip to 2.32 ([1b5f8cf](https://github.com/kouts/best-classic-wb/commit/1b5f8cf67cd654ec7d1253ba3234e1299942092f))
+* write archive-derived protection into manifests ([cef2942](https://github.com/kouts/best-classic-wb/commit/cef2942e96db36499766fe13c02d60d4baadbb1f))
+
 # [2.2.0](https://github.com/kouts/best-classic-wb/compare/v2.1.12...v2.2.0) (2026-11-23)
 
 
