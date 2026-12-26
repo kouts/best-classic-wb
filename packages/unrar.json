@@ -1,16 +1,19 @@
 {
   "name": "UnRAR",
-  "version": "3.4.3 m68k-amigaos",
+  "version": "6.11",
   "baseline": "2.1.12",
   "updates": {
-    "type": "github_advisory",
+    "type": "github",
     "repository": "mplpl/unrar_amiga",
-    "comparisonVersion": "3.4.3",
     "tagPattern": "(?P<version>[0-9]+\\.[0-9]+)",
-    "assetPattern": "UnRAR-[0-9]+(?:\\.[0-9]+)+\\.lha",
-    "reason": "Review the separately maintained UnRAR port and CLI migration. Its OS2/3 unrar_aos is a 68000 no-FPU build requiring ixemul.library v48; preserve the current 3.4.3 member and test Directory Opus actions before adoption."
+    "assetPattern": "UnRAR-[0-9]+(?:\\.[0-9]+)+\\.lha"
   },
   "archives": {
+    "UnRAR-6.11.lha": {
+      "url": "https://github.com/mplpl/unrar_amiga/releases/download/6.11/UnRAR-6.11.lha",
+      "sha256": "a38860d02e5f895f9d93bc74477120f00fcd2e522f9fada10da774619189a179",
+      "extractor": "7zip"
+    },
     "unrar-68k-amigaos-bin.lha": {
       "url": "https://se.aminet.net/util/arc/unrar-68k-amigaos-bin.lha",
       "sha256": "54d762d0b162b21b5e6270ccf383cb0ad4c320daef32b4f9719b5725ae6e0dcc",
@@ -18,24 +21,80 @@
     }
   },
   "runtimeDependencies": [
-    "AmigaOS",
-    "ixemul.library 48 or later"
+    "AmigaOS 2.04 or later",
+    "68000 or later, no FPU required",
+    "ixemul.library v48",
+    "4 MB RAM (more for large archives)"
   ],
   "notes": [
-    "The pinned Aminet archive supplies Lorence Lombardo’s 18 November 2004 port and the enclosed English readme. The executable reports UNRAR 3.40 freeware.",
-    "The stock installation lacks ixemul.library. Launching an execute-enabled RAM copy requests version 48 or later.",
+    "The full AmigaOS 2/3 build supplies C/unrar; it uses ixemul.library 48 and sets its own stack.",
     "Directory Opus calls UnRAR for RAR extraction, testing and listing. The existing XAD RAR client remains with xadmaster.",
-    "The development install makes the command executable and includes the 68020 ixemul.library 48.3-3 runtime."
+    "The publisher documentation and bundled license notices are installed with the English help.",
+    "The earlier 3.4.3 readme remains for historical context."
   ],
   "directories": [],
   "files": [
     {
       "path": "C/unrar",
-      "source": "unrar-3.4.3-68k-amigaos-bin/unrar",
-      "archive": "unrar-68k-amigaos-bin.lha",
-      "sha256": "bd91750a637c7cbbb0541d1ba08a5940d4884eddf86bcd940d40a0952a782aa0",
+      "source": "unrar_6.11/unrar_aos",
+      "archive": "UnRAR-6.11.lha",
+      "sha256": "f38a3da4617e338fd7201804ca423fd128754ae9a80c7d9d6e00ec3cf6568b49",
       "protection": 0,
       "comment": ""
+    },
+    {
+      "path": "Locale/Help/english/unrar.readme",
+      "source": "unrar_6.11/UnRAR.readme",
+      "archive": "UnRAR-6.11.lha",
+      "sha256": "de4b1942ed30669e73e81a642644d03cf243b6bd63676305b91830cfb6e2ffc9",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/unrar-3.4.3-68k-amigaos-bin.readme"
+    },
+    {
+      "path": "Locale/Help/english/unrar-license.txt",
+      "source": "unrar_6.11/license.txt",
+      "archive": "UnRAR-6.11.lha",
+      "sha256": "6ecc1687808b7d66b24f874755abfed7464d9751ed0001cd4e8e5d9bf397ff8a",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/unrar-3.4.3-68k-amigaos-bin.readme"
+    },
+    {
+      "path": "Locale/Help/english/unrar-license-getpass.txt",
+      "source": "unrar_6.11/license_getpass.txt",
+      "archive": "UnRAR-6.11.lha",
+      "sha256": "5ef20631019d01b08618ca6ed5de773788bcf93c3027116c1b13ca2253887c63",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/unrar-3.4.3-68k-amigaos-bin.readme"
+    },
+    {
+      "path": "Locale/Help/english/unrar-license-libiconv.txt",
+      "source": "unrar_6.11/license_libiconv.txt",
+      "archive": "UnRAR-6.11.lha",
+      "sha256": "b663ec8664828721933ed092926d68b4ab79979d528e91f0fbf4d0a830fa918f",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/unrar-3.4.3-68k-amigaos-bin.readme"
+    },
+    {
+      "path": "Locale/Help/english/unrar-license-newlib.txt",
+      "source": "unrar_6.11/license_newlib.txt",
+      "archive": "UnRAR-6.11.lha",
+      "sha256": "5c6246ff5832d76ccd5d4bca529bba2857c0691c16e11279a20df4d3abfc9763",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/unrar-3.4.3-68k-amigaos-bin.readme"
+    },
+    {
+      "path": "Locale/Help/english/unrar-license-utf8proc.txt",
+      "source": "unrar_6.11/license_utf8proc.txt",
+      "archive": "UnRAR-6.11.lha",
+      "sha256": "3f5bc0f7207a4b0d7a34cb5dbfb55af8b1518cfcee96616ec118eac2ba65d20d",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/unrar-3.4.3-68k-amigaos-bin.readme"
     },
     {
       "path": "Locale/Help/english/unrar-3.4.3-68k-amigaos-bin.readme",
