@@ -269,7 +269,7 @@ class InstallerDeltaTests(unittest.TestCase):
     def verify(self, installer, catalogue):
         with TemporaryDirectory() as folder:
             before, after = Path(folder) / "before.zip", Path(folder) / "after.zip"
-            old, _ = distribution.add_catalogue_protection(self.ANCHORED, [])
+            old, _ = distribution.add_catalogue_protection(self.ANCHORED, [], [])
             for path, content in ((before, old), (after, installer)):
                 with ZipFile(path, "w") as archive:
                     archive.writestr(self.INSTALLER, content)
@@ -277,7 +277,7 @@ class InstallerDeltaTests(unittest.TestCase):
 
     def test_only_the_blocks_of_the_candidate_catalogue_may_change(self):
         catalogue = [{"path": "C/LhA", "protection": 0, "comment": ""}]
-        installer, _ = distribution.add_catalogue_protection(self.ANCHORED, catalogue)
+        installer, _ = distribution.add_catalogue_protection(self.ANCHORED, catalogue, [])
 
         self.verify(installer, catalogue)
         for changed in (installer.replace(b"End", b"Delete SYS:"), installer.replace(b"Copy", b"Delete SYS:"),

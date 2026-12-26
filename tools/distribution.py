@@ -5,7 +5,7 @@ from collections import Counter
 from copy import copy
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
@@ -288,7 +288,7 @@ def flag_sentinels(files):
     return sentinels
 
 
-def protection_script(files):
+def protection_script(files, drawers):
     """Generate the installer's flag check, and the flags and comments it sets after copying."""
     files = sorted(files, key=lambda entry: entry["path"])
     check = ["Set BCWBRepairFlags 0"]
@@ -309,17 +309,17 @@ def protection_script(files):
     always = [command for entry in unencodable_files(files)
               for command in protect_commands(entry["path"], entry["protection"])]
     always.extend(comment_command(entry["path"], entry["comment"]) for entry in files if entry["comment"])
-    # Another tool may have set any flags, so the repair covers every file.
+    # Another tool may have set any flags, so the repair covers every file and drawer.
     repair = ["Resident C:Protect PURE"]
-    for entry in files:
+    for entry in sorted([*files, *drawers], key=lambda entry: entry["path"]):
         repair.extend(protect_commands(entry["path"], entry["protection"]))
     repair.append("Resident Protect REMOVE")
     return {"check": check, "always": always, "repair": repair}
 
 
-def generated_blocks(files):
+def generated_blocks(files, drawers):
     """Return the two blocks that replace the installer's anchors, and the size of each part."""
-    parts = protection_script(files)
+    parts = protection_script(files, drawers)
     check = [CHECK_MARKERS[0], *parts["check"], CHECK_MARKERS[1]]
     protection = [
         PROTECTION_MARKERS[0], *parts["always"],
@@ -330,9 +330,9 @@ def generated_blocks(files):
     return encode, {name: len(commands) for name, commands in parts.items()}
 
 
-def add_catalogue_protection(contents, files):
+def add_catalogue_protection(contents, files, drawers):
     lines = contents.splitlines(keepends=True)
-    blocks, counts = generated_blocks(files)
+    blocks, counts = generated_blocks(files, drawers)
     for anchor, block in zip((CHECK_ANCHOR, PROTECTION_ANCHOR), blocks):
         anchors = [index for index, line in enumerate(lines) if line.rstrip(b"\r\n") == anchor]
         if len(anchors) != 1:
@@ -360,11 +360,23 @@ def split_protection(contents):
     return outside, [text[first:first_end], text[second:second_end]]
 
 
-def catalogue_files():
-    return [
-        entry for path in sorted((REPO / "packages").glob("*.json"))
-        for entry in load_package(path.stem)["files"]
-    ]
+def catalogue_manifests():
+    return [load_package(path.stem) for path in sorted((REPO / "packages").glob("*.json"))]
+
+
+def catalogue_files(manifests):
+    return [entry for manifest in manifests for entry in manifest["files"]]
+
+
+def catalogue_drawers(manifests):
+    """Return the declared drawers, and the undeclared parents of catalogue paths with default flags."""
+    drawers = {entry["path"].lower(): entry for manifest in manifests for entry in manifest["directories"]}
+    for manifest in manifests:
+        for entry in manifest["files"] + manifest["directories"]:
+            for parent in PurePosixPath(entry["path"]).parents:
+                if parent.parts:
+                    drawers.setdefault(str(parent).lower(), {"path": str(parent), "protection": 0})
+    return list(drawers.values())
 
 
 def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, removals=(), encodings=None):
@@ -422,7 +434,8 @@ def build(stock_path, archive_dir, output, *, development=False):
                 f"Checkout paths differ from expected. Extra: {sorted(files - expected)}; "
                 f"missing: {sorted(expected - files)}"
             )
-        entries = catalogue_files() if development else []
+        manifests = catalogue_manifests() if development else []
+        entries = catalogue_files(manifests)
         encodings = payload_encodings(layout, entries)
 
         def zip_entry(template, path):
@@ -454,7 +467,7 @@ def build(stock_path, archive_dir, output, *, development=False):
                         if metadata:
                             content = add_install_metadata(content, metadata)
                             source["metadataEntries"] = sorted(metadata)
-                        content, parts = add_catalogue_protection(content, entries)
+                        content, parts = add_catalogue_protection(content, entries, catalogue_drawers(manifests))
                         source["protection"] = {
                             **parts, "sentinels": list(flag_sentinels(entries).values()),
                             "unencodable": [entry["path"] for entry in unencodable_files(entries)],

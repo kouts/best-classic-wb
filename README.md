@@ -29,7 +29,7 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - Copy the archive to your Amiga and unpack it with Amiga UnZip (available on Aminet in `util/arc`), either into RAM Disk or into a spare partition if one is available.
 - Double click on the BCWB icon.
 
-UnZip restores the Amiga file flags stored in the archive. If you unpack with another tool, the installer notices this and repairs the file flags itself, which takes a little longer.
+UnZip restores the Amiga file flags stored in the archive. If you unpack with another tool, the installer notices this and repairs the file and drawer flags itself, which takes a little longer.
 
 ## Thanks to
 

@@ -9,7 +9,8 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from distribution import (
-    PAYLOAD, RELEASE_ROOT, generated_blocks, payload_encodings, split_protection,
+    PAYLOAD, RELEASE_ROOT, catalogue_drawers, catalogue_files, generated_blocks, payload_encodings,
+    split_protection,
 )
 from package import REPO, digest, load_manifest, load_package, relative_path, verified_sources
 
@@ -92,14 +93,14 @@ def build_distribution(worktree, stock_zip, cache, output):
     )
 
 
-def verify_protection_block(before, after, catalogue):
+def verify_protection_block(before, after, catalogue, drawers):
     old_outside, _ = split_protection(before)
     outside, blocks = split_protection(after)
-    if outside != old_outside or blocks != generated_blocks(catalogue)[0]:
+    if outside != old_outside or blocks != generated_blocks(catalogue, drawers)[0]:
         raise ValueError("The installer differs beyond the protection commands of the candidate catalogue.")
 
 
-def verify_zip_delta(baseline, candidate, expected, *, catalogue=None):
+def verify_zip_delta(baseline, candidate, expected, *, catalogue=None, drawers=()):
     def metadata(entry, encoding=None):
         host, attributes = encoding or (entry.create_system, entry.external_attr)
         return (entry.date_time, entry.compress_type, entry.comment, entry.extra,
@@ -118,7 +119,7 @@ def verify_zip_delta(baseline, candidate, expected, *, catalogue=None):
             if old_bytes == new_bytes:
                 continue
             if new.filename == RELEASE_ROOT + "BCWB" and catalogue is not None:
-                verify_protection_block(old_bytes, new_bytes, catalogue)
+                verify_protection_block(old_bytes, new_bytes, catalogue, drawers)
             else:
                 changed[new.filename] = digest(new_bytes)
         if changed != expected:
@@ -164,10 +165,9 @@ def build_patch(worktree, scratch, package, candidate, proposal, run, stock_zip,
 
     candidate_zip = output / "BestClassicWB.zip"
     build_distribution(worktree, stock_zip, cache, candidate_zip)
-    catalogue = [
-        entry for path in sorted((worktree / "packages").glob("*.json")) for entry in load_manifest(path)["files"]
-    ]
-    verify_zip_delta(base_zip, candidate_zip, expected, catalogue=catalogue)
+    manifests = [load_manifest(path) for path in sorted((worktree / "packages").glob("*.json"))]
+    verify_zip_delta(base_zip, candidate_zip, expected, catalogue=catalogue_files(manifests),
+                     drawers=catalogue_drawers(manifests))
     changed = set(git("diff", "--name-only", "-z", repo=worktree).stdout.decode("utf-8").split("\0")) - {""}
     if changed != {"packages/" + package + ".json", *expected}:
         raise ValueError(f"Unexpected tracked changes in the trial worktree: {sorted(changed)}")

@@ -140,14 +140,15 @@ class ZipEncodingTests(unittest.TestCase):
 class CatalogueProtectionTests(unittest.TestCase):
     ANCHORED = b"Before\n; BCWB:FLAG-CHECK\nCOPY\n; BCWB:CATALOGUE-PROTECTION\nAfter\n"
 
-    def generate(self, *entries):
+    def generate(self, *entries, drawers=()):
         files = [{"path": path, "protection": mask, "comment": comment} for path, mask, comment in entries]
-        content, counts = distribution.add_catalogue_protection(self.ANCHORED, files)
+        content, counts = distribution.add_catalogue_protection(self.ANCHORED, files, drawers)
         return content.decode("latin-1").splitlines(), counts
 
-    def test_checks_sentinels_before_the_copy_and_repairs_every_file_after_it(self):
+    def test_checks_sentinels_before_the_copy_and_repairs_every_file_and_drawer_after_it(self):
         lines, counts = self.generate(
             ("C/LhA", 0, ""), ("Devs/Data[1] (x)", 0, ""), ("C/WBRun", 0x20, 'Say "hi"'), ("C/None", 15, ""),
+            drawers=[{"path": "Devs", "protection": 0}],
         )
 
         self.assertEqual(lines, [
@@ -178,6 +179,7 @@ class CatalogueProtectionTests(unittest.TestCase):
             '  Protect "SYS:C/None" FLAGS d',
             '  Protect "SYS:C/None" FLAGS -d',
             '  Protect "SYS:C/WBRun" FLAGS prwed',
+            '  Protect "SYS:Devs" FLAGS rwed',
             "  Protect \"SYS:Devs/Data'[1'] '(x')\" FLAGS rwed",
             "  Resident Protect REMOVE",
             "ENDIF",
@@ -185,20 +187,28 @@ class CatalogueProtectionTests(unittest.TestCase):
             "; Generated: end of flags and comments",
             "After",
         ])
-        self.assertEqual(counts, {"check": 13, "always": 3, "repair": 7})
+        self.assertEqual(counts, {"check": 13, "always": 3, "repair": 8})
 
     def test_release_catalogue_has_every_sentinel_and_no_unencodable_file(self):
-        files = distribution.catalogue_files()
+        files = distribution.catalogue_files(distribution.catalogue_manifests())
 
         self.assertEqual(distribution.flag_sentinels(files), distribution.FLAG_SENTINELS)
         self.assertEqual(distribution.unencodable_files(files), [])
+
+    def test_drawers_include_parents_that_no_manifest_declares(self):
+        declared = {"path": "Classes/DataTypes", "protection": 0}
+        manifests = [{"directories": [declared], "files": [{"path": "Classes/DataTypes/x", "protection": 2}]}]
+
+        self.assertEqual(distribution.catalogue_drawers(manifests),
+                         [declared, {"path": "Classes", "protection": 0}])
 
     def test_rejects_a_sentinel_with_another_protection(self):
         with self.assertRaisesRegex(ValueError, "sentinel"):
             self.generate(("C/LhA", 2, ""), ("C/Tool", 0, ""))
 
     def test_formerly_hand_protected_files_stay_runnable(self):
-        masks = {entry["path"]: entry["protection"] for entry in distribution.catalogue_files()}
+        files = distribution.catalogue_files(distribution.catalogue_manifests())
+        masks = {entry["path"]: entry["protection"] for entry in files}
 
         self.assertEqual([path for path in HAND_PROTECTED if masks[path] & 0x02], [])
         self.assertEqual(masks["C/xadUnF"], 0x40)
@@ -206,7 +216,7 @@ class CatalogueProtectionTests(unittest.TestCase):
     def test_requires_exactly_one_of_each_anchor(self):
         for content in (b"Echo\n", b"; BCWB:FLAG-CHECK\n", self.ANCHORED + b"; BCWB:CATALOGUE-PROTECTION\n"):
             with self.subTest(content=content), self.assertRaisesRegex(ValueError, "anchor"):
-                distribution.add_catalogue_protection(content, [])
+                distribution.add_catalogue_protection(content, [], [])
 
     def test_installer_has_no_hand_written_protection(self):
         installer = (package.REPO / distribution.RELEASE_ROOT / "BCWB").read_text(encoding="latin-1")

@@ -244,7 +244,7 @@ Each payload file's ZIP entry stores its flags so that Amiga UnZip 5.42 restores
 The builder also replaces two lines in `src/BestClassicWB/BCWB` with generated commands:
 
 - `; BCWB:FLAG-CHECK`, before the payload copy, reads one unpacked file of each protection class with `List` and notes whether the flags are wrong. The builder's `FLAG_SENTINELS` names those files and fails the build if one is missing or has another mask.
-- `; BCWB:CATALOGUE-PROTECTION`, after the copy, always sets the file comments with `FileNote` (UnZip restores them only with `-N`) and runs `Protect` for masks the ZIP cannot carry. Only when the check failed, it also runs `Protect` on every catalogue file.
+- `; BCWB:CATALOGUE-PROTECTION`, after the copy, always sets the file comments with `FileNote` (UnZip restores them only with `-N`) and runs `Protect` for masks the ZIP cannot carry. Only when the check failed, it also runs `Protect` on every catalogue file and drawer, including parent drawers that no manifest declares.
 
 The source ledger records the number of commands in each part, the sentinels and the files whose masks the ZIP cannot carry. To get the expected disk for a release gate after a protection change, apply the manifests to a copy of an earlier install:
 
