@@ -6,6 +6,7 @@ from copy import copy
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -41,6 +42,7 @@ OS_ORIGINS = {
 RELOCATED_ICONS = {"Tools/Commodities/MenuTools.info", "WBStartup/ClickToFront.info"}
 DELETED_DESCRIPTORS = ("Devs/DataTypes/JPEG", "Devs/DataTypes/JPEG.info")
 EXECUTE_TARGETS = ("C/FBlit", "C/FText", "C/FPPrefs")
+PROTECTION_ANCHOR = b"; BCWB:CATALOGUE-PROTECTION"
 RELEASE_HELP = {
     "Locale/Help/" + README + suffix: RELEASE_ROOT + README + suffix
     for suffix in ("", ".info")
@@ -186,6 +188,31 @@ def catalogue_contents(archive_dir, temporary, members, stock_dirs, *, additions
     return replacements, created, metadata
 
 
+def shell_path(path):
+    """Quote a SYS: path for a command that reads its argument as an AmigaDOS pattern."""
+    if not literal_operation_path(re.sub(r"[#?()\[\]|~%']", "", path)) or any(char in path for char in '*"\r\n'):
+        raise ValueError(f"Unsafe path for the installer script: SYS:{path}")
+    return '"SYS:' + re.sub(r"([#?()\[\]|~%'])", r"'\1", path) + '"'
+
+
+def comment_command(path, comment):
+    if (not isinstance(comment, str) or any(char in comment for char in "\0\r\n")
+            or len(comment.encode("latin-1")) > 79):
+        raise ValueError(f"Invalid Amiga comment for SYS:{path}")
+    comment = "".join("*" + char if char in '*"$`' else char for char in comment)
+    return f'FileNote {shell_path(path)} "{comment}"'
+
+
+def protect_commands(path, mask):
+    if type(mask) is not int or not 0 <= mask <= 255:
+        raise ValueError(f"Invalid Amiga protection for SYS:{path}")
+    flags = ProtectFlags(mask).short_str()
+    commands = [f'Protect {shell_path(path)} FLAGS {flags or "d"}']
+    if not flags:
+        commands.append(f'Protect {shell_path(path)} FLAGS -d')
+    return commands
+
+
 def add_install_metadata(contents, metadata):
     anchor = b'COPY "BCWB_Files" TO SYS: ALL BUF 10'
     lines = contents.splitlines(keepends=True)
@@ -201,21 +228,45 @@ def add_install_metadata(contents, metadata):
             commands.extend([f'IF NOT EXISTS "SYS:{target}"', f'  MakeDir "SYS:{target}"', "ENDIF"])
     for member, entry in sorted(metadata.items(), key=lambda item: (-item[0].rstrip("/").count("/"), item[0])):
         path = entry["installedPath"]
-        mask, comment = entry["protection"], entry["comment"]
-        if (not literal_operation_path(path) or type(mask) is not int or not 0 <= mask <= 255
-                or not isinstance(comment, str) or any(char in comment for char in "\0\r\n")
-                or len(comment.encode("latin-1")) > 79):
+        if not literal_operation_path(path):
             raise ValueError(f"Invalid development ZIP metadata for SYS:{path}")
-        comment = "".join("*" + char if char in '*"$`' else char for char in comment)
-        commands.append(f'FileNote "SYS:{path}" "{comment}"')
-        flags = ProtectFlags(mask).short_str()
-        commands.append(f'Protect "SYS:{path}" FLAGS {flags or "d"}')
-        if not flags:
-            commands.append(f'Protect "SYS:{path}" FLAGS -d')
+        commands.append(comment_command(path, entry["comment"]))
+        commands.extend(protect_commands(path, entry["protection"]))
     commands.append("FAILAT 10")
     lines[copies[0]] = anchor + newline
     lines[insert_at:insert_at] = [command.encode("latin-1") + newline for command in commands]
     return b"".join(lines)
+
+
+def protection_commands(files):
+    """Set the flags and comments that differ from what the payload copy leaves behind."""
+    files = sorted(files, key=lambda entry: entry["path"])
+    commands = ["Resident C:Protect PURE"]
+    for entry in files:
+        # Amiga UnZip and COPY leave every file not runnable (mask 2) and without a comment.
+        if entry["protection"] != 2:
+            commands.extend(protect_commands(entry["path"], entry["protection"]))
+    commands.extend(comment_command(entry["path"], entry["comment"]) for entry in files if entry["comment"])
+    commands.append("Resident Protect REMOVE")
+    return commands
+
+
+def add_catalogue_protection(contents, files):
+    lines = contents.splitlines(keepends=True)
+    anchors = [index for index, line in enumerate(lines) if line.rstrip(b"\r\n") == PROTECTION_ANCHOR]
+    if len(anchors) != 1:
+        raise ValueError("Expected one catalogue protection anchor in the BCWB installer.")
+    newline = b"\r\n" if lines[anchors[0]].endswith(b"\r\n") else b"\n"
+    commands = protection_commands(files)
+    lines[anchors[0]:anchors[0] + 1] = [command.encode("latin-1") + newline for command in commands]
+    return b"".join(lines), len(commands)
+
+
+def catalogue_files():
+    return [
+        entry for path in sorted((REPO / "packages").glob("*.json"))
+        for entry in load_package(path.stem)["files"]
+    ]
 
 
 def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, removals=()):
@@ -290,9 +341,11 @@ def build(stock_path, archive_dir, output, *, development=False):
                         raise ValueError(f"No catalogue owner for payload member: {path}")
                     content = (REPO / relative_path(path)).read_bytes()
                     source = {"kind": "installer_assets" if development else "stock_installer_assets", "source": path}
-                    if path == RELEASE_ROOT + "BCWB" and metadata:
-                        content = add_install_metadata(content, metadata)
-                        source["metadataEntries"] = sorted(metadata)
+                    if path == RELEASE_ROOT + "BCWB" and development:
+                        if metadata:
+                            content = add_install_metadata(content, metadata)
+                            source["metadataEntries"] = sorted(metadata)
+                        content, source["protectionCommands"] = add_catalogue_protection(content, catalogue_files())
                 if not development and content != stock.read(path):
                     raise ValueError(f"Reconstructed contents differ from {BASELINE}: {path}")
                 ledger[path] = {**source, "sha256": digest(content)}

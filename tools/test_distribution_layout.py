@@ -20,7 +20,7 @@ class DistributionLayoutTests(unittest.TestCase):
             output = root / "release.zip"
             payload = distribution.PAYLOAD
             installer_path = distribution.RELEASE_ROOT + "BCWB"
-            installer = b'COPY "BCWB_Files" TO SYS: ALL BUF 10\nEcho Done\n'
+            installer = b'COPY "BCWB_Files" TO SYS: ALL BUF 10\n; BCWB:CATALOGUE-PROTECTION\nEcho Done\n'
             with ZipFile(stock_path, "w") as archive:
                 archive.writestr(installer_path, installer)
                 archive.writestr(payload + "Tools/", b"")
@@ -75,6 +75,73 @@ class DistributionLayoutTests(unittest.TestCase):
             distribution.directory_additions(
                 {"test": {"directories": [drawer]}}, {distribution.PAYLOAD + "Tools/Template/"}, {},
             )
+
+
+# The files the installer protected with hand-written PROTECT lines.
+HAND_PROTECTED = (
+    "C/AmigaKeyRemapper", "C/CardPatch", "C/CardReset", "C/DMS", "C/DoMIME", "C/FBlit", "C/FBlitGUI",
+    "C/FPPrefs", "C/FText", "C/Gui", "C/Gui4Cli", "C/HackProPack", "C/LZX", "C/LhA", "C/OpenDrawer",
+    "C/OpenURL", "C/PPLoadSeg020", "C/ProcessIcon", "C/SetVNC", "C/TitleShadow", "C/TransADF", "C/UnADF",
+    "C/UnARJ", "C/UnTAR", "C/WBRun", "C/WHDLoad", "C/WHDLoadCD32", "C/Zip", "C/arc", "C/exe2arc", "C/fixiff",
+    "C/gzip", "C/rawread", "C/tar", "C/unrar", "C/unzip", "C/xad2lha", "C/xadLibInfo", "C/xadList",
+    "C/xadUnDisk", "C/xadUnFile", "C/xadUnFileM", "C/xadUnTar", "C/xfdDecrunch", "C/xfdDecrunchAddr",
+    "C/xfdLibInfo", "C/xfdList", "C/xfdPatch", "C/xfdScan", "C/xfdUnlink", "C/zoo",
+    "Expansion/Copper-Demon/Enable/WBStartup/Copper", "Internet/MiamiDx/MiamiDx", "Prefs/ABackup",
+    "Prefs/MagicMenuPrefs", "Prefs/OpenURL", "Prefs/SimpleFindPrefs", "Programs/ABackup/ABackup",
+    "Programs/Amiga Explorer/AExplorer", "Programs/DOpus/DirectoryOpus", "Programs/DOpus/c/DOpusRT",
+    "Programs/DeliTracker2/DeliTracker", "Programs/Eagleplayer/Eagleplayer", "Programs/FileX/FileX",
+    "Programs/JanoEditor/JanoEditor", "Programs/JanoEditor/JanoPrefs", "Programs/SimpleFind/SimpleFind",
+    "Programs/SuperDuper/SetTDDelay", "Programs/TSgui/TSgui", "Programs/VirusZ/VirusZ",
+    "Programs/Voodoo-X/Voodoo-X", "Programs/iGame/iGame", "System/ViewFonts", "Tools/CharMap",
+    "Tools/Commodities/NewMode", "Tools/Commodities/PM", "Tools/Commodities/PowerSnap",
+    "Tools/Commodities/ToolAlias", "Tools/CopyIcon", "Tools/SCSIMounter", "Tools/snoopdos", "Utilities/DTView2",
+    "WBStartup/ClickNot", "WBStartup/Copper-Demon",
+)
+
+
+class CatalogueProtectionTests(unittest.TestCase):
+    def test_generates_commands_only_for_files_that_differ_from_the_copied_state(self):
+        files = [
+            {"path": path, "protection": mask, "comment": comment} for path, mask, comment in (
+                ("Devs/Data[1] (x)", 0, ""), ("C/Tool", 0x20, 'Say "hi"'), ("C/Plain", 2, ""), ("C/None", 15, ""),
+            )
+        ]
+
+        content, count = distribution.add_catalogue_protection(
+            b"Before\n; BCWB:CATALOGUE-PROTECTION\nAfter\n", files,
+        )
+
+        self.assertEqual(content.decode("latin-1").splitlines(), [
+            "Before",
+            "Resident C:Protect PURE",
+            'Protect "SYS:C/None" FLAGS d',
+            'Protect "SYS:C/None" FLAGS -d',
+            'Protect "SYS:C/Tool" FLAGS prwed',
+            "Protect \"SYS:Devs/Data'[1'] '(x')\" FLAGS rwed",
+            'FileNote "SYS:C/Tool" "Say *"hi*""',
+            "Resident Protect REMOVE",
+            "After",
+        ])
+        self.assertEqual(count, 7)
+
+    def test_catalogue_generates_the_former_hand_written_protection(self):
+        masks = {
+            entry["path"]: entry["protection"] for entry in distribution.catalogue_files()
+            if entry["protection"] != 2
+        }
+
+        self.assertEqual(masks, {**dict.fromkeys(HAND_PROTECTED, 0), "C/xadUnF": 0x40})
+
+    def test_requires_exactly_one_anchor(self):
+        for content in (b"Echo\n", b"; BCWB:CATALOGUE-PROTECTION\n" * 2):
+            with self.subTest(content=content), self.assertRaisesRegex(ValueError, "anchor"):
+                distribution.add_catalogue_protection(content, [])
+
+    def test_installer_has_no_hand_written_protection(self):
+        installer = (package.REPO / distribution.RELEASE_ROOT / "BCWB").read_text(encoding="latin-1")
+        commands = [line for line in installer.splitlines() if line.strip().lower().startswith("protect ")]
+
+        self.assertEqual(commands, [])
 
 
 if __name__ == "__main__":
