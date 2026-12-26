@@ -230,7 +230,23 @@ The `protection` and `comment` of each file come from the package's upstream arc
 
 When an archive value is wrong for BCWB, set the value you need in the manifest entry and add a `protectionReason` that says why, for example `"protectionReason": "Shell script run by name; needs the script bit."`. `apply` leaves such entries unchanged. The `--keep-runnable` option records this reason for any file that would otherwise stop being runnable.
 
-A development ZIP build turns the manifests into the installer's `Protect` and `FileNote` commands, at the `; BCWB:CATALOGUE-PROTECTION` line in `src/BestClassicWB/BCWB`. To get the expected disk for a release gate after a protection change, apply the manifests to a copy of an earlier install:
+A development ZIP build takes the flags and comments from the manifests in two ways.
+
+Each payload file's ZIP entry stores its flags so that Amiga UnZip 5.42 restores them:
+
+| `protection` | ZIP entry |
+|---|---|
+| `0x00` | Unix host, mode 755 |
+| `0x02` | Unix host, mode 644 |
+| `0x01`, `0x08`, `0x20`, `0x22`, `0x40`, `0x42`, `0x80` | Amiga host, the mask in the upper 16 bits of the external attributes |
+| anything else | Unix host, mode 644; the installer always sets these flags |
+
+The builder also replaces two lines in `src/BestClassicWB/BCWB` with generated commands:
+
+- `; BCWB:FLAG-CHECK`, before the payload copy, reads one unpacked file of each protection class with `List` and notes whether the flags are wrong. The builder's `FLAG_SENTINELS` names those files and fails the build if one is missing or has another mask.
+- `; BCWB:CATALOGUE-PROTECTION`, after the copy, always sets the file comments with `FileNote` (UnZip restores them only with `-N`) and runs `Protect` for masks the ZIP cannot carry. Only when the check failed, it also runs `Protect` on every catalogue file.
+
+The source ledger records the number of commands in each part, the sentinels and the files whose masks the ZIP cannot carry. To get the expected disk for a release gate after a protection change, apply the manifests to a copy of an earlier install:
 
 ```powershell
 & $python tools/amiga_metadata.py expected-disk --installed "$review/previous.hdf" --output "$review/expected.hdf"
@@ -282,17 +298,17 @@ The comparison covers volume label, literal paths, contents, protection masks, a
 
 ## Build a local development ZIP
 
-For local installer and package changes, run the build with `--development`. The published ZIP supplies the path layout and entry attributes. The current checkout and package digests supply the installer and payload bytes. Install on a disposable vanilla disk and compare the closed disk against the expected development changes. Use `verify-install` on the 2.1.12 baseline branch for stock reproduction.
+For local installer and package changes, run the build with `--development`. The published ZIP supplies the path layout and entry attributes, except for the host system and external attributes of payload files, which follow the [manifest flags](#amiga-protection-and-comments). The current checkout and package digests supply the installer and payload bytes. Install on a disposable vanilla disk and compare the closed disk against the expected development changes. Use `verify-install` on the 2.1.12 baseline branch for stock reproduction.
 
 After a fresh install from a release ZIP, cold-boot from the installed disk alone and compare the closed disk against the expected complete inventory, including protection bits and comments. On a separate copy, launch each affected application through the entry point users rely on, such as a dock button, Workbench icon, Shell command or startup entry. For accelerator-specific checks, use the saved Blizzard 1230 IV profile.
 
-A development-only file can use `developmentZipTemplate` in its catalogue entry. Name a stock file in the same drawer as the template for ZIP attributes and track the added payload under `src/BestClassicWB/BCWB_Files`. The builder verifies the tracked bytes against the entry's pinned source and records the template in the source ledger.
+A development-only file can use `developmentZipTemplate` in its catalogue entry. Name a stock file in the same drawer as the template for the remaining ZIP attributes and track the added payload under `src/BestClassicWB/BCWB_Files`. The builder verifies the tracked bytes against the entry's pinned source and records the template in the source ledger.
 
-Use `developmentZipRenameFrom` when a development payload renames a stock file or moves it into an existing stock drawer. The stock path supplies the ZIP attributes and the rebuilt ZIP contains the new path.
+Use `developmentZipRenameFrom` when a development payload renames a stock file or moves it into an existing stock drawer. The stock path supplies the remaining ZIP attributes and the rebuilt ZIP contains the new path.
 
 List stock payload paths to omit from the development ZIP in the package's `developmentZipRemovals` array. Use installed paths relative to `SYS:` and remove the corresponding tracked files.
 
-Declare a new drawer in the package's `directories` list and give it a `developmentZipTemplate` naming a stock drawer whose ZIP attributes can be reused. Declare each new parent drawer, including empty drawers. The builder emits the drawer into the ZIP and records its ownership and template in the source ledger. Files inside declared new drawers still need tracked payload bytes and a stock file template. The file template can come from an existing drawer. The installer applies the manifest's Amiga protection and comments to the new drawers and their files after copying the ZIP payload.
+Declare a new drawer in the package's `directories` list and give it a `developmentZipTemplate` naming a stock drawer whose ZIP attributes can be reused. Declare each new parent drawer, including empty drawers. The builder emits the drawer into the ZIP and records its ownership and template in the source ledger. Files inside declared new drawers still need tracked payload bytes and a stock file template. The file template can come from an existing drawer. The installer applies the manifest's Amiga protection and comments to the new drawers and their files after copying the ZIP payload. New files also carry their flags in their ZIP entries.
 
 For a file-to-drawer or drawer-to-file change in the full ZIP, list the old path in `developmentZipRemovals` and declare the new entry with a template of its new type. A removed stock drawer requires an explicit removal or move for each former member. New names must keep their literal spelling through the shipped Amiga UnZip.
 
@@ -410,7 +426,8 @@ to a fresh install of the current development ZIP. Apply is explicit maintainer 
 requires a reproduced issue reference. It supports changed bytes at existing
 archive-backed paths. Protection and comments may change with them when the new
 values come from the archive or the content rule, and the development ZIP may
-then differ in the installer's generated protection commands. Use the candidate
+then differ in the installer's generated commands and in the flags stored in
+those files' ZIP entries. Use the candidate
 tools below for reviewed path or other metadata changes.
 
 Apply builds and compares the ZIP in an isolated worktree. On success it switches

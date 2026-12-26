@@ -26,8 +26,10 @@ It provides a pre-configured Workbench environment, includes a large selection o
 ## Installation
 
 - Download `BestClassicWB.zip` from the latest [releases](https://github.com/kouts/best-classic-wb/releases).
-- Copy the archive to your Amiga and unzip it either in RAM Disk or in a separate partition if it's available.
+- Copy the archive to your Amiga and unpack it with Amiga UnZip (available on Aminet in `util/arc`), either into RAM Disk or into a spare partition if one is available.
 - Double click on the BCWB icon.
+
+UnZip restores the Amiga file flags stored in the archive. If you unpack with another tool, the installer notices this and repairs the file flags itself, which takes a little longer.
 
 ## Thanks to
 
