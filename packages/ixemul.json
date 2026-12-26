@@ -1,42 +1,43 @@
 {
   "name": "ixemul.library",
-  "version": "48.0 68020",
+  "version": "48.3",
   "baseline": "2.1.12",
   "updates": {
     "type": "archive_member",
     "url": "https://ftp.fau.de/aminet/dev/lib/ixemul-80.2-m68k.readme",
-    "reason": "Compare the installed 48.0 library with the verified 80.2 68020 non-FPU member. GZIP and UnRAR runtime compatibility remains manual review.",
+    "reason": "Compare this 48.3-3 68020 soft-float build to the 80.x candidate; review runtime compatibility before adoption.",
     "archiveUrl": "https://ftp.fau.de/aminet/dev/lib/ixemul-80.2-m68k.lha",
     "memberSources": {
       "Libs/ixemul.library": {
-        "archive": "ixemul-48.0.lha",
+        "archive": "ixemul-48.3-bin-m68k.lha",
         "source": "Sys/libs/ixemul020.library"
       }
     },
     "path": "Libs/ixemul.library"
   },
   "archives": {
-    "ixemul-48.0.lha": {
-      "url": "https://se.aminet.net/util/libs/ixemul-48.0.lha",
-      "sha256": "cb2bfc07f26e89d5f5651d9e608391f6bc9b12f06887b9b4724621e54d4ccc2a",
+    "ixemul-48.3-bin-m68k.lha": {
+      "url": "https://ftp.fau.de/aminet/dev/lib/ixemul-48.3-bin-m68k.lha",
+      "sha256": "836cd52682345750a511240da211cbcea0cd87f05e3a6f4155807dabd49d9880",
       "extractor": "7zip"
     }
   },
   "runtimeDependencies": [
     "AmigaOS",
-    "68020 or later"
+    "68020 or later",
+    "mathieeedoubbas.library and mathieeedoubtrans.library"
   ],
   "notes": [
-    "The 68020 member works without an FPU and provides the runtime for the installed GZIP and UnRAR commands.",
+    "Version 48.3-3 is the 68020 soft-float build and uses mathieeedoubbas.library and mathieeedoubtrans.library.",
     "The original 2.1.12 release did not contain ixemul.library."
   ],
   "directories": [],
   "files": [
     {
       "path": "Libs/ixemul.library",
-      "source": "ixemul-020.library",
-      "archive": "ixemul-48.0.lha",
-      "sha256": "2c10c636931734015637ff8c4ab26425f2070f2d466d3bdcc4d111123054511d",
+      "source": "ixemul-48.3-3-bin-m68k/sys/libs/ixemul-020s.library",
+      "archive": "ixemul-48.3-bin-m68k.lha",
+      "sha256": "5a02001dd5de124e475fe11bd7679048395e25f918208297320cb7e39837198d",
       "developmentZipTemplate": "Libs/openurl.library",
       "protection": 2,
       "comment": ""
