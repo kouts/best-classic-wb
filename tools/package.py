@@ -191,7 +191,7 @@ def extract_payload(source, directory, archive):
         command = [lzx, "x", str(source), str(directory)]
     else:
         raise ValueError(f"Unknown archive extractor: {extractor}")
-    subprocess.run(command, check=True)
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
 
 
 def unpack_archives(data, archive_dir, scratch):
@@ -236,8 +236,9 @@ def windows_named_path(root, source):
     return matches[0]
 
 
-def verified_sources(data, archive_dir, scratch):
-    extracted = unpack_archives(data, archive_dir, scratch)
+def verified_sources(data, archive_dir, scratch, *, extracted=None):
+    if extracted is None:
+        extracted = unpack_archives(data, archive_dir, scratch)
     archives = data["archives"] | data.get("nestedArchives", {})
     for entry in data["files"]:
         archive = entry.get("archive")
