@@ -26,9 +26,10 @@ AMIGA_OS = 65  # The LhA header's host system "A".
 COMMON_MASKS = {0x00, 0x02, 0x20, 0x22, 0x40, 0x42}
 NOT_RUNNABLE = 0x02
 KEPT_RUNNABLE = "Kept runnable: earlier runtime fix; the archive marks it not runnable."
-# A JSON object without nested objects, which is how each manifest file entry is written.
 STRING = r'"(?:[^"\\]|\\.)*"'
-FLAT_OBJECT = re.compile(r'\{(?:[^{}"]|' + STRING + r')*\}')
+# A JSON object without nested objects, which is how each manifest file entry is written.
+# Strings are matched first so that a brace inside one does not start an object.
+FLAT_OBJECT = re.compile(r'(\{(?:[^{}"]|' + STRING + r')*\})|' + STRING)
 
 
 @dataclass
@@ -225,7 +226,9 @@ def apply_manifest(path, decisions, *, keep_runnable=False):
             updates[entry["path"]] = values
 
     def rewrite(match):
-        entry = json.loads(match[0])
+        if match[1] is None:
+            return match[0]
+        entry = json.loads(match[1])
         values = updates.get(entry.get("path")) if "sha256" in entry else None
         return apply_entry(match[0], values) if values else match[0]
 

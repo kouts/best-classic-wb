@@ -186,7 +186,7 @@ class DecisionTests(unittest.TestCase):
 
 class ApplyTests(unittest.TestCase):
     MANIFEST = """{
-  "paths": ["C/Tool", "C/Fixed"],
+  "paths": ["C/Tool", "C/Fixed", "C/{not an entry}"],
   "archives": {"outer.lha": {"sha256": "outer"}},
   "directories": [],
   "files": [
