@@ -259,5 +259,35 @@ class ApplyTests(unittest.TestCase):
             package.load_manifest(self.manifest)
 
 
+class ExpectedDiskTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root / "packages").mkdir()
+        (self.root / "Tool").write_bytes(HUNK)
+        data = {"archives": {}, "directories": [], "files": [entry("Tool", HUNK, archive=None)]}
+        for target in (package, amiga_metadata):
+            patcher = patch.object(target, "REPO", self.root)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.installed = self.root / "installed.hdf"
+        with redirect_stdout(StringIO()):
+            package.build(data, self.root, self.installed)
+        data["files"][0].update(protection=0x40, comment="Note")
+        (self.root / "packages/fixture.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def test_sets_the_manifest_values_on_a_copy_only(self):
+        original = self.installed.read_bytes()
+        output = self.root / "expected.hdf"
+
+        amiga_metadata.expected_disk(self.installed, output)
+
+        self.assertEqual(self.installed.read_bytes(), original)
+        self.assertEqual(amiga_metadata.adf_flags(output)["tool"], {"mask": 0x40, "comment": "Note", "origin": "amiga"})
+        with self.assertRaises(FileExistsError):
+            amiga_metadata.expected_disk(self.installed, output)
+
+
 if __name__ == "__main__":
     unittest.main()

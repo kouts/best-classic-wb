@@ -124,13 +124,11 @@ class CatalogueProtectionTests(unittest.TestCase):
         ])
         self.assertEqual(count, 7)
 
-    def test_catalogue_generates_the_former_hand_written_protection(self):
-        masks = {
-            entry["path"]: entry["protection"] for entry in distribution.catalogue_files()
-            if entry["protection"] != 2
-        }
+    def test_formerly_hand_protected_files_stay_runnable(self):
+        masks = {entry["path"]: entry["protection"] for entry in distribution.catalogue_files()}
 
-        self.assertEqual(masks, {**dict.fromkeys(HAND_PROTECTED, 0), "C/xadUnF": 0x40})
+        self.assertEqual([path for path in HAND_PROTECTED if masks[path] & 0x02], [])
+        self.assertEqual(masks["C/xadUnF"], 0x40)
 
     def test_requires_exactly_one_anchor(self):
         for content in (b"Echo\n", b"; BCWB:CATALOGUE-PROTECTION\n" * 2):

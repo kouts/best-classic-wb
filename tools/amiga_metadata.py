@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 
 from amitools.fs.ADFSVolume import ADFSVolume
 from amitools.fs.blkdev.BlkDevFactory import BlkDevFactory
+from amitools.fs.FSString import FSString
 
 from package import (
     REPO, load_package, protection_reason, relative_path, unpack_archives, verified_sources, walk, windows_name,
@@ -264,6 +265,38 @@ def check(args):
     return 0
 
 
+def expected_disk(installed, output):
+    """Copy an installed disk and give every catalogue file its protection and comment."""
+    with installed.open("rb") as source, output.open("xb") as target:
+        shutil.copyfileobj(source, target)
+    entries = [
+        entry for path in manifest_paths(None) for entry in load_package(path.stem)["files"]
+    ]
+    device = BlkDevFactory().open(str(output), read_only=False)
+    try:
+        volume = ADFSVolume(device)
+        volume.open()
+        for entry in entries:
+            node = volume.get_path_name(FSString(entry["path"]), allow_dir=False)
+            if node is None:
+                raise ValueError(f"Missing from the installed disk: {entry['path']}")
+            node.change_protect(entry["protection"])
+            if entry["comment"]:
+                node.change_comment(FSString(entry["comment"]))
+            elif node.get_meta_info().get_comment_unicode_str():
+                raise ValueError(f"Cannot clear the installed comment: {entry['path']}")
+        volume.close()
+    finally:
+        device.close()
+    return len(entries)
+
+
+def write_expected_disk(args):
+    count = expected_disk(args.installed, args.output)
+    print(f"Set the protection and comments of {count} files on {args.output}.")
+    return 0
+
+
 def report(args):
     results = catalogue_decisions(args.archives.resolve(), args.package)
     total = Counter()
@@ -312,9 +345,13 @@ def main():
     for command in (apply_args, check_args):
         command.add_argument("--archives", type=Path, required=True)
         command.add_argument("--package", nargs="+", metavar="ID")
+    disk_args = commands.add_parser("expected-disk", help="set the manifest values on a copy of a disk")
+    disk_args.add_argument("--installed", type=Path, required=True, help="closed installed hardfile, only read")
+    disk_args.add_argument("--output", type=Path, required=True, help="new hardfile")
     args = parser.parse_args()
+    actions = {"report": report, "apply": apply, "check": check, "expected-disk": write_expected_disk}
     try:
-        return {"report": report, "apply": apply, "check": check}[args.command](args)
+        return actions[args.command](args)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
         print(error, file=sys.stderr)
         return 1
