@@ -2,9 +2,9 @@
 
 The catalogue includes Directory Opus 4.16, FBlit 3.79, SnoopDos 3.11, iGame 3.0.0, DeliTracker 2.34, EaglePlayer 2.06, SongPlayer 1.62, INOVAMusic 3.1, mpega.library 2.4, playsid.library 1.10, ACDPlay 1.6, DTView2 1.7, MUI 3.8, guigfx.library 20.0, render.library 32.0, WHDLoad 20.1, WHDLoadCD32 20.1, WBDock 2.907, PeterK IconLib 46.4.605, NewIconEmu 45.0, FText 1.7, FullPalette 40.22, TitleShadow 1.0B, ViNCEd 3.110, OpenDrawer 0.1, WBRun 2.2, OpenURL 7.18, MagicMenu 2.35, ToolsMenu 1.10.2, PopupMenu.library 10.8.6, ClickNot 37.3, ToolAlias 1.02, WBStartEmu 45.1a, CharMap 2.0b, NewMode 3.9, PowerSnap 2.2a, Personal Paint 7.1c, GrabIFF 1.00, ILBM 47.6, JFIF 44.19, PCX 39.7, Targa 43.1, TIFF 43.2, fixiff 1.1, topaz6, XCourier, XEN, XHelvetica, ttengine.library 7.2, FileX 2.7a, JanoEditor 1.01d, SimpleFind 2.5, ABackup 5.22, SuperDuper 3.13, ReOrg 3.11, and BenchTrash 1.80 based on BestClassicWB 2.1.12. Each entry maps an archive member or a BCWB source file to a path on `SYS:`, with the expected SHA-256, Amiga protection mask, and comment.
 
-Directory Opus takes `DirectoryOpus.CFG` and the replacement icons directly from the tracked BCWB payload. The Aminet archives supply the application, library, and class-file add-on. The catalogue records the installed spelling of accented paths as observed in 2.1.12. FBlit takes `FBlit.cfg` from the BCWB payload and records the executable protection setting on `C/FBlit` separately from the other files. The BCWB system supplies the shared startup scripts. The WBDock manifest maps the dock settings.
+Directory Opus takes `DirectoryOpus.CFG` and the replacement icons directly from the tracked BCWB payload. The Aminet archives supply the application, library, and class-file add-on. Accented paths follow the [installed name rule](#accented-names). FBlit takes `FBlit.cfg` from the BCWB payload and records the executable protection setting on `C/FBlit` separately from the other files. The BCWB system supplies the shared startup scripts. The WBDock manifest maps the dock settings.
 
-SongPlayer uses the pinned Aminet 1.62 archive for 105 files and the BCWB payload for its configuration and 11 replacement icons. Its 32 drawers retain stock metadata and observed accented spellings. The `mpega` entry owns the standalone archive's 68020 integer library, which also matches EaglePlayer's bundled 68020 copy. The stock payload and installed inventory contain no `C/mpega` command. INOVAMusic 3.1 remains a checked BCWB release input while its exact upstream archive is unresolved. The MUI and asyncio packages own their shared files.
+SongPlayer uses the pinned Aminet 1.62 archive for 105 files and the BCWB payload for its configuration and 11 replacement icons. Its 32 drawers retain stock metadata. The `mpega` entry owns the standalone archive's 68020 integer library, which also matches EaglePlayer's bundled 68020 copy. The stock payload and installed inventory contain no `C/mpega` command. INOVAMusic 3.1 remains a checked BCWB release input while its exact upstream archive is unresolved. The MUI and asyncio packages own their shared files.
 
 The independent `playsid` entry pins playsid.library 1.10 to the publisher repository commit. DeliTracker activates its DeliSID player and the installer enables execution. DeliTracker retains its PlaySID documentation and icon. No PlaySID application or `L` handler is installed. ACDPlay uses the pinned 1.6 executable and the BCWB replacement icon, including its `scsi.device` unit 1 settings. Stefano Giovannozzi's Aminet 1.7 release supplies the DTView2 executable and English help file. The checked BCWB icon preserves the shipped artwork and DEFAULTDIR=sys: tooltype. [DTView2 release](https://ftp.fau.de/aminet/gfx/show/DTView2.lha) Shared help and system drawers are not owned by these packages.
 
@@ -14,7 +14,7 @@ The `guigfx` entry pins the NoFPU 20.0 library and its readme. The 68020 library
 
 WHDLoad 20.1 build 7190 and WHDLoadCD32 20.1 build 7191 match the publisher's pinned user archive. Two documentation icons retain their 18.9 bytes. The `whdload` manifest owns the complete `Expansion/WHDLoad` drawer, the standard loader and DIC, RawDIC and Patcher in `C:`, and the `S:` inputs. The `whdloadcd32` manifest owns the CD32 command in `C:`. The checked BCWB payload supplies the four drawer icons, three files in `S:` and `Devs/Kickstarts.info`. The reference templates under `Expansion/WHDLoad/S` match upstream.
 
-WBDock 2.907 maps 65 files and 19 drawers in `Expansion/WBDock2` and `WBStartup`. Both executables match the pinned publisher archive. The BCWB payload supplies the active dock list, its pattern, and the differing icons. The startup icon points to the stock dock list, whose second item targets `SYS:Programs/DOpus/DirectoryOpus`, which loads its BCWB `s/DirectoryOpus.CFG`. The French and Turkish archive member names use Latin-1. The builder accounts for 7-Zip's Windows OEM filename conversion and retains the literal installed spelling in the manifest.
+WBDock 2.907 maps 65 files and 19 drawers in `Expansion/WBDock2` and `WBStartup`. Both executables match the pinned publisher archive. The BCWB payload supplies the active dock list, its pattern, and the differing icons. The startup icon points to the stock dock list, whose second item targets `SYS:Programs/DOpus/DirectoryOpus`, which loads its BCWB `s/DirectoryOpus.CFG`. The French and Turkish archive member names use Latin-1. The builder accounts for 7-Zip's Windows OEM filename conversion.
 
 In the 2.1.12 release the Directory Opus executable had protection mask 2, which blocked its WBDock launch. The executable now takes its runnable flag from the upstream archive, and the WBDock item opens Directory Opus with its BCWB configuration. The full 2.1.12 rebuild still reproduces the old mask.
 
@@ -241,7 +241,7 @@ Each payload file's ZIP entry stores its flags so that Amiga UnZip 5.42 restores
 | `0x01`, `0x08`, `0x20`, `0x22`, `0x40`, `0x42`, `0x80` | Amiga host, the mask in the upper 16 bits of the external attributes |
 | anything else | Unix host, mode 644; the installer always sets these flags |
 
-The builder also replaces two lines in `src/BestClassicWB/BCWB` with generated commands:
+The builder also replaces these lines in `src/BestClassicWB/BCWB` with generated commands (see [accented names](#accented-names) for the third, `; BCWB:LEGACY-NAMES`):
 
 - `; BCWB:FLAG-CHECK`, before the payload copy, reads one unpacked file of each protection class with `List` and notes whether the flags are wrong. The builder's `FLAG_SENTINELS` names those files and fails the build if one is missing or has another mask.
 - `; BCWB:CATALOGUE-PROTECTION`, after the copy, always sets the file comments with `FileNote` (UnZip restores them only with `-N`) and runs `Protect` for masks the ZIP cannot carry. Only when the check failed, it also runs `Protect` on every catalogue file and drawer, including parent drawers that no manifest declares.
@@ -253,6 +253,16 @@ The source ledger records the number of commands in each part, the sentinels and
 ```
 
 Reference disks installed before these values came from the archives no longer match the catalogue. Use a fresh install of the current development ZIP as the new reference.
+
+### Accented names
+
+A manifest path is the name the Amiga gets, spelled correctly in ISO-8859-1: the checkout name for BCWB's own files, and for archive files the member's name as the archive stores it. AmigaOS looks for catalogs in drawers named like its languages, such as `español`, `français`, `português` and `türkçe`. SongPlayer's `ÃeÓtina` drawer is what the archive holds: the bytes look like `čeština` in the Czech KOI8 encoding, and no AmigaOS 3.2 language has that name.
+
+A development build stores ZIP entry names as ISO-8859-1 bytes without the UTF-8 flag, which Amiga UnZip 5.42 writes unchanged. A name outside ISO-8859-1, or with a character from U+0080 to U+009F, fails the build. Python's `zipfile` always writes UTF-8 names, so the builder overrides the private `ZipInfo._encodeFilenameFlags()`, and reads shipments with `metadata_encoding="latin-1"`.
+
+The 2.x ZIPs stored UTF-8 names, so those installs have names such as `espaÃ±ol`. The builder replaces `; BCWB:LEGACY-NAMES` in the installer, after the payload copy, with commands that delete the old files and then the old drawers, deepest first. A drawer that still holds other files stays. The list comes from the catalogue. The installer expects a clean system: started from its icon over an earlier install, it stops at the first backup `RENAME`, because the backup already exists. The cleanup therefore runs only where the script gets that far, such as under a higher `FailAt`.
+
+The stock 2.1.12 build keeps the old names. `tools/fix_installed_names.py` renamed the manifest paths once; it changes nothing on the current catalogue.
 
 A manifest can mark a drawer with `"shared": true` to verify its metadata and listed files while allowing other owners' entries inside it. Timestamps and full system startup behavior need separate tests. Use these builds locally while the release packaging format is being evaluated.
 
@@ -298,7 +308,7 @@ The comparison covers volume label, literal paths, contents, protection masks, a
 
 ## Build a local development ZIP
 
-For local installer and package changes, run the build with `--development`. The published ZIP supplies the path layout and entry attributes, except for the host system and external attributes of payload files, which follow the [manifest flags](#amiga-protection-and-comments). The current checkout and package digests supply the installer and payload bytes. Install on a disposable vanilla disk and compare the closed disk against the expected development changes. Use `verify-install` on the 2.1.12 baseline branch for stock reproduction.
+For local installer and package changes, run the build with `--development`. The published ZIP supplies the path layout and entry attributes, except for the host system and external attributes of payload files, which follow the [manifest flags](#amiga-protection-and-comments), and the encoding of [accented names](#accented-names). The current checkout and package digests supply the installer and payload bytes. Install on a disposable vanilla disk and compare the closed disk against the expected development changes. Use `verify-install` on the 2.1.12 baseline branch for stock reproduction.
 
 After a fresh install from a release ZIP, cold-boot from the installed disk alone and compare the closed disk against the expected complete inventory, including protection bits and comments. On a separate copy, launch each affected application through the entry point users rely on, such as a dock button, Workbench icon, Shell command or startup entry. For accelerator-specific checks, use the saved Blizzard 1230 IV profile.
 
@@ -310,7 +320,7 @@ List stock payload paths to omit from the development ZIP in the package's `deve
 
 Declare a new drawer in the package's `directories` list and give it a `developmentZipTemplate` naming a stock drawer whose ZIP attributes can be reused. Declare each new parent drawer, including empty drawers. The builder emits the drawer into the ZIP and records its ownership and template in the source ledger. Files inside declared new drawers still need tracked payload bytes and a stock file template. The file template can come from an existing drawer. The installer applies the manifest's Amiga protection and comments to the new drawers and their files after copying the ZIP payload. New files also carry their flags in their ZIP entries.
 
-For a file-to-drawer or drawer-to-file change in the full ZIP, list the old path in `developmentZipRemovals` and declare the new entry with a template of its new type. A removed stock drawer requires an explicit removal or move for each former member. New names must keep their literal spelling through the shipped Amiga UnZip.
+For a file-to-drawer or drawer-to-file change in the full ZIP, list the old path in `developmentZipRemovals` and declare the new entry with a template of its new type. A removed stock drawer requires an explicit removal or move for each former member. New names must be writable in ISO-8859-1.
 
 Use the [cache rebuild command](#rebuild-from-the-archive-cache) to build the development ZIP.
 
