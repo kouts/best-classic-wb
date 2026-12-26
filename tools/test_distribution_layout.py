@@ -20,7 +20,8 @@ class DistributionLayoutTests(unittest.TestCase):
             output = root / "release.zip"
             payload = distribution.PAYLOAD
             installer_path = distribution.RELEASE_ROOT + "BCWB"
-            installer = b'COPY "BCWB_Files" TO SYS: ALL BUF 10\n; BCWB:CATALOGUE-PROTECTION\nEcho Done\n'
+            installer = (b'; BCWB:FLAG-CHECK\nCOPY "BCWB_Files" TO SYS: ALL BUF 10\n'
+                         b'; BCWB:CATALOGUE-PROTECTION\nEcho Done\n')
             with ZipFile(stock_path, "w") as archive:
                 archive.writestr(installer_path, installer)
                 archive.writestr(payload + "Tools/", b"")
@@ -53,6 +54,7 @@ class DistributionLayoutTests(unittest.TestCase):
                 patch.object(distribution, "REPO", root), patch.object(package, "REPO", root),
                 patch.object(distribution, "STOCK_SHA256", package.digest(stock_path.read_bytes())),
                 patch.object(distribution, "tracked_sources", return_value=checkout_files),
+                patch.object(distribution, "FLAG_SENTINELS", {2: "Tools/ToFile"}),
                 redirect_stdout(StringIO()),
             ):
                 distribution.build(stock_path, root, output, development=True)
@@ -136,29 +138,64 @@ class ZipEncodingTests(unittest.TestCase):
 
 
 class CatalogueProtectionTests(unittest.TestCase):
-    def test_generates_commands_only_for_files_that_differ_from_the_copied_state(self):
-        files = [
-            {"path": path, "protection": mask, "comment": comment} for path, mask, comment in (
-                ("Devs/Data[1] (x)", 0, ""), ("C/Tool", 0x20, 'Say "hi"'), ("C/Plain", 2, ""), ("C/None", 15, ""),
-            )
-        ]
+    ANCHORED = b"Before\n; BCWB:FLAG-CHECK\nCOPY\n; BCWB:CATALOGUE-PROTECTION\nAfter\n"
 
-        content, count = distribution.add_catalogue_protection(
-            b"Before\n; BCWB:CATALOGUE-PROTECTION\nAfter\n", files,
+    def generate(self, *entries):
+        files = [{"path": path, "protection": mask, "comment": comment} for path, mask, comment in entries]
+        content, counts = distribution.add_catalogue_protection(self.ANCHORED, files)
+        return content.decode("latin-1").splitlines(), counts
+
+    def test_checks_sentinels_before_the_copy_and_repairs_every_file_after_it(self):
+        lines, counts = self.generate(
+            ("C/LhA", 0, ""), ("Devs/Data[1] (x)", 0, ""), ("C/WBRun", 0x20, 'Say "hi"'), ("C/None", 15, ""),
         )
 
-        self.assertEqual(content.decode("latin-1").splitlines(), [
+        self.assertEqual(lines, [
             "Before",
-            "Resident C:Protect PURE",
+            "; Generated: flag check",
+            "Set BCWBRepairFlags 0",
+            'Set BCWBFlags `List BCWB_Files/C/LhA LFORMAT "%A"`',
+            'IF NOT "$BCWBFlags" EQ "----rwed"',
+            "  Set BCWBRepairFlags 1",
+            "ENDIF",
+            'Set BCWBFlags `List BCWB_Files/C/WBRun LFORMAT "%A"`',
+            'IF NOT "$BCWBFlags" EQ "--p-rwed"',
+            "  Set BCWBRepairFlags 1",
+            "ENDIF",
+            'IF "$BCWBRepairFlags" EQ "1"',
+            '  ECHO "Files were not unpacked with UnZip; flags will be repaired after copying."',
+            "ENDIF",
+            "Unset BCWBFlags",
+            "; Generated: end of flag check",
+            "COPY",
+            "; Generated: flags and comments",
             'Protect "SYS:C/None" FLAGS d',
             'Protect "SYS:C/None" FLAGS -d',
-            'Protect "SYS:C/Tool" FLAGS prwed',
-            "Protect \"SYS:Devs/Data'[1'] '(x')\" FLAGS rwed",
-            'FileNote "SYS:C/Tool" "Say *"hi*""',
-            "Resident Protect REMOVE",
+            'FileNote "SYS:C/WBRun" "Say *"hi*""',
+            'IF "$BCWBRepairFlags" EQ "1"',
+            "  Resident C:Protect PURE",
+            '  Protect "SYS:C/LhA" FLAGS rwed',
+            '  Protect "SYS:C/None" FLAGS d',
+            '  Protect "SYS:C/None" FLAGS -d',
+            '  Protect "SYS:C/WBRun" FLAGS prwed',
+            "  Protect \"SYS:Devs/Data'[1'] '(x')\" FLAGS rwed",
+            "  Resident Protect REMOVE",
+            "ENDIF",
+            "Unset BCWBRepairFlags",
+            "; Generated: end of flags and comments",
             "After",
         ])
-        self.assertEqual(count, 7)
+        self.assertEqual(counts, {"check": 13, "always": 3, "repair": 7})
+
+    def test_release_catalogue_has_every_sentinel_and_no_unencodable_file(self):
+        files = distribution.catalogue_files()
+
+        self.assertEqual(distribution.flag_sentinels(files), distribution.FLAG_SENTINELS)
+        self.assertEqual(distribution.unencodable_files(files), [])
+
+    def test_rejects_a_sentinel_with_another_protection(self):
+        with self.assertRaisesRegex(ValueError, "sentinel"):
+            self.generate(("C/LhA", 2, ""), ("C/Tool", 0, ""))
 
     def test_formerly_hand_protected_files_stay_runnable(self):
         masks = {entry["path"]: entry["protection"] for entry in distribution.catalogue_files()}
@@ -166,8 +203,8 @@ class CatalogueProtectionTests(unittest.TestCase):
         self.assertEqual([path for path in HAND_PROTECTED if masks[path] & 0x02], [])
         self.assertEqual(masks["C/xadUnF"], 0x40)
 
-    def test_requires_exactly_one_anchor(self):
-        for content in (b"Echo\n", b"; BCWB:CATALOGUE-PROTECTION\n" * 2):
+    def test_requires_exactly_one_of_each_anchor(self):
+        for content in (b"Echo\n", b"; BCWB:FLAG-CHECK\n", self.ANCHORED + b"; BCWB:CATALOGUE-PROTECTION\n"):
             with self.subTest(content=content), self.assertRaisesRegex(ValueError, "anchor"):
                 distribution.add_catalogue_protection(content, [])
 

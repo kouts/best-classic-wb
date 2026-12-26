@@ -42,7 +42,19 @@ OS_ORIGINS = {
 RELOCATED_ICONS = {"Tools/Commodities/MenuTools.info", "WBStartup/ClickToFront.info"}
 DELETED_DESCRIPTORS = ("Devs/DataTypes/JPEG", "Devs/DataTypes/JPEG.info")
 EXECUTE_TARGETS = ("C/FBlit", "C/FText", "C/FPPrefs")
+CHECK_ANCHOR = b"; BCWB:FLAG-CHECK"
 PROTECTION_ANCHOR = b"; BCWB:CATALOGUE-PROTECTION"
+CHECK_MARKERS = ("; Generated: flag check", "; Generated: end of flag check")
+PROTECTION_MARKERS = ("; Generated: flags and comments", "; Generated: end of flags and comments")
+# One file of each class the ZIP encodes. The installer reads their flags to see whether UnZip restored them.
+FLAG_SENTINELS = {
+    0x00: "C/LhA",
+    0x02: "Prefs/Env-Archive/Sys/Workbench.prefs",
+    0x20: "C/WBRun",
+    0x22: "Libs/icon.library",
+    0x40: "C/xadUnF",
+    0x42: "Programs/JanoEditor/archive",
+}
 # ZIP host systems, and the masks Amiga UnZip 5.42 restores exactly from an Amiga-made entry.
 # It restores 0x00 from a Unix mode of 755 and 0x02 from 644.
 ZIP_AMIGA, ZIP_UNIX = 1, 3
@@ -263,39 +275,89 @@ def add_install_metadata(contents, metadata):
     return b"".join(lines)
 
 
-def protection_commands(files):
-    """Set the flags and comments that differ from what the payload copy leaves behind."""
+def flag_sentinels(files):
+    """Return the sentinel of each protection class the ZIP carries, checked against the catalogue."""
+    masks = {entry["path"]: entry["protection"] for entry in files}
+    used = set(masks.values()) - {entry["protection"] for entry in unencodable_files(files)}
+    sentinels = {}
+    for mask in sorted(used):
+        path = FLAG_SENTINELS.get(mask)
+        if masks.get(path) != mask:
+            raise ValueError(f"No flag sentinel with protection {mask:#04x} in the catalogue: {path}")
+        sentinels[mask] = path
+    return sentinels
+
+
+def protection_script(files):
+    """Generate the installer's flag check, and the flags and comments it sets after copying."""
     files = sorted(files, key=lambda entry: entry["path"])
-    commands = ["Resident C:Protect PURE"]
+    check = ["Set BCWBRepairFlags 0"]
+    for mask, path in flag_sentinels(files).items():
+        check.extend([
+            f'Set BCWBFlags `List BCWB_Files/{path} LFORMAT "%A"`',
+            f'IF NOT "$BCWBFlags" EQ "{ProtectFlags(mask)}"',
+            "  Set BCWBRepairFlags 1",
+            "ENDIF",
+        ])
+    check.extend([
+        'IF "$BCWBRepairFlags" EQ "1"',
+        '  ECHO "Files were not unpacked with UnZip; flags will be repaired after copying."',
+        "ENDIF",
+        "Unset BCWBFlags",
+    ])
+    # UnZip restores no comments, and the ZIP cannot carry every mask.
+    always = [command for entry in unencodable_files(files)
+              for command in protect_commands(entry["path"], entry["protection"])]
+    always.extend(comment_command(entry["path"], entry["comment"]) for entry in files if entry["comment"])
+    # Another tool may have set any flags, so the repair covers every file.
+    repair = ["Resident C:Protect PURE"]
     for entry in files:
-        # Amiga UnZip and COPY leave every file not runnable (mask 2) and without a comment.
-        if entry["protection"] != 2:
-            commands.extend(protect_commands(entry["path"], entry["protection"]))
-    commands.extend(comment_command(entry["path"], entry["comment"]) for entry in files if entry["comment"])
-    commands.append("Resident Protect REMOVE")
-    return commands
+        repair.extend(protect_commands(entry["path"], entry["protection"]))
+    repair.append("Resident Protect REMOVE")
+    return {"check": check, "always": always, "repair": repair}
+
+
+def generated_blocks(files):
+    """Return the two blocks that replace the installer's anchors, and the size of each part."""
+    parts = protection_script(files)
+    check = [CHECK_MARKERS[0], *parts["check"], CHECK_MARKERS[1]]
+    protection = [
+        PROTECTION_MARKERS[0], *parts["always"],
+        'IF "$BCWBRepairFlags" EQ "1"', *("  " + command for command in parts["repair"]), "ENDIF",
+        "Unset BCWBRepairFlags", PROTECTION_MARKERS[1],
+    ]
+    encode = [[command.encode("latin-1") for command in block] for block in (check, protection)]
+    return encode, {name: len(commands) for name, commands in parts.items()}
 
 
 def add_catalogue_protection(contents, files):
     lines = contents.splitlines(keepends=True)
-    anchors = [index for index, line in enumerate(lines) if line.rstrip(b"\r\n") == PROTECTION_ANCHOR]
-    if len(anchors) != 1:
-        raise ValueError("Expected one catalogue protection anchor in the BCWB installer.")
-    newline = b"\r\n" if lines[anchors[0]].endswith(b"\r\n") else b"\n"
-    commands = protection_commands(files)
-    lines[anchors[0]:anchors[0] + 1] = [command.encode("latin-1") + newline for command in commands]
-    return b"".join(lines), len(commands)
+    blocks, counts = generated_blocks(files)
+    for anchor, block in zip((CHECK_ANCHOR, PROTECTION_ANCHOR), blocks):
+        anchors = [index for index, line in enumerate(lines) if line.rstrip(b"\r\n") == anchor]
+        if len(anchors) != 1:
+            raise ValueError(f"Expected one {anchor.decode('ascii')} anchor in the BCWB installer.")
+        newline = b"\r\n" if lines[anchors[0]].endswith(b"\r\n") else b"\n"
+        lines[anchors[0]:anchors[0] + 1] = [command + newline for command in block]
+    return b"".join(lines), counts
 
 
 def split_protection(contents):
-    """Split a built installer around its generated protection commands."""
+    """Split a built installer into its other lines and its generated blocks."""
     lines = contents.splitlines(keepends=True)
     text = [line.rstrip(b"\r\n") for line in lines]
-    starts = [index for index, line in enumerate(text) if line == b"Resident C:Protect PURE"]
-    ends = [index for index, line in enumerate(text) if line == b"Resident Protect REMOVE"]
-    if len(starts) != 1 or len(ends) != 1 or starts[0] > ends[0]:
-        raise ValueError("Expected one generated protection block in the BCWB installer.")
-    return lines[:starts[0]], text[starts[0]:ends[0] + 1], lines[ends[0] + 1:]
+    spans = []
+    for markers in (CHECK_MARKERS, PROTECTION_MARKERS):
+        found = [[index for index, line in enumerate(text) if line == marker.encode("ascii")]
+                 for marker in markers]
+        if any(len(indexes) != 1 for indexes in found) or found[0][0] > found[1][0]:
+            raise ValueError("Expected each generated protection block once in the BCWB installer.")
+        spans.append((found[0][0], found[1][0] + 1))
+    (first, first_end), (second, second_end) = spans
+    if first_end > second:
+        raise ValueError("The generated protection blocks are out of order in the BCWB installer.")
+    outside = (lines[:first], lines[first_end:second], lines[second_end:])
+    return outside, [text[first:first_end], text[second:second_end]]
 
 
 def catalogue_files():
@@ -360,7 +422,8 @@ def build(stock_path, archive_dir, output, *, development=False):
                 f"Checkout paths differ from expected. Extra: {sorted(files - expected)}; "
                 f"missing: {sorted(expected - files)}"
             )
-        encodings = payload_encodings(layout, catalogue_files()) if development else {}
+        entries = catalogue_files() if development else []
+        encodings = payload_encodings(layout, entries)
 
         def zip_entry(template, path):
             entry = copy(template)
@@ -391,7 +454,11 @@ def build(stock_path, archive_dir, output, *, development=False):
                         if metadata:
                             content = add_install_metadata(content, metadata)
                             source["metadataEntries"] = sorted(metadata)
-                        content, source["protectionCommands"] = add_catalogue_protection(content, catalogue_files())
+                        content, parts = add_catalogue_protection(content, entries)
+                        source["protection"] = {
+                            **parts, "sentinels": list(flag_sentinels(entries).values()),
+                            "unencodable": [entry["path"] for entry in unencodable_files(entries)],
+                        }
                 if not development and content != stock.read(path):
                     raise ValueError(f"Reconstructed contents differ from {BASELINE}: {path}")
                 ledger[path] = {**source, "sha256": digest(content)}

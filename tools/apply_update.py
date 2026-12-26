@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from distribution import (
-    PAYLOAD, RELEASE_ROOT, payload_encodings, protection_commands, split_protection,
+    PAYLOAD, RELEASE_ROOT, generated_blocks, payload_encodings, split_protection,
 )
 from package import REPO, digest, load_manifest, load_package, relative_path, verified_sources
 
@@ -93,10 +93,9 @@ def build_distribution(worktree, stock_zip, cache, output):
 
 
 def verify_protection_block(before, after, catalogue):
-    old_head, _, old_tail = split_protection(before)
-    head, block, tail = split_protection(after)
-    commands = [command.encode("latin-1") for command in protection_commands(catalogue)]
-    if (head, tail) != (old_head, old_tail) or block != commands:
+    old_outside, _ = split_protection(before)
+    outside, blocks = split_protection(after)
+    if outside != old_outside or blocks != generated_blocks(catalogue)[0]:
         raise ValueError("The installer differs beyond the protection commands of the candidate catalogue.")
 
 

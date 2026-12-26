@@ -264,23 +264,24 @@ class ArchiveFlagUpdateTests(unittest.TestCase):
 
 class InstallerDeltaTests(unittest.TestCase):
     INSTALLER = distribution.RELEASE_ROOT + "BCWB"
+    ANCHORED = b"; BCWB:FLAG-CHECK\nCopy\n; BCWB:CATALOGUE-PROTECTION\nEnd\n"
 
     def verify(self, installer, catalogue):
         with TemporaryDirectory() as folder:
             before, after = Path(folder) / "before.zip", Path(folder) / "after.zip"
-            old, _ = distribution.add_catalogue_protection(b"Copy\n; BCWB:CATALOGUE-PROTECTION\nEnd\n", [])
+            old, _ = distribution.add_catalogue_protection(self.ANCHORED, [])
             for path, content in ((before, old), (after, installer)):
                 with ZipFile(path, "w") as archive:
                     archive.writestr(self.INSTALLER, content)
             apply_update.verify_zip_delta(before, after, {}, catalogue=catalogue)
 
-    def test_only_the_block_of_the_candidate_catalogue_may_change(self):
-        catalogue = [{"path": "C/Tool", "protection": 0, "comment": ""}]
-        anchored = b"Copy\n; BCWB:CATALOGUE-PROTECTION\nEnd\n"
-        installer, _ = distribution.add_catalogue_protection(anchored, catalogue)
+    def test_only_the_blocks_of_the_candidate_catalogue_may_change(self):
+        catalogue = [{"path": "C/LhA", "protection": 0, "comment": ""}]
+        installer, _ = distribution.add_catalogue_protection(self.ANCHORED, catalogue)
 
         self.verify(installer, catalogue)
-        for changed in (installer.replace(b"End", b"Delete SYS:"), installer.replace(b"rwed", b"rwd")):
+        for changed in (installer.replace(b"End", b"Delete SYS:"), installer.replace(b"Copy", b"Delete SYS:"),
+                        installer.replace(b"FLAGS rwed", b"FLAGS rwd")):
             with self.subTest(installer=changed), self.assertRaisesRegex(ValueError, "candidate catalogue"):
                 self.verify(changed, catalogue)
 
