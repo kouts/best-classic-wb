@@ -216,7 +216,29 @@ The installer uses `COPY CLONE` for files and `COPY ALL CLONE` for package-owned
 & $python tools/package.py verify fblit --hardfile 'F:/path/to/disposable-installed.hdf'
 ```
 
-Verification checks installed paths, file contents, protection bits, and comments. A manifest can mark a drawer with `"shared": true` to verify its metadata and listed files while allowing other owners' entries inside it. Timestamps and full system startup behavior need separate tests. Use these builds locally while the release packaging format is being evaluated.
+Verification checks installed paths, file contents, protection bits, and comments. A package hardfile and a development ZIP install both set the values recorded in the manifest.
+
+### Amiga protection and comments
+
+The `protection` and `comment` of each file come from the package's upstream archive. Where the archive holds no Amiga flags (PC-made ZIPs, Unix-made LhA files and BCWB's own files), a hunk executable or library is runnable (mask 0) and everything else is not (mask 2). Do not type these values by hand. The tool writes and checks them, and needs `lsar` from The Unarchiver on `PATH`.
+
+```powershell
+& $python tools/amiga_metadata.py report --archives $archives
+& $python tools/amiga_metadata.py apply --archives $archives --package fblit
+& $python tools/amiga_metadata.py check --archives $archives
+```
+
+When an archive value is wrong for BCWB, set the value you need in the manifest entry and add a `protectionReason` that says why, for example `"protectionReason": "Shell script run by name; needs the script bit."`. `apply` leaves such entries unchanged. The `--keep-runnable` option records this reason for any file that would otherwise stop being runnable.
+
+A development ZIP build turns the manifests into the installer's `Protect` and `FileNote` commands, at the `; BCWB:CATALOGUE-PROTECTION` line in `src/BestClassicWB/BCWB`. To get the expected disk for a release gate after a protection change, apply the manifests to a copy of an earlier install:
+
+```powershell
+& $python tools/amiga_metadata.py expected-disk --installed "$review/previous.hdf" --output "$review/expected.hdf"
+```
+
+Reference disks installed before these values came from the archives no longer match the catalogue. Use a fresh install of the current development ZIP as the new reference.
+
+A manifest can mark a drawer with `"shared": true` to verify its metadata and listed files while allowing other owners' entries inside it. Timestamps and full system startup behavior need separate tests. Use these builds locally while the release packaging format is being evaluated.
 
 ## Rebuild from the archive cache
 
@@ -352,7 +374,9 @@ $fixture = 'tmp/baseline/update-candidates/benchtrash-1.80'
 ~~~
 
 The staged directory contains candidate.json, proposal.json, review.md, the
-archives, and candidate.hdf for a ready proposal. Read the review and the exact
+archives, and candidate.hdf for a ready proposal. Automatic preparation takes
+the protection and comment of each updated file from the new archive, and keeps
+the values of entries with a `protectionReason`. Read the review and the exact
 JSON diff before testing. An optional agent review can use those same files.
 The proposal directory is printed after preparation. Use package@version with
 verify or apply when a package has multiple proposals. Use --output during
@@ -381,10 +405,13 @@ absolute or relative to the repository root. Omitted keys keep their defaults.
 
 Prepare, verify, and apply use a clean checkout. If the commit, staged inputs,
 reference, or verification evidence changes, prepare or verify the applicable
-step again. Apply is explicit maintainer approval for the tested update and
+step again. The reference must match the current catalogue, so set `reference`
+to a fresh install of the current development ZIP. Apply is explicit maintainer approval for the tested update and
 requires a reproduced issue reference. It supports changed bytes at existing
-archive-backed paths with the same Amiga metadata. Use the candidate tools below
-for reviewed path or metadata changes.
+archive-backed paths. Protection and comments may change with them when the new
+values come from the archive or the content rule, and the development ZIP may
+then differ in the installer's generated protection commands. Use the candidate
+tools below for reviewed path or other metadata changes.
 
 Apply builds and compares the ZIP in an isolated worktree. On success it switches
 the current checkout to update/<package>-<version> (or --branch) and leaves the
@@ -437,7 +464,7 @@ An optional `holdUpdates` list records a reason and either an exact release `ver
 
 ## Prepare a candidate update
 
-Keep the candidate archives and a complete copy of the package manifest in a separate local folder. Set the candidate version and map selected archive members to installed paths. Record the SHA-256 of each archive and mapped file, and retain the Amiga protection and comment fields for every entry. Set `publisherDigest` in a candidate archive record when the publisher provides one. List each newly created drawer in `directories`. The candidate manifest defines the complete proposed package, so an omitted baseline entry is reported as a removal.
+Keep the candidate archives and a complete copy of the package manifest in a separate local folder. Set the candidate version and map selected archive members to installed paths. Record the SHA-256 of each archive and mapped file, and give every entry the Amiga protection and comment fields. A change that matches the value decided from the candidate archive needs no declaration. Set `publisherDigest` in a candidate archive record when the publisher provides one. List each newly created drawer in `directories`. The candidate manifest defines the complete proposed package, so an omitted baseline entry is reported as a removal.
 
 ```powershell
 $candidate = 'tmp/baseline/update-candidates/benchtrash-1.80'
@@ -448,7 +475,7 @@ $pilot = 'tmp/baseline/package-maintenance/benchtrash-replay'
 
 The preparer verifies the candidate bytes and compares the complete package map with a closed stock or development hardfile. Use the reference that matches the checkout’s package catalogue, and check staged manifests for BCWB changes made since they were prepared. The proposal records the reference disk’s SHA-256 and volume label. It reports path, content and Amiga metadata changes, changes to checked BCWB inputs, stock installer paths touched, and declared runtime dependency changes. Candidate manifests can list exact installed dependency paths under `dependencyChecks` with a Boolean `required` field. This checks path presence. Version and runtime compatibility are reviewed during candidate testing.
 
-Preserve protection bits and comments on existing files and drawers. Preserve the contents of existing Workbench `.info` files and other checked BCWB inputs, including settings. The command records differences under `guardedChanges` and blocks them unless the candidate manifest declares the exact change. For an intentional change, add an `intentionalChanges` entry with the literal installed path, the exact old and new values reported for the guarded fields, and a reason. Use `sha256` for an intentional content replacement. For example, an update that restores Shell execution could declare the following.
+Protection and comment changes to files are accepted when they match the archive or the content rule, and the review records `Taken from the package archive` or `Content rule`. Other values, drawer metadata, and a change that drops a `protectionReason` need a declaration. Preserve the contents of existing Workbench `.info` files and other checked BCWB inputs, including settings. The command records differences under `guardedChanges` and blocks them unless the candidate manifest declares the exact change. For an intentional change, add an `intentionalChanges` entry with the literal installed path, the exact old and new values reported for the guarded fields, and a reason. Use `sha256` for an intentional content replacement. For example, an update that restores Shell execution could declare the following.
 
 ```json
 {

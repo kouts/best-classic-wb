@@ -11,6 +11,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from amiga_metadata import decide
 from apply_update import clean_checkout, promote
 from candidate_update import build_overlay, verify_install
 from package import (
@@ -136,6 +137,10 @@ def automatic_manifest(baseline, version, asset, archives, scratch):
             raise ValueError(f"Expected an archive file at {entry['source']}. Supply a reviewed mapping.")
         entry.update(archive=name, sha256=sha256(path))
     candidate.update(version=version, archives={name: new_pin})
+    decisions = {decision.path: decision for decision in decide(candidate | {"files": members}, archives)}
+    for entry in members:
+        decision = decisions[entry["path"]]
+        entry.update(protection=decision.decided, comment=decision.comment)
     return candidate
 
 

@@ -8,8 +8,8 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from distribution import PAYLOAD
-from package import REPO, digest, load_package, relative_path, verified_sources
+from distribution import PAYLOAD, RELEASE_ROOT, protection_commands, split_protection
+from package import REPO, digest, load_manifest, load_package, relative_path, verified_sources
 
 
 def git(*args, repo=REPO, check=True, input=None):
@@ -45,11 +45,15 @@ def replacement_paths(package, candidate, proposal):
     if (delta["added"] or delta["removed"] or not delta["changed"]
             or baseline["directories"] != candidate["directories"] or old.keys() != new.keys()):
         raise ValueError("Apply requires an update that only replaces existing archive-backed files.")
+    decided = {
+        review["path"] for review in proposal.get("guardedChanges", []) if "decidedBy" in review
+    }
     paths = {}
     for change in delta["changed"]:
         before, after = change["before"], change["after"]
         path = before["path"]
-        if (set(change["fields"]) - {"bytes", "sha256"} or "sha256" not in change["fields"]
+        allowed = {"bytes", "sha256"} | ({"protection", "comment"} if path in decided else set())
+        if (set(change["fields"]) - allowed or "sha256" not in change["fields"]
                 or after["type"] != "file" or path.lower().endswith(".info")
                 or not old[path].get("archive") or not new[path].get("archive")):
             raise ValueError(f"Apply cannot promote this path or metadata change: {path}")
@@ -86,7 +90,15 @@ def build_distribution(worktree, stock_zip, cache, output):
     )
 
 
-def verify_zip_delta(baseline, candidate, expected):
+def verify_protection_block(before, after, catalogue):
+    old_head, _, old_tail = split_protection(before)
+    head, block, tail = split_protection(after)
+    commands = [command.encode("latin-1") for command in protection_commands(catalogue)]
+    if (head, tail) != (old_head, old_tail) or block != commands:
+        raise ValueError("The installer differs beyond the protection commands of the candidate catalogue.")
+
+
+def verify_zip_delta(baseline, candidate, expected, *, catalogue=None):
     def metadata(entry):
         return (entry.date_time, entry.compress_type, entry.comment, entry.extra,
                 entry.internal_attr, entry.external_attr, entry.create_system, entry.flag_bits)
@@ -99,7 +111,11 @@ def verify_zip_delta(baseline, candidate, expected):
             if metadata(old) != metadata(new):
                 raise ValueError(f"Development ZIP metadata changed: {old.filename}")
             old_bytes, new_bytes = before.read(old), after.read(new)
-            if old_bytes != new_bytes:
+            if old_bytes == new_bytes:
+                continue
+            if new.filename == RELEASE_ROOT + "BCWB" and catalogue is not None:
+                verify_protection_block(old_bytes, new_bytes, catalogue)
+            else:
                 changed[new.filename] = digest(new_bytes)
         if changed != expected:
             difference = sorted(name for name in changed.keys() | expected.keys()
@@ -144,7 +160,10 @@ def build_patch(worktree, scratch, package, candidate, proposal, run, stock_zip,
 
     candidate_zip = output / "BestClassicWB.zip"
     build_distribution(worktree, stock_zip, cache, candidate_zip)
-    verify_zip_delta(base_zip, candidate_zip, expected)
+    catalogue = [
+        entry for path in sorted((worktree / "packages").glob("*.json")) for entry in load_manifest(path)["files"]
+    ]
+    verify_zip_delta(base_zip, candidate_zip, expected, catalogue=catalogue)
     changed = set(git("diff", "--name-only", "-z", repo=worktree).stdout.decode("utf-8").split("\0")) - {""}
     if changed != {"packages/" + package + ".json", *expected}:
         raise ValueError(f"Unexpected tracked changes in the trial worktree: {sorted(changed)}")

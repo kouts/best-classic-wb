@@ -1,18 +1,24 @@
 from contextlib import redirect_stderr, redirect_stdout
-from io import StringIO
+from io import BytesIO, StringIO
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
+import amiga_metadata
+import apply_update
+import bcwb
 import candidate_update
+import distribution
 import package
 import prepare_update
 from prepare_update import compare, review_guarded_changes
 
 
 IGAME = "Programs/iGame/iGame"
+HUNK = b"\x00\x00\x03\xf3"
 
 
 def replacement(path, before, after):
@@ -27,9 +33,9 @@ class GuardedChangeTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "packages").mkdir()
-            (root / "binary").write_bytes(b"fixture")
+            (root / "binary").write_bytes(HUNK)
             package_file = {
-                "path": IGAME, "source": "binary", "sha256": package.digest(b"fixture"),
+                "path": IGAME, "source": "binary", "sha256": package.digest(HUNK),
                 "protection": 0, "comment": "",
             }
             baseline = {
@@ -47,6 +53,7 @@ class GuardedChangeTests(unittest.TestCase):
                 "igame", "--manifest", str(manifest), "--archives", str(root), "--reference", str(reference),
             ]
             with patch.object(package, "REPO", root), patch.object(prepare_update, "REPO", root):
+                # The content rule makes the staged program runnable, so mask 2 stays undeclared.
                 with redirect_stdout(StringIO()):
                     package.build(baseline, root, reference)
                     with patch("sys.argv", ["prepare_update.py", *flags, "--output", str(proposal)]):
@@ -175,6 +182,107 @@ class GuardedChangeTests(unittest.TestCase):
         self.assertEqual({conflict["kind"] for conflict in conflicts}, {
             "drawer_has_retained_children", "delete_protected",
         })
+
+
+class ArchiveFlagUpdateTests(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        (self.root / "packages").mkdir()
+        for target in (package, prepare_update):
+            patcher = patch.object(target, "REPO", self.root)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        flags = {"c/tool": {"mask": 0, "comment": None, "origin": "amiga"}}
+        patcher = patch.object(amiga_metadata, "archive_flags", return_value=flags)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        self.cache = self.root / "cache"
+        self.cache.mkdir()
+        old = self.archive(b"old program")
+        (self.cache / "old.zip").write_bytes(old)
+        self.baseline = {
+            "name": "Tool", "version": "1.0", "baseline": "2.1.12", "directories": [],
+            "archives": {"old.zip": {"url": "old", "sha256": package.digest(old), "extractor": "7zip"}},
+            "files": [{
+                "path": "C/Tool", "source": "C/Tool", "archive": "old.zip",
+                "sha256": package.digest(b"old program"), "protection": 2, "comment": "",
+            }],
+        }
+        (self.root / "packages/tool.json").write_text(json.dumps(self.baseline), encoding="utf-8")
+        self.reference = self.root / "reference.hdf"
+        with redirect_stdout(StringIO()):
+            package.build(self.baseline, self.cache, self.reference)
+
+    @staticmethod
+    def archive(content):
+        stream = BytesIO()
+        with ZipFile(stream, "w") as archive:
+            archive.writestr("C/Tool", content)
+        return stream.getvalue()
+
+    def candidate(self):
+        data = self.archive(b"new program")
+        asset = {"filename": "new.zip", "url": "new", "publisherDigest": None}
+        with patch.object(bcwb.update_report, "content", return_value=data):
+            return bcwb.automatic_manifest(self.baseline, "1.1", asset, self.cache, self.root)
+
+    def propose(self, candidate):
+        return prepare_update.prepare("tool", candidate, self.cache, self.reference)
+
+    def test_flags_from_the_new_archive_need_no_declaration(self):
+        candidate = self.candidate()
+        proposal = self.propose(candidate)
+
+        self.assertEqual(candidate["files"][0]["protection"], 0)
+        self.assertEqual(proposal["status"], "ready_for_review")
+        self.assertEqual(proposal["guardedChanges"][0]["reason"], "Taken from the package archive")
+        self.assertEqual(list(apply_update.replacement_paths("tool", candidate, proposal)), ["C/Tool"])
+
+    def test_a_hand_flag_is_blocked_and_cannot_be_applied(self):
+        candidate = self.candidate()
+        candidate["files"][0]["protection"] = 0x40
+        proposal = self.propose(candidate)
+
+        self.assertEqual(proposal["status"], "blocked")
+        self.assertEqual(proposal["guardedChanges"][0]["status"], "undeclared")
+        with self.assertRaisesRegex(ValueError, "metadata change"):
+            apply_update.replacement_paths("tool", candidate, proposal)
+
+    def test_dropping_a_reviewed_exception_stays_undeclared(self):
+        self.baseline["files"][0]["protectionReason"] = "Fails as runnable"
+        (self.root / "packages/tool.json").write_text(json.dumps(self.baseline), encoding="utf-8")
+        candidate = self.candidate()
+        self.assertEqual(candidate["files"][0]["protection"], 2)
+        del candidate["files"][0]["protectionReason"]
+        candidate["files"][0]["protection"] = 0
+
+        self.assertEqual(self.propose(candidate)["status"], "blocked")
+
+
+class InstallerDeltaTests(unittest.TestCase):
+    INSTALLER = distribution.RELEASE_ROOT + "BCWB"
+
+    def verify(self, installer, catalogue):
+        with TemporaryDirectory() as folder:
+            before, after = Path(folder) / "before.zip", Path(folder) / "after.zip"
+            old, _ = distribution.add_catalogue_protection(b"Copy\n; BCWB:CATALOGUE-PROTECTION\nEnd\n", [])
+            for path, content in ((before, old), (after, installer)):
+                with ZipFile(path, "w") as archive:
+                    archive.writestr(self.INSTALLER, content)
+            apply_update.verify_zip_delta(before, after, {}, catalogue=catalogue)
+
+    def test_only_the_block_of_the_candidate_catalogue_may_change(self):
+        catalogue = [{"path": "C/Tool", "protection": 0, "comment": ""}]
+        anchored = b"Copy\n; BCWB:CATALOGUE-PROTECTION\nEnd\n"
+        installer, _ = distribution.add_catalogue_protection(anchored, catalogue)
+
+        self.verify(installer, catalogue)
+        for changed in (installer.replace(b"End", b"Delete SYS:"), installer.replace(b"rwed", b"rwd")):
+            with self.subTest(installer=changed), self.assertRaisesRegex(ValueError, "candidate catalogue"):
+                self.verify(changed, catalogue)
 
 
 if __name__ == "__main__":

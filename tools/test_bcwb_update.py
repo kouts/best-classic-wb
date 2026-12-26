@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
+import amiga_metadata
 import apply_update
 import bcwb
 import package
@@ -665,7 +666,8 @@ class PreparationTests(unittest.TestCase):
             "files": [
                 {"path": "Libs/demo.library", "source": "Libs/demo.library", "archive": "old.zip",
                  "protection": 2, "comment": "Original comment", "sha256": "old"},
-                {"path": "Libs/demo.info", "source": "src/demo.info", "sha256": "keep"},
+                {"path": "Libs/demo.info", "source": "src/demo.info", "sha256": "keep",
+                 "protection": 2, "comment": ""},
             ],
         }
         stream = io.BytesIO()
@@ -675,12 +677,15 @@ class PreparationTests(unittest.TestCase):
         self.asset = {"filename": "new.zip", "url": "asset", "publisherDigest": "sha256:" + update_report.checksum(self.data)}
 
     def test_preserves_local_files_and_reuses_exact_member(self):
-        with patch.object(update_report, "content", return_value=self.data):
+        flags = {"libs/demo.library": {"mask": 2, "comment": "Archive comment", "origin": "amiga"}}
+        with patch.object(update_report, "content", return_value=self.data), \
+                patch.object(amiga_metadata, "archive_flags", return_value=flags):
             candidate = bcwb.automatic_manifest(self.package, "1.1", self.asset, self.root / "archives", self.root)
         self.assertEqual(candidate["version"], "1.1")
         self.assertEqual(candidate["files"][1], self.package["files"][1])
         self.assertEqual(candidate["files"][0], self.package["files"][0] | {
             "archive": "new.zip", "sha256": update_report.checksum(b"new executable"),
+            "comment": "Archive comment",
         })
         self.assertEqual(self.package["files"][0]["archive"], "old.zip")
 

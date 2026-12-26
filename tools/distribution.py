@@ -262,6 +262,17 @@ def add_catalogue_protection(contents, files):
     return b"".join(lines), len(commands)
 
 
+def split_protection(contents):
+    """Split a built installer around its generated protection commands."""
+    lines = contents.splitlines(keepends=True)
+    text = [line.rstrip(b"\r\n") for line in lines]
+    starts = [index for index, line in enumerate(text) if line == b"Resident C:Protect PURE"]
+    ends = [index for index, line in enumerate(text) if line == b"Resident Protect REMOVE"]
+    if len(starts) != 1 or len(ends) != 1 or starts[0] > ends[0]:
+        raise ValueError("Expected one generated protection block in the BCWB installer.")
+    return lines[:starts[0]], text[starts[0]:ends[0] + 1], lines[ends[0] + 1:]
+
+
 def catalogue_files():
     return [
         entry for path in sorted((REPO / "packages").glob("*.json"))

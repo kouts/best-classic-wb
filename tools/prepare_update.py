@@ -8,6 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from amiga_metadata import decide
 from distribution import DELETED_DESCRIPTORS, EXECUTE_TARGETS, OS_ORIGINS, RELEASE_HELP, disk_inventory
 from package import REPO, load_manifest, load_package, literal_operation_path, parents, relative_path, verified_sources
 
@@ -74,7 +75,28 @@ def case_rename(change):
     return change["before"]["path"].rsplit("/", 1)[-1] != change["after"]["path"].rsplit("/", 1)[-1]
 
 
-def review_guarded_changes(changes, checked_bcwb, declarations, *, removed=()):
+def decided_review(decision, after):
+    """Accept protection and comment values that match the decision for the candidate entry."""
+    values = {"protection": decision.decided, "comment": decision.comment}
+    if not after.keys() <= values.keys() or any(value != values[field] for field, value in after.items()):
+        return None
+    reason = {"archive": "Taken from the package archive", "rule": "Content rule"}.get(
+        decision.source, decision.detail,
+    )
+    return {"status": "declared", "reason": reason, "decidedBy": decision.source}
+
+
+def candidate_decisions(baseline, candidate, archive_dir):
+    """Decide the candidate flags, except where it silently drops a reviewed exception."""
+    dropped = {entry["path"] for entry in baseline["files"] if "protectionReason" in entry}
+    dropped -= {entry["path"] for entry in candidate["files"] if "protectionReason" in entry}
+    return {
+        decision.path: decision for decision in decide(candidate, archive_dir)
+        if decision.path not in dropped
+    }
+
+
+def review_guarded_changes(changes, checked_bcwb, declarations, *, removed=(), decisions=None):
     if not isinstance(declarations, list):
         raise ValueError("intentionalChanges must be a list of path-specific declarations.")
     declared = {}
@@ -129,6 +151,8 @@ def review_guarded_changes(changes, checked_bcwb, declarations, *, removed=()):
                 review.update(status="declared", reason=declaration["reason"])
             else:
                 review.update(status="differs", declaration=declaration)
+        elif decisions and path in decisions:
+            review.update(decided_review(decisions[path], actual["after"]) or {})
         reviews.append(review)
     reviews.extend(
         {"path": path, "status": "no_matching_change", "declaration": declaration}
@@ -237,8 +261,12 @@ def candidate_proposal(package, candidate, archive_dir, reference):
         entry["path"] for kind, entry in baseline_paths.values()
         if kind == "files" and "archive" not in entry
     }
+    decisions = {}
+    if any({"protection", "comment"} & set(change["fields"]) for change in delta["changed"]):
+        decisions = candidate_decisions(baseline, candidate, archive_dir)
     reviews = review_guarded_changes(
         delta["changed"], checked_bcwb, candidate.get("intentionalChanges", []), removed=delta["removed"],
+        decisions=decisions,
     )
     has_unreviewed_changes = any(review["status"] != "declared" for review in reviews)
     installer_paths = {
