@@ -8,7 +8,9 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from distribution import PAYLOAD, RELEASE_ROOT, protection_commands, split_protection
+from distribution import (
+    PAYLOAD, RELEASE_ROOT, payload_encodings, protection_commands, split_protection,
+)
 from package import REPO, digest, load_manifest, load_package, relative_path, verified_sources
 
 
@@ -99,16 +101,19 @@ def verify_protection_block(before, after, catalogue):
 
 
 def verify_zip_delta(baseline, candidate, expected, *, catalogue=None):
-    def metadata(entry):
+    def metadata(entry, encoding=None):
+        host, attributes = encoding or (entry.create_system, entry.external_attr)
         return (entry.date_time, entry.compress_type, entry.comment, entry.extra,
-                entry.internal_attr, entry.external_attr, entry.create_system, entry.flag_bits)
+                entry.internal_attr, attributes, host, entry.flag_bits)
 
     with ZipFile(baseline) as before, ZipFile(candidate) as after:
         if before.namelist() != after.namelist() or before.comment != after.comment:
             raise ValueError("Development ZIP layout or archive comment changed.")
+        encodings = payload_encodings(after.namelist(), catalogue or [])
         changed = {}
         for old, new in zip(before.infolist(), after.infolist(), strict=True):
-            if metadata(old) != metadata(new):
+            # Attributes may change only to the encoding of the candidate's catalogue entry.
+            if metadata(new) not in (metadata(old), metadata(old, encodings.get(new.filename))):
                 raise ValueError(f"Development ZIP metadata changed: {old.filename}")
             old_bytes, new_bytes = before.read(old), after.read(new)
             if old_bytes == new_bytes:

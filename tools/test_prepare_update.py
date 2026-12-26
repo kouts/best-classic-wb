@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 import amiga_metadata
 import apply_update
@@ -283,6 +283,24 @@ class InstallerDeltaTests(unittest.TestCase):
         for changed in (installer.replace(b"End", b"Delete SYS:"), installer.replace(b"rwed", b"rwd")):
             with self.subTest(installer=changed), self.assertRaisesRegex(ValueError, "candidate catalogue"):
                 self.verify(changed, catalogue)
+
+    def test_payload_attributes_may_change_only_to_the_candidate_encoding(self):
+        member = distribution.PAYLOAD + "C/Tool"
+        with TemporaryDirectory() as folder:
+            def shipment(name, host, mask):
+                path = Path(folder) / name
+                entry = ZipInfo(member)
+                entry.create_system, entry.external_attr = host, mask << 16
+                with ZipFile(path, "w") as archive:
+                    archive.writestr(entry, b"content")
+                return path
+
+            before = shipment("before.zip", 3, 0o100644)
+            catalogue = [{"path": "C/Tool", "protection": 0x20, "comment": ""}]
+
+            apply_update.verify_zip_delta(before, shipment("after.zip", 1, 0x20), {}, catalogue=catalogue)
+            with self.assertRaisesRegex(ValueError, "metadata changed"):
+                apply_update.verify_zip_delta(before, shipment("other.zip", 1, 0x40), {}, catalogue=catalogue)
 
 
 if __name__ == "__main__":

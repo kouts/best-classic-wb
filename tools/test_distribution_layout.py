@@ -99,6 +99,42 @@ HAND_PROTECTED = (
 )
 
 
+class ZipEncodingTests(unittest.TestCase):
+    def test_encodes_each_protection_class_for_amiga_unzip(self):
+        expected = {0x00: (3, 0o100755 << 16), 0x02: (3, 0o100644 << 16)}
+        expected.update({mask: (1, mask << 16) for mask in (0x01, 0x08, 0x20, 0x22, 0x40, 0x42, 0x80)})
+
+        self.assertEqual({mask: distribution.zip_encoding(mask) for mask in expected}, expected)
+
+    def test_lists_masks_the_zip_cannot_carry(self):
+        files = [{"path": "C/Tool", "protection": 0x20}, {"path": "C/Odd", "protection": 0x0F}]
+
+        self.assertEqual(distribution.zip_encoding(0x0F), (3, 0o100644 << 16))
+        self.assertEqual(distribution.unencodable_files(files), files[1:])
+
+    def test_layout_comparison_accepts_only_the_catalogue_encoding(self):
+        member, installer = distribution.PAYLOAD + "C/Tool", distribution.RELEASE_ROOT + "BCWB"
+        encodings = distribution.payload_encodings([member, installer], [{"path": "C/Tool", "protection": 0x20}])
+        with TemporaryDirectory() as folder:
+            def shipment(name, attributes):
+                path = Path(folder) / name
+                with ZipFile(path, "w") as archive:
+                    for filename in (member, installer):
+                        entry = ZipInfo(filename)
+                        entry.create_system, entry.external_attr = attributes.get(filename, (3, 0o100644 << 16))
+                        archive.writestr(entry, b"content")
+                return path
+
+            stock = shipment("stock.zip", {})
+            encoded = shipment("encoded.zip", {member: (1, 0x20 << 16)})
+
+            self.assertEqual(distribution.compare_zip(stock, encoded, encodings=encodings), 2)
+            for number, attributes in enumerate(({}, {member: (1, 0x40 << 16)},
+                                                 {member: (1, 0x20 << 16), installer: (1, 0x20 << 16)})):
+                with self.subTest(attributes=attributes), self.assertRaisesRegex(ValueError, "attributes differ"):
+                    distribution.compare_zip(stock, shipment(f"{number}.zip", attributes), encodings=encodings)
+
+
 class CatalogueProtectionTests(unittest.TestCase):
     def test_generates_commands_only_for_files_that_differ_from_the_copied_state(self):
         files = [

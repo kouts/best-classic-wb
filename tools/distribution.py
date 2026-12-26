@@ -43,6 +43,10 @@ RELOCATED_ICONS = {"Tools/Commodities/MenuTools.info", "WBStartup/ClickToFront.i
 DELETED_DESCRIPTORS = ("Devs/DataTypes/JPEG", "Devs/DataTypes/JPEG.info")
 EXECUTE_TARGETS = ("C/FBlit", "C/FText", "C/FPPrefs")
 PROTECTION_ANCHOR = b"; BCWB:CATALOGUE-PROTECTION"
+# ZIP host systems, and the masks Amiga UnZip 5.42 restores exactly from an Amiga-made entry.
+# It restores 0x00 from a Unix mode of 755 and 0x02 from 644.
+ZIP_AMIGA, ZIP_UNIX = 1, 3
+AMIGA_ENCODED = frozenset({0x01, 0x08, 0x20, 0x22, 0x40, 0x42, 0x80})
 RELEASE_HELP = {
     "Locale/Help/" + README + suffix: RELEASE_ROOT + README + suffix
     for suffix in ("", ".info")
@@ -82,6 +86,27 @@ def guest_name(path):
     # Stock Amiga UnZip retained UTF-8 filename bytes and discarded C1 controls.
     raw = path.encode("utf-8").decode("latin-1")
     return "".join(char for char in raw if not 0x80 <= ord(char) <= 0x9F)
+
+
+def zip_encoding(mask):
+    """Return the ZIP host system and external attributes that Amiga UnZip turns into a protection mask."""
+    if mask in AMIGA_ENCODED:
+        return ZIP_AMIGA, mask << 16
+    return ZIP_UNIX, (0o100755 if mask == 0x00 else 0o100644) << 16
+
+
+def unencodable_files(files):
+    """Catalogue files whose flags the ZIP cannot carry, which the installer must set."""
+    return [entry for entry in files if entry["protection"] not in AMIGA_ENCODED | {0x00, 0x02}]
+
+
+def payload_encodings(paths, files):
+    """Map each ZIP member that a catalogue entry owns to its encoding."""
+    members = payload_members(paths)
+    return {
+        members[entry["path"].lower()]: zip_encoding(entry["protection"])
+        for entry in files if entry["path"].lower() in members
+    }
 
 
 def payload_members(paths):
@@ -280,11 +305,12 @@ def catalogue_files():
     ]
 
 
-def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, removals=()):
+def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, removals=(), encodings=None):
     with ZipFile(expected) as stock, ZipFile(rebuilt) as candidate:
         a, b = layout_files(stock), layout_files(candidate)
         additions = additions or {}
         removals = set(removals)
+        encodings = encodings or {}
         stock_paths = set(stock.namelist())
         if (additions.keys() & stock_paths or not set(additions.values()) <= stock_paths
                 or not removals <= stock_paths
@@ -295,7 +321,8 @@ def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, remov
         for name in candidate.namelist():
             before = stock.getinfo(additions.get(name, name))
             after = candidate.getinfo(name)
-            if (before.external_attr, before.create_system, before.extra, before.flag_bits & 0x800) != (
+            host, attributes = encodings.get(name, (before.create_system, before.external_attr))
+            if (attributes, host, before.extra, before.flag_bits & 0x800) != (
                 after.external_attr, after.create_system, after.extra, after.flag_bits & 0x800
             ):
                 raise ValueError(f"ZIP attributes differ: {name}")
@@ -333,7 +360,15 @@ def build(stock_path, archive_dir, output, *, development=False):
                 f"Checkout paths differ from expected. Extra: {sorted(files - expected)}; "
                 f"missing: {sorted(expected - files)}"
             )
-        payload_members(layout)
+        encodings = payload_encodings(layout, catalogue_files()) if development else {}
+
+        def zip_entry(template, path):
+            entry = copy(template)
+            entry.filename = entry.orig_filename = path
+            if path in encodings:
+                entry.create_system, entry.external_attr = encodings[path]
+            return entry
+
         staged = scratch / output.name
         ledger = {}
         with ZipFile(staged, "x") as rebuilt:
@@ -360,18 +395,17 @@ def build(stock_path, archive_dir, output, *, development=False):
                 if not development and content != stock.read(path):
                     raise ValueError(f"Reconstructed contents differ from {BASELINE}: {path}")
                 ledger[path] = {**source, "sha256": digest(content)}
-                rebuilt.writestr(copy(entry), content)
+                rebuilt.writestr(zip_entry(entry, path), content)
             for path, donor in sorted(additions.items()):
                 if path in created:
                     content = b""
                 else:
                     content, source = replacements[path]
                     ledger[path] = {**source, "sha256": digest(content), "zipTemplate": donor}
-                entry = copy(stock.getinfo(donor))
-                entry.filename = entry.orig_filename = path
-                rebuilt.writestr(entry, content)
+                rebuilt.writestr(zip_entry(stock.getinfo(donor), path), content)
         count = compare_zip(
             stock_path, staged, check_contents=not development, additions=additions, removals=removals,
+            encodings=encodings,
         )
         staged_ledger = scratch / ledger_path.name
         write_json(staged_ledger, {
