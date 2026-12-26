@@ -276,7 +276,7 @@ class InstallerDeltaTests(unittest.TestCase):
             apply_update.verify_zip_delta(before, after, {}, catalogue=catalogue)
 
     def test_only_the_blocks_of_the_candidate_catalogue_may_change(self):
-        catalogue = [{"path": "C/LhA", "protection": 0, "comment": ""}]
+        catalogue = [{"path": "C/FBlit", "protection": 0, "comment": ""}]
         installer, _ = distribution.add_catalogue_protection(self.ANCHORED, catalogue, [])
 
         self.verify(installer, catalogue)

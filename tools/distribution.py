@@ -50,7 +50,7 @@ LEGACY_MARKERS = ("; Generated: old names", "; Generated: end of old names")
 PROTECTION_MARKERS = ("; Generated: flags and comments", "; Generated: end of flags and comments")
 # One file of each class the ZIP encodes. The installer reads their flags to see whether UnZip restored them.
 FLAG_SENTINELS = {
-    0x00: "C/LhA",
+    0x00: "C/FBlit",
     0x02: "Prefs/Env-Archive/Sys/Workbench.prefs",
     0x20: "C/WBRun",
     0x22: "Libs/icon.library",

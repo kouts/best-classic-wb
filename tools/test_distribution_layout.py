@@ -232,7 +232,7 @@ class CatalogueProtectionTests(unittest.TestCase):
 
     def test_checks_sentinels_before_the_copy_and_repairs_every_file_and_drawer_after_it(self):
         lines, counts = self.generate(
-            ("C/LhA", 0, ""), ("Devs/Data[1] (x)", 0, ""), ("C/WBRun", 0x20, 'Say "hi"'), ("C/None", 15, ""),
+            ("C/FBlit", 0, ""), ("Devs/Data[1] (x)", 0, ""), ("C/WBRun", 0x20, 'Say "hi"'), ("C/None", 15, ""),
             drawers=[{"path": "Devs", "protection": 0}],
         )
 
@@ -240,7 +240,7 @@ class CatalogueProtectionTests(unittest.TestCase):
             "Before",
             "; Generated: flag check",
             "Set BCWBRepairFlags 0",
-            'Set BCWBFlags `List BCWB_Files/C/LhA LFORMAT "%A"`',
+            'Set BCWBFlags `List BCWB_Files/C/FBlit LFORMAT "%A"`',
             'IF NOT "$BCWBFlags" EQ "----rwed"',
             "  Set BCWBRepairFlags 1",
             "ENDIF",
@@ -262,7 +262,7 @@ class CatalogueProtectionTests(unittest.TestCase):
             'FileNote "SYS:C/WBRun" "Say *"hi*""',
             'IF "$BCWBRepairFlags" EQ "1"',
             "  Resident C:Protect PURE",
-            '  Protect "SYS:C/LhA" FLAGS rwed',
+            '  Protect "SYS:C/FBlit" FLAGS rwed',
             '  Protect "SYS:C/None" FLAGS d',
             '  Protect "SYS:C/None" FLAGS -d',
             '  Protect "SYS:C/WBRun" FLAGS prwed',
@@ -318,7 +318,7 @@ class CatalogueProtectionTests(unittest.TestCase):
 
     def test_rejects_a_sentinel_with_another_protection(self):
         with self.assertRaisesRegex(ValueError, "sentinel"):
-            self.generate(("C/LhA", 2, ""), ("C/Tool", 0, ""))
+            self.generate(("C/FBlit", 2, ""), ("C/Tool", 0, ""))
 
     def test_formerly_hand_protected_files_stay_runnable(self):
         files = distribution.catalogue_files(distribution.catalogue_manifests())
