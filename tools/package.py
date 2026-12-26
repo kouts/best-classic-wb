@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import subprocess
 import sys
@@ -43,6 +44,13 @@ def seven_zip_program():
     return shutil.which("7z.exe") or str(
         Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "7-Zip" / "7z.exe"
     )
+
+
+def seven_zip_name(name, encoding):
+    """Return the host file name 7-Zip creates for an LhA member name."""
+    raw = name.encode(encoding)
+    # Windows 7-Zip decodes the bytes with the OEM code page; elsewhere it writes them unchanged.
+    return raw.decode("oem", errors="replace") if os.name == "nt" else os.fsdecode(raw)
 
 
 def archive_members(path, extractor, *, timeout=None):
@@ -212,6 +220,22 @@ def unpack_archives(data, archive_dir, scratch):
     return extracted
 
 
+def windows_name(path):
+    """Compare names as 7-Zip leaves them on Windows: any case, "_" for what NTFS rejects."""
+    return "/".join(re.sub(r'[<>:"|?*]|[. ]$', "_", part) for part in path.parts).casefold()
+
+
+def windows_named_path(root, source):
+    """Find a member that the manifest names as it appears after extraction on Windows."""
+    matches = [
+        path for path in root.rglob("*")
+        if path.is_file() and windows_name(path.relative_to(root)) == windows_name(source)
+    ]
+    if len(matches) != 1:
+        raise FileNotFoundError(f"Expected one archive file for {source} in {root}")
+    return matches[0]
+
+
 def verified_sources(data, archive_dir, scratch):
     extracted = unpack_archives(data, archive_dir, scratch)
     archives = data["archives"] | data.get("nestedArchives", {})
@@ -221,10 +245,10 @@ def verified_sources(data, archive_dir, scratch):
         source = relative_path(entry["source"])
         archive_options = archives.get(archive, {})
         if archive_options.get("extractor") == "7zip" and "memberEncoding" in archive_options:
-            # 7-Zip decodes LhA names with the Windows OEM code page.
-            encoding = archive_options["memberEncoding"]
-            source = relative_path(source.as_posix().encode(encoding).decode("oem", errors="replace"))
+            source = relative_path(seven_zip_name(source.as_posix(), archive_options["memberEncoding"]))
         path = root / source
+        if archive is not None and not path.is_file():
+            path = windows_named_path(root, source)
         content = path.read_bytes()
         transform = entry.get("sourceTransform")
         if transform == "setvnc-decode":
