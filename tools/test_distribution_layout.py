@@ -1,13 +1,14 @@
 from contextlib import redirect_stdout
-from io import StringIO
+from io import BytesIO, StringIO
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile, ZipInfo
 
 import distribution
+import fix_installed_names
 import package
 
 
@@ -135,6 +136,90 @@ class ZipEncodingTests(unittest.TestCase):
                                                  {member: (1, 0x20 << 16), installer: (1, 0x20 << 16)})):
                 with self.subTest(attributes=attributes), self.assertRaisesRegex(ValueError, "attributes differ"):
                     distribution.compare_zip(stock, shipment(f"{number}.zip", attributes), encodings=encodings)
+
+
+class NameEncodingTests(unittest.TestCase):
+    MEMBER = distribution.PAYLOAD + "Catalogs/fran\u00e7ais/x"
+
+    def shipment(self, entry_type):
+        stream = BytesIO()
+        with ZipFile(stream, "w") as archive:
+            entry = entry_type(self.MEMBER)
+            entry.flag_bits = distribution.ZIP_UTF8
+            archive.writestr(entry, b"content")
+        return stream
+
+    def test_writes_latin_1_names_without_the_utf_8_flag(self):
+        # Pins the private ZipInfo method that AmigaZipInfo overrides.
+        stream = self.shipment(distribution.AmigaZipInfo)
+        raw = self.MEMBER.encode("latin-1")
+
+        self.assertEqual(stream.getvalue().count(raw), 2)  # Local header and central directory.
+        with distribution.open_shipment(stream) as archive:
+            (entry,) = archive.infolist()
+            self.assertEqual((entry.filename, entry.flag_bits & distribution.ZIP_UTF8), (self.MEMBER, 0))
+            self.assertEqual(archive.read(entry), b"content")
+
+    def test_rejects_a_name_amiga_unzip_would_shorten(self):
+        with self.assertRaisesRegex(ValueError, "drops bytes"):
+            distribution.AmigaZipInfo("a\x85b")._encodeFilenameFlags()
+
+    def test_development_keeps_spellings_and_stock_keeps_the_2_1_12_names(self):
+        for installed_name, expected in ((distribution.amiga_name, "catalogs/fran\u00e7ais/x"),
+                                         (distribution.guest_name, "catalogs/fran\u00e3\u00a7ais/x")):
+            with self.subTest(installed_name=installed_name.__name__):
+                self.assertEqual(distribution.payload_members([self.MEMBER], installed_name),
+                                 {expected: self.MEMBER})
+
+    def test_layout_comparison_requires_amiga_names_in_development_builds(self):
+        with TemporaryDirectory() as folder:
+            stock, amiga = Path(folder) / "stock.zip", Path(folder) / "amiga.zip"
+            stock.write_bytes(self.shipment(ZipInfo).getvalue())
+            amiga.write_bytes(self.shipment(distribution.AmigaZipInfo).getvalue())
+
+            self.assertEqual(distribution.compare_zip(stock, amiga, amiga_names=True), 1)
+            with self.assertRaisesRegex(ValueError, "attributes differ"):
+                distribution.compare_zip(stock, stock, amiga_names=True)
+
+
+# Every language of AmigaOS 3.2, as Locale/Languages names it.
+OS_LANGUAGES = (
+    "czech", "dansk", "deutsch", "english_british", "espa\u00f1ol", "fran\u00e7ais", "greek", "italiano",
+    "nederlands", "norsk", "polski", "portugu\u00eas", "russian", "srpski", "svenska", "t\u00fcrk\u00e7e",
+)
+
+
+class InstalledNameTests(unittest.TestCase):
+    def test_language_drawers_are_spelled_as_amigados_matches_them(self):
+        # AmigaDOS ignores case, and some archives capitalise their drawers.
+        spellings = {name.casefold(): language for language in OS_LANGUAGES
+                     for name in (language, distribution.guest_name(language))}
+        drawers = distribution.catalogue_drawers(distribution.catalogue_manifests())
+        paths = [PurePosixPath(entry["path"]) for entry in drawers]
+
+        self.assertEqual([
+            str(path) for path in paths
+            if path.parent.name.casefold() == "catalogs"
+            and spellings.get(path.name.casefold(), path.name).casefold() != path.name.casefold()
+        ], [])
+
+    def test_catalogue_has_no_name_left_to_migrate(self):
+        names = fix_installed_names.garbled_names(distribution.tracked_sources())
+
+        for manifest in sorted((package.REPO / "packages").glob("*.json")):
+            with self.subTest(package=manifest.stem):
+                self.assertEqual(fix_installed_names.rename_paths(manifest.read_text(encoding="utf-8"), names)[1], 0)
+
+    def test_migration_renames_only_old_installed_paths_and_keeps_the_formatting(self):
+        names = fix_installed_names.garbled_names([distribution.PAYLOAD + "Docs/Espa\u00f1ol/a.txt", "src/x"])
+        manifest = ('{"updates": {"memberSources": {"Docs/Espa\u00c3\u00b1ol/a.txt": {}}},\n'
+                    ' "files": [{"path": "Docs/Espa\u00c3\u00b1ol/a.txt",  "source": "Espa\u00f1ol/a.txt"}],\n'
+                    ' "directories": [{"path":"Docs/Espa\u00c3\u00b1ol"}]}\n')
+
+        renamed, count = fix_installed_names.rename_paths(manifest, names)
+
+        self.assertEqual(count, 3)
+        self.assertEqual(renamed, manifest.replace("\u00c3\u00b1", "\u00f1"))
 
 
 class CatalogueProtectionTests(unittest.TestCase):

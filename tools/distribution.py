@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 from amitools.fs.ProtectFlags import ProtectFlags
 
@@ -58,6 +58,7 @@ FLAG_SENTINELS = {
 # ZIP host systems, and the masks Amiga UnZip 5.42 restores exactly from an Amiga-made entry.
 # It restores 0x00 from a Unix mode of 755 and 0x02 from 644.
 ZIP_AMIGA, ZIP_UNIX = 1, 3
+ZIP_UTF8 = 0x800
 AMIGA_ENCODED = frozenset({0x01, 0x08, 0x20, 0x22, 0x40, 0x42, 0x80})
 RELEASE_HELP = {
     "Locale/Help/" + README + suffix: RELEASE_ROOT + README + suffix
@@ -94,6 +95,30 @@ def tracked_sources():
     return set(result.stdout.decode("utf-8").rstrip("\0").split("\0"))
 
 
+class AmigaZipInfo(ZipInfo):
+    """A development ZIP entry, whose name is stored as the bytes the Amiga is to get.
+
+    Amiga UnZip 5.42 copies a name without the UTF-8 flag unchanged. Python always sets the
+    flag, so this overrides a private CPython method, which a unit test pins.
+    """
+    __slots__ = ()
+
+    def _encodeFilenameFlags(self):
+        if any("\x80" <= char <= "\x9f" for char in self.filename):
+            raise ValueError(f"Amiga UnZip drops bytes of this name: {self.filename!r}")
+        return self.filename.encode("latin-1"), self.flag_bits & ~ZIP_UTF8
+
+
+def open_shipment(path):
+    """Read a ZIP, taking a name without the UTF-8 flag as ISO-8859-1."""
+    return ZipFile(path, metadata_encoding="latin-1")
+
+
+def amiga_name(path):
+    """Return the installed spelling of a payload path in a development build."""
+    return path
+
+
 def guest_name(path):
     # Stock Amiga UnZip retained UTF-8 filename bytes and discarded C1 controls.
     raw = path.encode("utf-8").decode("latin-1")
@@ -114,19 +139,20 @@ def unencodable_files(files):
 
 def payload_encodings(paths, files):
     """Map each ZIP member that a catalogue entry owns to its encoding."""
-    members = payload_members(paths)
+    members = payload_members(paths, amiga_name)
     return {
         members[entry["path"].lower()]: zip_encoding(entry["protection"])
         for entry in files if entry["path"].lower() in members
     }
 
 
-def payload_members(paths):
+def payload_members(paths, installed_name=guest_name):
+    """Map each payload member by its lowercased installed path; by default, as in a stock build."""
     result = {}
     for member in paths:
         if not member.startswith(PAYLOAD):
             continue
-        target = guest_name(member.removeprefix(PAYLOAD).rstrip("/")).lower()
+        target = installed_name(member.removeprefix(PAYLOAD).rstrip("/")).lower()
         if target in result:
             raise ValueError(f"Duplicate Amiga payload path: {member}")
         result[target] = member
@@ -134,7 +160,7 @@ def payload_members(paths):
 
 
 def directory_additions(catalogue, stock_dirs, additions):
-    donors = payload_members(stock_dirs)
+    donors = payload_members(stock_dirs, amiga_name)
     created = {}
     for package_id, package in catalogue.items():
         for entry in package["directories"]:
@@ -146,8 +172,6 @@ def directory_additions(catalogue, stock_dirs, additions):
             donor = donors.get(relative_path(template).as_posix().lower())
             if additions is None or donor is None or path.lower() in donors or member in created:
                 raise ValueError(f"Invalid development ZIP drawer or template: {path}")
-            if guest_name(path) != path:
-                raise ValueError(f"New ZIP drawer spelling does not survive Amiga UnZip: {path}")
             additions[member] = donor
             created[member] = {
                 "package": package_id, "installedPath": path, "zipTemplate": donor,
@@ -160,9 +184,10 @@ def directory_additions(catalogue, stock_dirs, additions):
     return created
 
 
-def catalogue_contents(archive_dir, temporary, members, stock_dirs, *, additions=None, removals=None):
+def catalogue_contents(archive_dir, temporary, members, stock_dirs, *, installed_name,
+                       additions=None, removals=None):
     catalogue = {path.stem: load_package(path.stem) for path in sorted((REPO / "packages").glob("*.json"))}
-    stock_paths = members | payload_members(stock_dirs)
+    stock_paths = members | payload_members(stock_dirs, installed_name)
     for package_id, package in catalogue.items():
         if package["baseline"] != BASELINE:
             raise ValueError(f"{package_id} targets a different baseline.")
@@ -179,7 +204,7 @@ def catalogue_contents(archive_dir, temporary, members, stock_dirs, *, additions
         scratch = temporary / package_id
         scratch.mkdir()
         for entry, content in verified_sources(package, archive_dir, scratch):
-            path = entry["path"]
+            path = installed_name(entry["path"])
             target = path.lower()
             rename_from = entry.get("developmentZipRenameFrom")
             if rename_from and (removals is None or target in members):
@@ -202,8 +227,6 @@ def catalogue_contents(archive_dir, temporary, members, stock_dirs, *, additions
                         or (REPO / member).read_bytes() != content):
                     raise ValueError(f"Invalid development ZIP input or template: {member}")
                 if needs_metadata:
-                    if guest_name(path) != path:
-                        raise ValueError(f"New ZIP file spelling does not survive Amiga UnZip: {path}")
                     metadata[member] = {field: entry[field] for field in ("protection", "comment")}
                     metadata[member]["installedPath"] = path
                 additions[member] = donor
@@ -379,8 +402,9 @@ def catalogue_drawers(manifests):
     return list(drawers.values())
 
 
-def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, removals=(), encodings=None):
-    with ZipFile(expected) as stock, ZipFile(rebuilt) as candidate:
+def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, removals=(), encodings=None,
+                amiga_names=False):
+    with open_shipment(expected) as stock, open_shipment(rebuilt) as candidate:
         a, b = layout_files(stock), layout_files(candidate)
         additions = additions or {}
         removals = set(removals)
@@ -396,8 +420,9 @@ def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, remov
             before = stock.getinfo(additions.get(name, name))
             after = candidate.getinfo(name)
             host, attributes = encodings.get(name, (before.create_system, before.external_attr))
-            if (attributes, host, before.extra, before.flag_bits & 0x800) != (
-                after.external_attr, after.create_system, after.extra, after.flag_bits & 0x800
+            utf8 = 0 if amiga_names else before.flag_bits & ZIP_UTF8
+            if (attributes, host, before.extra, utf8) != (
+                after.external_attr, after.create_system, after.extra, after.flag_bits & ZIP_UTF8
             ):
                 raise ValueError(f"ZIP attributes differ: {name}")
             if check_contents and name in a and stock.read(name) != candidate.read(name):
@@ -413,7 +438,8 @@ def build(stock_path, archive_dir, output, *, development=False):
     if output.exists() or ledger_path.exists():
         raise FileExistsError("Choose an unused output name.")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=output.parent) as scratch, ZipFile(stock_path) as stock:
+    installed_name = amiga_name if development else guest_name
+    with TemporaryDirectory(dir=output.parent) as scratch, open_shipment(stock_path) as stock:
         scratch = Path(scratch)
         members = layout_files(stock)
         files = tracked_sources()
@@ -421,7 +447,8 @@ def build(stock_path, archive_dir, output, *, development=False):
         removals = set()
         stock_drawers = {entry.filename for entry in stock.infolist() if entry.is_dir()}
         replacements, created, metadata = catalogue_contents(
-            archive_dir, scratch, payload_members(members), stock_drawers,
+            archive_dir, scratch, payload_members(members, installed_name), stock_drawers,
+            installed_name=installed_name,
             additions=additions if development else None, removals=removals if development else None,
         )
         layout = (set(stock.namelist()) - removals) | additions.keys()
@@ -441,6 +468,8 @@ def build(stock_path, archive_dir, output, *, development=False):
         def zip_entry(template, path):
             entry = copy(template)
             entry.filename = entry.orig_filename = path
+            if development:
+                entry.__class__ = AmigaZipInfo
             if path in encodings:
                 entry.create_system, entry.external_attr = encodings[path]
             return entry
@@ -454,7 +483,7 @@ def build(stock_path, archive_dir, output, *, development=False):
                 if path in removals:
                     continue
                 if entry.is_dir():
-                    rebuilt.writestr(copy(entry), b"")
+                    rebuilt.writestr(zip_entry(entry, path), b"")
                     continue
                 if path in replacements:
                     content, source = replacements[path]
@@ -485,7 +514,7 @@ def build(stock_path, archive_dir, output, *, development=False):
                 rebuilt.writestr(zip_entry(stock.getinfo(donor), path), content)
         count = compare_zip(
             stock_path, staged, check_contents=not development, additions=additions, removals=removals,
-            encodings=encodings,
+            encodings=encodings, amiga_names=development,
         )
         staged_ledger = scratch / ledger_path.name
         write_json(staged_ledger, {
@@ -638,7 +667,7 @@ def verify_ownership(installed, trace, removed):
         package = load_package(manifest.stem)
         for key in ("files", "directories"):
             for entry in package[key]:
-                path = entry["path"]
+                path = guest_name(entry["path"])
                 expected_type = "file" if key == "files" else "directory"
                 if installed[path]["type"] != expected_type or any(
                     installed[path].get(field) != entry.get(field)

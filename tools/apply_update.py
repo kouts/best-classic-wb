@@ -6,10 +6,9 @@ import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
 
 from distribution import (
-    PAYLOAD, RELEASE_ROOT, catalogue_drawers, catalogue_files, generated_blocks, payload_encodings,
+    PAYLOAD, RELEASE_ROOT, catalogue_drawers, catalogue_files, generated_blocks, open_shipment, payload_encodings,
     split_protection,
 )
 from package import REPO, digest, load_manifest, load_package, relative_path, verified_sources
@@ -106,7 +105,7 @@ def verify_zip_delta(baseline, candidate, expected, *, catalogue=None, drawers=(
         return (entry.date_time, entry.compress_type, entry.comment, entry.extra,
                 entry.internal_attr, attributes, host, entry.flag_bits)
 
-    with ZipFile(baseline) as before, ZipFile(candidate) as after:
+    with open_shipment(baseline) as before, open_shipment(candidate) as after:
         if before.namelist() != after.namelist() or before.comment != after.comment:
             raise ValueError("Development ZIP layout or archive comment changed.")
         encodings = payload_encodings(after.namelist(), catalogue or [])
