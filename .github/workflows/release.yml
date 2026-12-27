@@ -29,10 +29,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - name: Load the locally verified release ZIP
-        run: |
-          node tools/release_asset.mjs verify
-          cp release/BestClassicWB.zip BestClassicWB.zip
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
       - name: Install release tooling

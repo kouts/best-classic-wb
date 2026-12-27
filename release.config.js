@@ -9,6 +9,7 @@ module.exports = {
   plugins: [
     "@semantic-release/commit-analyzer",
     "@semantic-release/release-notes-generator",
+    "./tools/prepare_release_asset.cjs",
     [
       "@semantic-release/changelog",
       {
