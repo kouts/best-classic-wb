@@ -341,3 +341,42 @@ class CatalogueProtectionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class SourceBuildTests(unittest.TestCase):
+    def test_build_uses_manifest_flags_and_checked_out_case_without_reference_zip(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "packages").mkdir()
+            payload_path = distribution.PAYLOAD + "Tools/Foo"
+            installer_path = distribution.RELEASE_ROOT + "BCWB"
+            installer = (b'; BCWB:FLAG-CHECK\nCOPY "BCWB_Files" TO SYS: ALL BUF 10\n'
+                         b'; BCWB:LEGACY-NAMES\n; BCWB:CATALOGUE-PROTECTION\n')
+            for path, content in ((payload_path, b"tool"), (installer_path, installer)):
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(content)
+            data = {"baseline": distribution.BASELINE, "archives": {},
+                    "directories": [{"path": "Tools/Empty", "protection": 0, "comment": ""}],
+                    "files": [{"path": "Tools/foo", "source": "unused", "protection": 0,
+                               "comment": "", "sha256": package.digest(b"tool")}]}
+            (root / "packages/test.json").write_text(json.dumps(data))
+            output = root / "out.zip"
+            with (patch.object(distribution, "REPO", root), patch.object(package, "REPO", root),
+                  patch.object(distribution, "tracked_sources", return_value={payload_path, installer_path}),
+                  patch.object(distribution, "FLAG_SENTINELS", {0: "Tools/foo"}),
+                  redirect_stdout(StringIO())):
+                distribution.build_from_sources(output)
+                with ZipFile(output, metadata_encoding="latin-1") as archive:
+                    self.assertEqual(archive.read(payload_path), b"tool")
+                    self.assertIn(distribution.PAYLOAD + "Tools/Empty/", archive.namelist())
+                    self.assertEqual((archive.getinfo(payload_path).create_system,
+                                      archive.getinfo(payload_path).external_attr), distribution.zip_encoding(0))
+                    self.assertIn(b'MakeDir "SYS:Tools/Empty"', archive.read(installer_path))
+                ledger = json.loads(output.with_suffix('.sources.json').read_text())
+                self.assertEqual(ledger['files'][payload_path]['package'], 'test')
+                second = root / "second.zip"
+                distribution.build_from_sources(second)
+                self.assertEqual(output.read_bytes(), second.read_bytes())
+                (root / payload_path).write_bytes(b"corrupt")
+                with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                    distribution.build_from_sources(root / "bad.zip")

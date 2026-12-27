@@ -46,6 +46,16 @@ You don't need to unpack into RAM Disk. Unpack onto a hard-disk partition instea
 
 You can also install onto an Amiga hardfile or drive in WinUAE: boot a clean AmigaOS 3.2.2.1 installation, make the ZIP available to it, and follow the same Amiga UnZip and installer steps above. Back up a physical drive before connecting it to WinUAE, and verify that you selected the correct drive. Test the prepared system on the target Amiga as well, since emulator testing cannot establish compatibility with every hardware configuration.
 
+## Building a test ZIP
+
+Install the Python dependencies with `python -m pip install -r tools/package-requirements.txt`, then run from the project root:
+
+```sh
+python tools/distribution.py build --output tmp/winuae-mount/BestClassicWB.zip
+```
+
+The builder reads the checked-out `src` files and package manifests, verifies payload checksums, and writes a ZIP plus a `.sources.json` ledger. Choose an unused output name, or move both files from a previous build first. For a WinUAE directory mount, copy `src/BestClassicWB/BCWB_Files/C/unzip` to that directory as `UnZip`.
+
 ## Thanks to
 
 `Bloodwych` for creating ClassicWB (http://classicwb.abime.net/).  

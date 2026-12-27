@@ -10,9 +10,11 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from amitools.fs.ProtectFlags import ProtectFlags
+from amitools.fs.FSString import FSString
+from package import metadata
 
 from package import (
     ADFSVolume, BlkDevFactory, REPO, digest, literal_operation_path, load_package, relative_path,
@@ -459,6 +461,151 @@ def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, remov
     return len(b)
 
 
+def build_from_sources(output):
+    """Build the current distribution from checked-out files and catalogue metadata."""
+    ledger_path = output.with_suffix(".sources.json")
+    if output.suffix.lower() != ".zip":
+        raise ValueError("The output filename must end in .zip.")
+    if output.exists() or ledger_path.exists():
+        raise FileExistsError("Choose an unused output name.")
+
+    package_paths = sorted((REPO / "packages").glob("*.json"))
+    packages = [(path.stem, load_package(path.stem)) for path in package_paths]
+    manifests = [package for _, package in packages]
+    files = catalogue_files(manifests)
+    drawers = catalogue_drawers(manifests)
+    package_by_path = {entry["path"].lower(): name for name, package in packages for entry in package["files"]}
+    tracked = tracked_sources()
+    payload = {path.lower(): path for path in tracked if path.startswith(PAYLOAD)}
+    if len(payload) != sum(path.startswith(PAYLOAD) for path in tracked):
+        raise ValueError("Duplicate case-insensitive payload paths in src.")
+    owners = {}
+    for entry in files:
+        key = (PAYLOAD + relative_path(entry["path"]).as_posix()).lower()
+        if key in owners:
+            raise ValueError(f"Duplicate package ownership: {entry['path']}")
+        if key not in payload:
+            raise ValueError(f"Missing checked-out payload: {entry['path']}")
+        path = payload[key]
+        content = (REPO / path).read_bytes()
+        if digest(content) != entry["sha256"]:
+            raise ValueError(f"File checksum mismatch: {path}")
+        owners[key] = entry
+    if payload.keys() != owners.keys():
+        raise ValueError(f"Unowned checked-out payload: {sorted(payload.keys() - owners.keys())}")
+
+    # Derive all parents, retaining the checked-out case, and include explicitly
+    # declared empty drawers. Amiga filenames are compared case-insensitively.
+    directories = {"src": "src/"}
+    for path in sorted(tracked):
+        for parent in PurePosixPath(path).parents:
+            if parent.parts and str(parent) != "src":
+                directories.setdefault(str(parent).lower(), str(parent) + "/")
+    for entry in drawers:
+        path = PAYLOAD + relative_path(entry["path"]).as_posix()
+        for parent in (PurePosixPath(path), *PurePosixPath(path).parents):
+            if parent.parts and str(parent).startswith(PAYLOAD.rstrip("/")):
+                directories.setdefault(str(parent).lower(), str(parent) + "/")
+
+    installer = RELEASE_ROOT + "BCWB"
+    if installer not in tracked:
+        raise ValueError("Missing BCWB installer")
+    # Default drawer flags are carried by the ZIP. Explicitly create empty
+    # drawers (COPY may omit them) and apply non-default drawer metadata.
+    declared_drawers = [entry for manifest in manifests for entry in manifest["directories"]]
+    all_paths = [entry["path"].lower() for entry in files + declared_drawers]
+    metadata = {}
+    for entry in declared_drawers:
+        prefix = entry["path"].lower() + "/"
+        empty = not any(path.startswith(prefix) for path in all_paths)
+        if empty or entry["protection"] != 0 or entry.get("comment", ""):
+            metadata[PAYLOAD + entry["path"] + "/"] = {
+                "installedPath": entry["path"], "protection": entry["protection"],
+                "comment": entry.get("comment", ""),
+            }
+    ledger = {}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as scratch:
+        staged = Path(scratch) / output.name
+        with ZipFile(staged, "x") as archive:
+            for path in sorted(directories.values()):
+                info = AmigaZipInfo(path, (1980, 1, 1, 0, 0, 0))
+                info.create_system, info.external_attr = ZIP_UNIX, (0o40755 << 16) | 0x10
+                archive.writestr(info, b"")
+            for path in sorted(tracked):
+                content = (REPO / path).read_bytes()
+                entry = owners.get(path.lower())
+                source = {"kind": "package" if entry else "installer_assets", "source": path}
+                if entry:
+                    source.update(package=package_by_path[entry["path"].lower()],
+                                  installedPath=entry["path"], archive=entry.get("archive"))
+                if path == installer:
+                    if metadata:
+                        content = add_install_metadata(content, metadata)
+                    content, parts = add_catalogue_protection(content, files, drawers)
+                    source["metadataEntries"] = sorted(metadata)
+                    source["protection"] = {**parts, "sentinels": list(flag_sentinels(files).values()),
+                                            "unencodable": [e["path"] for e in unencodable_files(files)]}
+                info = AmigaZipInfo(path, (1980, 1, 1, 0, 0, 0))
+                info.create_system, info.external_attr = zip_encoding(entry["protection"] if entry else 2)
+                info.compress_type = ZIP_DEFLATED
+                archive.writestr(info, content)
+                ledger[path] = {**source, "sha256": digest(content)}
+        write_json(Path(scratch) / ledger_path.name, {
+            "development": True, "packageFiles": len(owners), "files": ledger,
+            "directories": sorted(directories.values()),
+        })
+        staged.replace(output)
+        (Path(scratch) / ledger_path.name).replace(ledger_path)
+    print(f"Built {len(tracked)} files from src and package manifests: {output}")
+
+
+def build_hdf_from_sources(output):
+    """Create an Amiga installer filesystem using the verified source build."""
+    if output.suffix.lower() != ".hdf":
+        raise ValueError("The output filename must end in .hdf.")
+    if output.exists():
+        raise FileExistsError("Choose an unused output name.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    manifests = catalogue_manifests()
+    files = {entry["path"].lower(): entry for entry in catalogue_files(manifests)}
+    drawers = {entry["path"].lower(): entry for entry in catalogue_drawers(manifests)}
+    with TemporaryDirectory(dir=output.parent) as scratch:
+        scratch = Path(scratch)
+        zip_path = scratch / "source.zip"
+        build_from_sources(zip_path)
+        with open_shipment(zip_path) as archive:
+            entries = archive.infolist()
+            paths = [PurePosixPath(entry.filename.rstrip("/")) for entry in entries]
+            blocks = sum((entry.file_size + 511) // 512 for entry in entries)
+            cylinders = max(512, (blocks + (blocks + 59) // 60 + 4 * len(entries) + 255) // 32)
+            stage = scratch / "installer.hdf"
+            device = BlkDevFactory().create(str(stage), force=False, options={"chs": f"{cylinders},1,32"})
+            try:
+                volume = ADFSVolume(device)
+                volume.create(FSString("BCWBInstall"), is_ffs=True,
+                              is_longname=any(len(part.encode("latin-1")) > 30 for path in paths for part in path.parts))
+                nodes = {PurePosixPath("."): volume.get_root_dir()}
+                for entry in sorted((e for e in entries if e.is_dir()), key=lambda e: (e.filename.count("/"), e.filename)):
+                    path = PurePosixPath(entry.filename.rstrip("/"))
+                    rel = entry.filename.removeprefix(PAYLOAD).rstrip("/").lower()
+                    item = drawers.get(rel) if entry.filename.startswith(PAYLOAD) else None
+                    info = metadata({"protection": item["protection"], "comment": item.get("comment", "")}) if item else None
+                    nodes[path] = nodes[path.parent].create_dir(FSString(path.name), info)
+                for entry in entries:
+                    if entry.is_dir(): continue
+                    path = PurePosixPath(entry.filename)
+                    rel = entry.filename.removeprefix(PAYLOAD).lower()
+                    item = files.get(rel) if entry.filename.startswith(PAYLOAD) else None
+                    info = metadata({"protection": item["protection"], "comment": item.get("comment", "")}) if item else metadata({"protection": 2, "comment": ""})
+                    nodes[path.parent].create_file(FSString(path.name), archive.read(entry), info).flush()
+                volume.close()
+            finally:
+                device.close()
+        stage.replace(output)
+    print(f"Built installer hardfile {output}")
+
+
 def build(stock_path, archive_dir, output, *, development=False):
     stock_layout(stock_path)
     ledger_path = output.with_suffix(".sources.json")
@@ -790,23 +937,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     build_args = commands.add_parser("build")
-    build_args.add_argument("--stock-zip", type=Path, required=True)
-    build_args.add_argument("--archives", type=Path, required=True)
+    build_args.add_argument("--stock-zip", type=Path, help="legacy reference build")
+    build_args.add_argument("--archives", type=Path, help="package archives for legacy reference build")
     build_args.add_argument("--output", type=Path, required=True)
     build_args.add_argument(
         "--development", action="store_true",
-        help="use the published ZIP layout and the current development package inputs",
+        help="use current package inputs with the legacy reference build",
     )
+    hdf_args = commands.add_parser("build-hdf", help="build an unpacked Amiga installer hardfile")
+    hdf_args.add_argument("--output", type=Path, required=True)
     verify_args = commands.add_parser("verify-install")
     for argument in ("clean", "stock", "installed", "ledger", "report"):
         verify_args.add_argument(f"--{argument}", type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.command == "build":
-            build(
-                args.stock_zip.resolve(), args.archives.resolve(), args.output.resolve(),
-                development=args.development,
-            )
+            if args.stock_zip:
+                if not args.archives:
+                    raise ValueError("--archives is required with --stock-zip")
+                build(args.stock_zip.resolve(), args.archives.resolve(), args.output.resolve(),
+                      development=args.development)
+            else:
+                if args.archives:
+                    raise ValueError("--archives requires --stock-zip")
+                build_from_sources(args.output.resolve())
+        elif args.command == "build-hdf":
+            build_hdf_from_sources(args.output.resolve())
         else:
             verify_install(args.clean, args.stock, args.installed, args.ledger, args.report)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
