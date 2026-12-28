@@ -417,7 +417,7 @@ class ArchiveMemberDiscoveryTests(unittest.TestCase):
         self.assertEqual(result["status"], "same_payload")
         fetch.assert_called_once_with(package["archives"]["simplefindupd.lha"]["url"])
 
-    def test_fblit_uses_the_mirror_for_all_three_members(self):
+    def test_fblit_uses_the_mirror_for_both_runtime_members(self):
         package = update_report.catalogue()["fblit"]
         members = {entry["source"]: entry["path"].encode() for entry in package["files"]
                    if entry["path"] in package["updates"]["paths"]}
@@ -429,7 +429,7 @@ class ArchiveMemberDiscoveryTests(unittest.TestCase):
         with patch.object(update_report, "content", return_value=data) as fetch:
             result = bcwb.discover(package)
         self.assertEqual(result["status"], "same_payload")
-        self.assertEqual(len(result["members"]), 3)
+        self.assertEqual({member["path"] for member in result["members"]}, {"C/FBlit", "Libs/fblit.library"})
         fetch.assert_called_once_with("https://ftp.fau.de/aminet/util/boot/fblit.lha")
 
     def test_mpega_readme_accepts_current_header_and_rejects_other_architecture(self):
