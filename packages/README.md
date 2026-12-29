@@ -1,12 +1,22 @@
 # Local BCWB package builds
 
-The catalogue includes Directory Opus 4.17pre21, FBlit 3.79, SnoopDos 3.11, GameRunWB 1.1.2, DeliTracker 2.34, EaglePlayer 2.06, SongPlayer 1.62, INOVAMusic 3.1, mpega.library 3.2, playsid.library 1.10, ACDPlay 1.6, DTView2 1.7, MUI 3.8, guigfx.library 20.0, render.library 32.0, WHDLoad 20.1, WHDLoadCD32 20.1, WBDock 2.907, PeterK IconLib 46.4.605, NewIconEmu 45.0, FText 1.7, FullPalette 40.22, TitleShadow 1.0B, ViNCEd 3.110, OpenDrawer 0.1, WBRun 2.2, OpenURL 7.18, MagicMenu 3.2, ToolsMenu 1.11.4, PopupMenu.library 10.8.6, ClickNot 37.3, ToolAlias 1.02, WBStartEmu 45.1a, CharMap 2.0b, NewMode 3.9, PowerSnap 2.2a, Personal Paint 7.1c, GrabIFF 1.00, ILBM 47.6, JFIF 44.19, PCX 43.7, Targa 43.1, TIFF 43.2, fixiff 1.1, topaz6, XCourier, XEN, XHelvetica, ttengine.library 7.2, FileX 2.7a, JanoEditor 1.01d, SimpleFind 2.5, ABackup 5.22, SuperDuper 3.13, ReOrg 3.11, and BenchTrash 1.80 based on BestClassicWB 2.1.12. Each entry maps an archive member or a BCWB source file to a path on `SYS:`, with the expected SHA-256, Amiga protection mask, and comment.
+The catalogue includes Directory Opus 4.17pre21, FBlit 3.79, SnoopDos 3.11, GameRunWB 1.1.2, DeliTracker 2.34, EaglePlayer 2.06, INOVAMusic 3.1, mpega.library 3.2, playsid.library 1.10, ACDPlay 1.6, DTView2 1.7, MUI 3.8, guigfx.library 20.0, render.library 32.0, WHDLoad 20.1, WHDLoadCD32 20.1, WBDock 2.907, PeterK IconLib 46.4.605, NewIconEmu 45.0, FText 1.7, FullPalette 40.22, TitleShadow 1.0B, ViNCEd 3.110, OpenDrawer 0.1, WBRun 2.2, OpenURL 7.18, MagicMenu 3.2, ToolsMenu 1.11.4, PopupMenu.library 10.8.6, ClickNot 37.3, ToolAlias 1.02, WBStartEmu 45.1a, CharMap 2.0b, NewMode 3.9, PowerSnap 2.2a, Personal Paint 7.1c, GrabIFF 1.00, ILBM 47.6, JFIF 44.19, PCX 43.7, Targa 43.1, TIFF 43.2, fixiff 1.1, topaz6, XCourier, XEN, XHelvetica, ttengine.library 7.2, FileX 2.7a, JanoEditor 1.01d, SimpleFind 2.5, ABackup 5.22, SuperDuper 3.13, ReOrg 3.11, and BenchTrash 1.80 based on BestClassicWB 2.1.12. Each entry maps an archive member or a BCWB source file to a path on `SYS:`, with the expected SHA-256, Amiga protection mask, and comment.
 
 For this release, keep ixemul on the 48.x line. The ixemul 80.x checks remain informational.
 
 Directory Opus 4.17pre21 uses the matching pre21 program, library and tools. Its executable reports pre20; the existing BCWB configuration was saved in the newer format with centered listers, while replacement icons remain in the tracked BCWB payload. The Aminet archives supply the application, library, and class-file add-on. Accented paths follow the [installed name rule](#accented-names). FBlit takes `FBlit.cfg` from the BCWB payload and records the executable protection setting on `C/FBlit` separately from the other files. The BCWB system supplies the shared startup scripts. The WBDock manifest maps the dock settings.
 
-SongPlayer uses the pinned Aminet 1.62 archive for 105 files and the BCWB payload for its configuration and 11 replacement icons. Its 32 drawers retain stock metadata. The `mpega` entry owns the 3.2 Hi-Fi library, the publisher's recommended no-FPU build. EaglePlayer also bundles the earlier 2.4 integer library; the shared installed library is owned by `mpega`. The stock payload and installed inventory contain no `C/mpega` command. INOVAMusic 3.1 remains a checked BCWB release input while its exact upstream archive is unresolved. The MUI and asyncio packages own their shared files.
+EaglePlayer 2.06 opens MP2 and MP3 from Workbench using the existing BCWB icon artwork. MP2 uses `C:EaglePlayerOpen` to pass the selected path to EaglePlayer as a `loadmodule` argument. The installer preserves the stock MP2 signature and adds `.mp2` recognition to DefIcons. EaglePlayer defaults to its 8-bit amplifier. The `mpega` entry owns the 3.2 Hi-Fi library, the publisher's recommended no-FPU build. EaglePlayer also bundles the earlier 2.4 integer library; the shared installed library is owned by `mpega`. The stock payload and installed inventory contain no `C/mpega` command. INOVAMusic 3.1 remains a checked BCWB release input while its exact upstream archive is unresolved. The MUI and asyncio packages own their shared files.
+
+Rebuild `C:EaglePlayerOpen` from `tools/amiga/eagleplayer_open.c` with the pinned Amiga GCC image. Run from the repository root on Linux.
+
+```sh
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$(pwd):/work" -w /work \
+  amigadev/crosstools@sha256:9c81fcd973058fb37f1ca5b1c608c65473dc1dd657ab5c8533e7b43b80f01cf3 \
+  m68k-amigaos-gcc -m68000 -noixemul -std=c99 -Os -Wall -Wextra -Werror -s \
+  -o src/BestClassicWB/BCWB_Files/C/EaglePlayerOpen tools/amiga/eagleplayer_open.c
+```
 
 The independent `playsid` entry pins playsid.library 1.10 to the publisher repository commit. DeliTracker activates its DeliSID player and the installer enables execution. DeliTracker retains its PlaySID documentation and icon. No PlaySID application or `L` handler is installed. ACDPlay uses the pinned 1.6 executable and the BCWB replacement icon, including its `scsi.device` unit 1 settings. Stefano Giovannozzi's Aminet 1.7 release supplies the DTView2 executable and English help file. The checked BCWB icon preserves the shipped artwork and DEFAULTDIR=sys: tooltype. [DTView2 release](https://ftp.fau.de/aminet/gfx/show/DTView2.lha) Shared help and system drawers are not owned by these packages.
 
@@ -118,7 +128,7 @@ Amiga Explorer maps the literal `Programs/Amiga Explorer` drawer and six files. 
 
 DoMIME 1.0 matches the m68k command in DefIcons44. The shipped command looks up suffixes in Voyager-format `ENV:MIME.prefs` and can dispatch a project to a viewer. Workbench dispatch uses the separately owned WBStartEmu library. The stock installation contains no MIME.prefs or icon configured to use DoMIME. [DefIcons44 archive](https://se.aminet.net/util/wb/DefIcons44.lha)
 
-asyncio.library 40.6 and its English help match the Aminet asyncioppc archive. The installed mixed library provides the 68020+ and WarpOS entry points. SongPlayer enables the library in its config. The installed EaglePlayer MPEG players, MiamiFtp and MUI GIFAnim.mcc also reference it. Each consumer stays with its existing package. [asyncioppc archive](https://se.aminet.net/util/libs/asyncioppc.lha)
+asyncio.library 40.6 and its English help match the Aminet asyncioppc archive. The installed mixed library provides the 68020+ and WarpOS entry points. The installed EaglePlayer MPEG players, MiamiFtp and MUI GIFAnim.mcc reference it. Each consumer stays with its existing package. [asyncioppc archive](https://se.aminet.net/util/libs/asyncioppc.lha)
 
 VirusZ III 1.04b uses the classic 68k executable, documentation, history and signature from the pinned Aminet archive. The Virus Help Team release dated 24 January 2026 supplies the bootblock checksum database and English help. Checked BCWB inputs preserve the four Workbench icons. The Directory Opus AntiVirus button references the installed executable through its existing configuration. [VirusZ archive](https://se.aminet.net/util/virus/VirusZ.lha) [Bootblock release](https://www.vht-dk.dk/amiga/vz/vhtvzboot.lha)
 
@@ -262,7 +272,7 @@ Reference disks installed before these values came from the archives no longer m
 
 ### Accented names
 
-A manifest path is the name the Amiga gets, spelled correctly in ISO-8859-1: the checkout name for BCWB's own files, and for archive files the member's name as the archive stores it. AmigaOS looks for catalogs in drawers named like its languages, such as `español`, `français`, `português` and `türkçe`. SongPlayer's `ÃeÓtina` drawer is what the archive holds: the bytes look like `čeština` in the Czech KOI8 encoding, and no AmigaOS 3.2 language has that name.
+A manifest path is the name the Amiga gets, spelled correctly in ISO-8859-1: the checkout name for BCWB's own files, and for archive files the member's name as the archive stores it. AmigaOS looks for catalogs in drawers named like its languages, such as `español`, `français`, `português` and `türkçe`.
 
 A development build stores ZIP entry names as ISO-8859-1 bytes without the UTF-8 flag, which Amiga UnZip 5.42 writes unchanged. A name outside ISO-8859-1, or with a character from U+0080 to U+009F, fails the build. Python's `zipfile` always writes UTF-8 names, so the builder overrides the private `ZipInfo._encodeFilenameFlags()`, and reads shipments with `metadata_encoding="latin-1"`.
 
