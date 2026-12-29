@@ -564,8 +564,6 @@ def build_hdf_from_sources(output):
     """Create an Amiga installer filesystem using the verified source build."""
     if output.suffix.lower() != ".hdf":
         raise ValueError("The output filename must end in .hdf.")
-    if output.exists():
-        raise FileExistsError("Choose an unused output name.")
     output.parent.mkdir(parents=True, exist_ok=True)
     manifests = catalogue_manifests()
     files = {entry["path"].lower(): entry for entry in catalogue_files(manifests)}
@@ -576,7 +574,7 @@ def build_hdf_from_sources(output):
         build_from_sources(zip_path)
         with open_shipment(zip_path) as archive:
             entries = archive.infolist()
-            paths = [PurePosixPath(entry.filename.rstrip("/")) for entry in entries]
+            paths = [PurePosixPath(entry.filename.rstrip("/")).relative_to("src") for entry in entries]
             blocks = sum((entry.file_size + 511) // 512 for entry in entries)
             cylinders = max(512, (blocks + (blocks + 59) // 60 + 4 * len(entries) + 255) // 32)
             stage = scratch / "installer.hdf"
@@ -587,14 +585,16 @@ def build_hdf_from_sources(output):
                               is_longname=any(len(part.encode("latin-1")) > 30 for path in paths for part in path.parts))
                 nodes = {PurePosixPath("."): volume.get_root_dir()}
                 for entry in sorted((e for e in entries if e.is_dir()), key=lambda e: (e.filename.count("/"), e.filename)):
-                    path = PurePosixPath(entry.filename.rstrip("/"))
+                    path = PurePosixPath(entry.filename.rstrip("/")).relative_to("src")
+                    if path == PurePosixPath("."):
+                        continue
                     rel = entry.filename.removeprefix(PAYLOAD).rstrip("/").lower()
                     item = drawers.get(rel) if entry.filename.startswith(PAYLOAD) else None
                     info = metadata({"protection": item["protection"], "comment": item.get("comment", "")}) if item else None
                     nodes[path] = nodes[path.parent].create_dir(FSString(path.name), info)
                 for entry in entries:
                     if entry.is_dir(): continue
-                    path = PurePosixPath(entry.filename)
+                    path = PurePosixPath(entry.filename).relative_to("src")
                     rel = entry.filename.removeprefix(PAYLOAD).lower()
                     item = files.get(rel) if entry.filename.startswith(PAYLOAD) else None
                     info = metadata({"protection": item["protection"], "comment": item.get("comment", "")}) if item else metadata({"protection": 2, "comment": ""})
