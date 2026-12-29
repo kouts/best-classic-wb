@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const releaseZip = "release/BestClassicWB.zip";
+const releaseHdf = "release/BCWBInstall.hdf";
 const releaseManifest = "release/manifest.json";
 const buildTools = [
   "tools/distribution.py",
@@ -25,9 +26,18 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-function stage(commit, zip, verification) {
+function verifiedDigest(file, verification, key, label) {
+  const report = readJson(verification);
+  const digest = sha256(readFileSync(file));
+  if (report.status !== "matched" || report[key] !== digest) {
+    throw new Error("The release " + label + " must match a passing local release verification report.");
+  }
+  return digest;
+}
+
+function stage(commit, zip, zipVerification, hdf, hdfVerification) {
   if (!/^[a-f0-9]{7,40}$/.test(commit)) {
-    throw new Error("Supply the Git commit used to build and verify the release ZIP.");
+    throw new Error("Supply the Git commit used to build and verify the release media.");
   }
   const changes = execFileSync("git", [
     "status", "--porcelain", "--untracked-files=all", "--", "src", ":(glob)packages/*.json", ...buildTools,
@@ -36,37 +46,38 @@ function stage(commit, zip, verification) {
   if (changes.length || inputsSha256 !== buildInputsHash("HEAD")) {
     throw new Error("The release build inputs differ from the locally verified commit.");
   }
-  const report = readJson(verification);
-  const zipSha256 = sha256(readFileSync(zip));
-  if (report.status !== "matched" || report.zipSha256 !== zipSha256) {
-    throw new Error("The release ZIP must match a passing local release verification report.");
-  }
+  const zipSha256 = verifiedDigest(zip, zipVerification, "zipSha256", "ZIP");
+  const hdfSha256 = verifiedDigest(hdf, hdfVerification, "hdfSha256", "HDF");
 
   mkdirSync("release", { recursive: true });
   copyFileSync(zip, releaseZip);
-  writeFileSync(releaseManifest, JSON.stringify({ zipSha256, inputsSha256 }, null, 2) + "\n");
-  console.log("Staged the locally verified ZIP in " + releaseZip + ".");
+  copyFileSync(hdf, releaseHdf);
+  writeFileSync(releaseManifest, JSON.stringify({ zipSha256, hdfSha256, inputsSha256 }, null, 2) + "\n");
+  console.log("Staged the locally verified ZIP and HDF.");
 }
 
 function verify() {
-  const { zipSha256, inputsSha256 } = readJson(releaseManifest);
+  const { zipSha256, hdfSha256, inputsSha256 } = readJson(releaseManifest);
   if (buildInputsHash("HEAD") !== inputsSha256) {
-    throw new Error("The release build inputs changed. Verify and stage an updated ZIP before publishing.");
+    throw new Error("The release build inputs changed. Verify and stage updated media before publishing.");
   }
   if (sha256(readFileSync(releaseZip)) !== zipSha256) {
     throw new Error("The staged ZIP does not match the locally verified release checksum.");
   }
-  console.log("Loaded the locally verified ZIP (" + zipSha256 + ").");
+  if (!hdfSha256 || sha256(readFileSync(releaseHdf)) !== hdfSha256) {
+    throw new Error("The staged HDF does not match the locally verified release checksum.");
+  }
+  console.log("Loaded the locally verified ZIP (" + zipSha256 + ") and HDF (" + hdfSha256 + ").");
 }
 
 const [command, ...args] = process.argv.slice(2);
 try {
-  if (command === "stage" && args.length === 3) {
+  if (command === "stage" && args.length === 5) {
     stage(...args);
   } else if (command === "verify" && args.length === 0) {
     verify();
   } else {
-    throw new Error("Use stage <verified-commit> <zip> <verification.json> or verify.");
+    throw new Error("Use stage <verified-commit> <zip> <zip-verification.json> <hdf> <hdf-verification.json> or verify.");
   }
 } catch (error) {
   console.error(error.message);

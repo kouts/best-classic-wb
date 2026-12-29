@@ -27,6 +27,24 @@ It provides a pre-configured Workbench environment, includes a large selection o
 
 Install on a clean AmigaOS 3.2.2.1 system. Back up your disk first: the installer changes system files and settings. Installing over an existing BestClassicWB installation is not supported.
 
+### Install from the HDF in WinUAE
+
+1. Download `BCWBInstall.hdf` from the [release](https://github.com/kouts/best-classic-wb/releases).
+2. Add it as a **second hardfile** in WinUAE, with read-only enabled. If WinUAE asks for geometry, use 32 sectors, 1 surface, 2 reserved blocks, and a 512-byte block size. Boot from your clean AmigaOS system disk.
+3. In Workbench, open **BCWBInstall → BestClassicWB** and double-click **BCWB**. From Shell, you can run:
+
+   ```text
+   CD BCWBInstall:BestClassicWB
+   Execute BCWB
+   ```
+
+4. Type **Y** and press Enter. Wait for **Installation complete**.
+5. Detach the installer HDF and reboot from your system disk.
+
+The installer copies BestClassicWB to `SYS:` directly from the HDF.
+
+### Install from the ZIP
+
 1. Download `BestClassicWB.zip` from the latest [release](https://github.com/kouts/best-classic-wb/releases) and copy it to your Amiga.
 2. Unpack it **on the Amiga with Amiga UnZip**, available on Aminet under `util/arc`. Choose a partition with enough free space, or RAM Disk if you have enough memory.
 3. Open the unpacked `src/BestClassicWB` drawer and double-click the **BCWB** icon. Follow the prompts and restart when installation is complete.
@@ -44,7 +62,7 @@ Then open `Work:BCWB-install/src/BestClassicWB` and start the BCWB icon. Substit
 
 You don't need to unpack into RAM Disk. Unpack onto a hard-disk partition instead; it can be the system partition if it has enough space. Allow space for the ZIP, the unpacked files and the installed files, plus filesystem overhead. For this release the ZIP is about 20 MiB and unpacks to about 42 MiB; installing also copies the payload to `SYS:`. If you unpack on the system partition, the unpacked and installed copies coexist until you remove the unpacked copy after a successful installation.
 
-You can also install onto an Amiga hardfile or drive in WinUAE: boot a clean AmigaOS 3.2.2.1 installation, make the ZIP available to it, and follow the same Amiga UnZip and installer steps above. Back up a physical drive before connecting it to WinUAE, and verify that you selected the correct drive. Test the prepared system on the target Amiga as well, since emulator testing cannot establish compatibility with every hardware configuration.
+You can use either installer to prepare an Amiga hardfile or drive in WinUAE. Back up a physical drive before connecting it to WinUAE, verify that you selected the correct drive, and test the prepared system on the target Amiga.
 
 ## Building a test ZIP
 

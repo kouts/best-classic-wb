@@ -330,30 +330,32 @@ Use the [cache rebuild command](#rebuild-from-the-archive-cache) to build the de
 
 ## Prepare a verified release
 
-Build and test the release locally. Record the checkout's commit SHA, run the automated tests with `& $python -m unittest discover -s tools`, and build the development ZIP from the pinned stock ZIP and archive cache. Install that ZIP on a fresh AmigaOS 3.2.2.1 copy in WinUAE. Cold-boot with the installer media detached and record the affected launch checks on a separate copy. Keep the following review files together locally.
+Build and test both release assets locally from the same commit. Run the automated tests with `& $python -m unittest discover -s tools`. Build the ZIP with `tools/distribution.py build` and the installer HDF with `tools/distribution.py build-hdf`, using separate output paths under `tmp/development`. Install from each asset on its own clean AmigaOS 3.2.2.1 disk copy in WinUAE. Cold-boot with the installer media detached and record the affected launch checks on a separate copy. Keep the following review files together locally.
 
 | File | Contents |
 | --- | --- |
 | `BestClassicWB.zip` | Exact package-built ZIP installed in the guest |
+| `BCWBInstall.hdf` | Exact installer HDF mounted in the guest |
 | `expected.hdf` | Independently verified closed hardfile with the approved expected inventory |
-| `installed.hdf` | Closed hardfile from the fresh ZIP install and cold boot |
+| `installed-from-zip.hdf`, `installed-from-hdf.hdf` | Closed hardfiles from the respective installs and cold boots |
 | `runtime.md` | WinUAE smoke results covering the affected entry points and profiles |
 
-Run the local release gate to confirm the build matches the tested ZIP and both disks match by volume label, path, type, content, protection, and comment.
+Run the local release gate for each asset. The installed filesystems must match the independent reference by volume label, path, type, content, protection, and comment.
 
 ```powershell
-& $python tools/release_gate.py --zip 'tmp/development/BestClassicWB.zip' --tested-zip "$review/BestClassicWB.zip" --reference "$review/expected.hdf" --installed "$review/installed.hdf" --runtime-evidence "$review/runtime.md" --output 'tmp/development/release-verification.json'
+& $python tools/release_gate.py --zip 'tmp/development/BestClassicWB.zip' --tested-zip "$review/BestClassicWB.zip" --reference "$review/expected.hdf" --installed "$review/installed-from-zip.hdf" --runtime-evidence "$review/runtime.md" --output 'tmp/development/zip-verification.json'
+& $python tools/release_gate.py --hdf 'tmp/development/BCWBInstall.hdf' --tested-hdf "$review/BCWBInstall.hdf" --reference "$review/expected.hdf" --installed "$review/installed-from-hdf.hdf" --runtime-evidence "$review/runtime.md" --output 'tmp/development/hdf-verification.json'
 ```
 
-Stage the passing ZIP from the repository root with Node.js. Set `$verifiedCommit` to the commit used for the build and local validation. Include the two release inputs in the PR and keep the hardfiles, archives, and runtime evidence local.
+Stage both passing assets from the repository root with Node.js. Set `$verifiedCommit` to the commit used for the build and local validation. Include both installer assets and the manifest in the release changes. Keep the OS hardfiles, source archives, and runtime evidence local.
 
 ```powershell
-node tools/release_asset.mjs stage $verifiedCommit 'tmp/development/BestClassicWB.zip' 'tmp/development/release-verification.json'
+node tools/release_asset.mjs stage $verifiedCommit 'tmp/development/BestClassicWB.zip' 'tmp/development/zip-verification.json' 'tmp/development/BCWBInstall.hdf' 'tmp/development/hdf-verification.json'
 git add -- release/manifest.json
-git add -f -- release/BestClassicWB.zip
+git add -f -- release/BestClassicWB.zip release/BCWBInstall.hdf
 ```
 
-Pushes to `main`, including PR merges, start the GitHub-hosted publishing job automatically. The job checks the committed ZIP's SHA-256 and confirms the merged build inputs match the ones staged with that ZIP. semantic-release then publishes the ZIP to GitHub Releases and releases the npm package using the `NPM_TOKEN` repository secret. Use manual dispatch from `main` to retry publication.
+Pushes to `main`, including PR merges, start the GitHub-hosted publishing job automatically. The job checks both committed assets against their SHA-256 pins and confirms the merged build inputs match the staged assets. semantic-release publishes both assets to GitHub Releases and releases the npm package using the `NPM_TOKEN` repository secret. Use manual dispatch from `main` to retry publication.
 
 ## Update a local package
 

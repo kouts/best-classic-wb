@@ -47,6 +47,16 @@ class ReleaseGateTests(unittest.TestCase):
                     verify_release(zip_path, tested, reference, installed, evidence, rejected)
                 self.assertFalse(rejected.exists())
 
+                hdf_report = root / "matched-hdf.json"
+                verify_release(reference, reference, reference, installed, evidence, hdf_report, asset="HDF")
+                result = json.loads(hdf_report.read_text(encoding="utf-8"))
+                self.assertEqual(result["status"], "matched")
+                self.assertIn("hdfSha256", result)
+                self.assertNotIn("zipSha256", result)
+                with self.assertRaisesRegex(ValueError, "differs from the HDF tested in WinUAE"):
+                    verify_release(reference, zip_path, reference, installed, evidence, rejected, asset="HDF")
+                self.assertFalse(rejected.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

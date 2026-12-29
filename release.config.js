@@ -22,6 +22,7 @@ module.exports = {
       {
         "assets": [
           { "path": "BestClassicWB.zip", "label": "BestClassicWB.zip" },
+          { "path": "BCWBInstall.hdf", "label": "BCWBInstall.hdf" },
         ]
       }
     ],
