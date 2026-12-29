@@ -1,0 +1,422 @@
+@DATABASE GameRunWB.guide
+@AUTHOR "Giannis Koutsaftakis"
+@$VER: GameRunWB.guide 1.0
+@INDEX "Main"
+@wordwrap
+
+@NODE "Main" "GameRunWB documentation"
+@{lindent 3}
+GameRunWB is a WHDLoad launcher for classic Amigas running AmigaOS 3.2.2 or later. Browse and play your games and demos from Workbench.
+
+@{" Install and open " LINK "INST" 0}
+@{" Scan your first games " LINK "FIRST" 0}
+@{" Rescan and change locations " LINK "REPOS" 0}
+@{" Find and play " LINK "MAINWIN" 0}
+
+@{b}Your library@{ub}
+@{" Edit game details " LINK "INFO" 0}
+@{" Launch options " LINK "PROPS" 0}
+@{" Standalone games " LINK "ADDGAME" 0}
+@{" Import, backup, restore " LINK "DATA" 0}
+@{" WHDLoad Database " LINK "WHDDB" 0}
+@{" Back up and restore " LINK "BACKUP" 0}
+
+@{b}Setup and reference@{ub}
+@{" Set up WHDLoad games " LINK "IMPORT" 0}
+@{" Screenshots and covers " LINK "SCREENSHOTS" 0}
+@{" Settings " LINK "SETTINGS" 0}
+@{" Menus and keyboard " LINK "MENUS" 0}
+@{" Library files " LINK "FILES" 0}
+@{" Requirements " LINK "REQS" 0}
+@{" Troubleshooting " LINK "TROUBLE" 0}
+@{" Credits and license " LINK "CREDITS" 0}
+@ENDNODE
+
+@NODE "INST" "Install and open GameRunWB"
+@{lindent 3}
+1. Use LhA to unpack GameRunWB.lha somewhere you can write to.
+2. Open the GameRunWB drawer. On a 68020 or newer, double-click the GameRunWB icon. On a 68000, double-click GameRunWB.000.
+
+Keep both executables and their .info files together with GameRunWB.guide, genre-suggestions.txt and any supplied Catalogs drawer. GameRunWB uses a matching catalog for the language set in Workbench Locale when available. English is built in.
+
+Install WHDLoad separately before playing WHDLoad games and demos. Put the WHDLoad command in C:.
+
+@{" Requirements and WHDLoad setup " LINK "REQS" 0}
+@{" Scan your first games " LINK "FIRST" 0}
+@ENDNODE
+
+@NODE "FIRST" "Scan your first games"
+@{lindent 3}
+1. Choose @{b}Library > Game Locations...@{ub} (Right Amiga+R).
+2. Choose @{b}Add Location...@{ub} and select the drawer or volume that holds your installed WHDLoad games and demos. You can also type a path, volume name or assign in the @{b}Drawer@{ub} field.
+3. Choose @{b}Save & Scan@{ub} to search the location and its subdrawers. When the scan completes successfully, choose @{b}OK@{ub} on the result.
+4. Select a title and choose @{b}Game > Play@{ub}, or double-click the title.
+
+For a keyboard-only first scan, press Right Amiga+R, then Return to open @{b}Add Location...@{ub}. Press Tab to focus @{b}Drawer@{ub}, type your games path and press Return. If the picker remains open, press Right Amiga+O to accept the drawer. Right Amiga+C cancels the picker. Return opens it again.
+
+Press Return in @{b}Game Locations@{ub} to choose @{b}Save & Scan@{ub}. Use Left Amiga+B or your configured requester OK key to dismiss the result. Press Tab for @{b}Search:@{ub}, type part of a title, then press Return to search, Down to highlight the first match and Return to play it.
+
+GameRunWB opens the saved list next time. Rescan after adding games. Back up your game data before moving or removing games.
+
+@{" Set up WHDLoad games " LINK "IMPORT" 0}
+@{" Find and play " LINK "MAINWIN" 0}
+@{" Rescan and change locations " LINK "REPOS" 0}
+@{" Back up and restore " LINK "BACKUP" 0}
+@ENDNODE
+
+@NODE "IMPORT" "Set up WHDLoad games"
+@{lindent 3}
+You can use MrV2K's WHDLoad Download Tool to get Retroplay archives.
+
+https://github.com/MrV2K/WHDLoad-Download-Tool
+
+For database import later, give each archive its own drawer. Name it after the archive, keeping the version and release number and dropping .lha or .lzx. Keep the drawers inside the archive intact.
+
+For example, extract AbandonedPlaces_v1.3_1000.lha under Games: and keep this layout.
+
+@{lindent 6}
+Games:
+  AbandonedPlaces_v1.3_1000/
+    AbandonedPlaces/
+      AbandonedPlaces.slave
+@{lindent 3}
+
+If you sort archives into letter drawers from A to Z, you can also unpack an archive straight into its letter drawer. Agony_v2.1_0960.lha under Games:A then gives this layout. If no row matches the path, import then needs exactly one database row with that game drawer and .slave file.
+
+@{lindent 6}
+Games:
+  A/
+    Agony/
+      Agony.slave
+@{lindent 3}
+
+Add Games: as one scan location to pick up the games beneath it.
+
+@{" Scan your first games " LINK "FIRST" 0}
+@{" Screenshots and covers " LINK "SCREENSHOTS" 0}
+@{" Import WHDLoad details " LINK "WHDDB" 0}
+@ENDNODE
+
+@NODE "DATA" "Import, backup and restore"
+@{lindent 3}
+Choose from the @{b}Library@{ub} menu.
+
+* @{b}Import WHDLoad Database...@{ub} fills in missing details for scanned WHDLoad games. Open MrV2K's external WHDLoad_Database.csv.
+* @{b}Back Up Game Data...@{ub} saves your game details, edits, favourites, Hidden settings and play counts. The suggested name is GameRunWB_Backup.csv.
+* @{b}Restore Game Data...@{ub} opens a backup you made with GameRunWB and merges its data into matching games already in your library.
+
+@{" Import WHDLoad details " LINK "WHDDB" 0}
+@{" Back up and restore " LINK "BACKUP" 0}
+@ENDNODE
+
+@NODE "WHDDB" "Import the WHDLoad Database"
+@{lindent 3}
+Save MrV2K's WHDLoad_Database.csv somewhere your Amiga can read it.
+
+https://raw.githubusercontent.com/MrV2K/WHDLoad-Database/main/WHDLoad_Database.csv
+
+Choose @{b}Library > Import WHDLoad Database...@{ub} and open the file in @{b}Select WHDLoad_Database.csv@{ub}. A renamed copy works too. The info bar shows the import in progress, then GameRunWB reports how many games it updated.
+
+Import includes hidden scanned games. It fills in empty fields and keeps your current details and fields you cleared on purpose. For example, Abandoned Places can keep the @{b}Publisher:@{ub} you entered and gain ArtGame as its @{b}Developer:@{ub}.
+
+Import uses the last three parts of a game's path, ignoring case. The release drawer must match the archive name without .lha or .lzx, followed by the game drawer and the .slave filename. A game with exactly one matching row uses it, and a game with more than one is skipped. Only when no row matches does import use a single row that differs only in the archive's install version, so Superfrog_v1.9_0035 takes the details of Superfrog_v1.7_0035. The release number and other parts of the name must still match. A game with several such rows is skipped.
+
+When the drawer above the game drawer is a single letter from A to Z, in either case, as in Games:A/Agony/Agony.slave, import first looks for a row that matches the path or differs only in the install version. If there is none, it uses the one row with the same game drawer and .slave filename, ignoring case. A game is skipped when several rows share them, as different releases of a game can. Give such a release its own drawer.
+
+@{" Example game layout " LINK "IMPORT" 0}
+@{" Edit game details " LINK "INFO" 0}
+@{" Import, backup, restore " LINK "DATA" 0}
+@ENDNODE
+
+@NODE "MAINWIN" "Find and play games"
+@{lindent 3}
+Press Tab from browsing to focus @{b}Search:@{ub}. Type part of a title and press Return to search. Return applies even a one-character search and keeps the caret in Search. Press Down or Up to highlight the first visible game, then Return to launch it once. Up and Down move through the games currently shown without applying pending Search text. Left and Right move the caret. Editing the text cancels the launch choice. Applying a query leaves selection empty. Empty a manual query and press Return to clear it, or use @{b}Clear All@{ub}. Search ignores case.
+
+To filter automatically, turn on @{b}Settings > Search as you type@{ub}. Live search filters two or more characters after a short pause. Up or Down holds the visible games for your choice. Edit the text to resume live filtering. Empty the field to remove the live search.
+
+Below @{b}Search:@{ub}, the @{b}View@{ub}, @{b}Genre@{ub} and @{b}Chipset@{ub} choosers show their own name until you choose a value, then show that value. In @{b}View@{ub}, choose @{b}Favourites@{ub}, @{b}Recently Played@{ub}, @{b}Unplayed@{ub} or @{b}Hidden Games@{ub}. Its first entry, @{b}View@{ub}, shows every game that is not hidden. Title search and filters work together in every view. Select the @{b}Title@{ub}, @{b}Year@{ub} or @{b}Players@{ub} heading to sort. An unknown Year or Players value is shown blank.
+
+@{b}Recently Played@{ub} lists the last ten distinct games you played, newest first. A heading you select there sorts it until you leave the view. Hidden games stay out of every view but @{b}Hidden Games@{ub}, which also opens with @{b}View > Hidden Games@{ub} (Right Amiga+H). Choose that again to return to the first @{b}View@{ub} entry.
+
+The genre and chipset filters get their choices from the whole library, including hidden and standalone games. @{b}Unspecified@{ub} appears when a game has no value for that field. The genre filter lists top-level genres, so @{b}Action@{ub} also shows games in @{b}Action / Shooter@{ub} and every other Action genre.
+
+The first entry of each chooser, @{b}View@{ub}, @{b}Genre@{ub} or @{b}Chipset@{ub}, resets that filter. After an edit, scan or import, a filter returns to its first entry if its selected value has gone. A chooser shortens a long value; open it to see every value in full.
+
+@{b}Clear All@{ub}, at the right end of the chooser row, resets Search and all three filters: it empties Search and chooses the first @{b}View@{ub}, @{b}Genre@{ub} and @{b}Chipset@{ub} entries. It keeps @{b}Show Details@{ub} and the library sort order. Leaving Recently Played restores the prior library sort. The button is available when there is something to clear. From the keyboard, press Tab from @{b}Search:@{ub} to move to @{b}Clear All@{ub} when it is enabled, then press Return. Tab again moves on to @{b}View@{ub}, @{b}Genre@{ub} and @{b}Chipset@{ub}. When it becomes unavailable, focus returns to Search.
+
+The footer at the bottom of the window shows how many games are shown, what Return or Down will do from Search, and scan and save progress.
+
+Select a game and choose @{b}Game > Play@{ub}, or double-click its title. @{b}Game > Add to Favourites@{ub} (Right Amiga+F) and @{b}Game > Hide Game@{ub} (Right Amiga+U) change the selected game at once. The same commands, then named @{b}Remove from Favourites@{ub} and @{b}Unhide Game@{ub}, undo it. A game that leaves the view leaves the list. With the list active, use Up and Down to move one row, Left and Right to jump between title initials, and Return or keypad Enter to play. A joystick or joypad in port 2 also moves through the list. Press fire to play.
+
+@{" Find a hidden game " LINK "INFO" 0}
+@{" Screenshots and covers " LINK "SCREENSHOTS" 0}
+@ENDNODE
+
+@NODE "INFO" "Edit Game Details"
+@{lindent 3}
+Select a game and choose @{b}Game > Edit Game Details...@{ub}. You can change @{b}Title:@{ub}, @{b}Genre:@{ub}, @{b}Publisher:@{ub}, @{b}Developer:@{ub}, @{b}Year:@{ub}, @{b}Players:@{ub} and @{b}Chipset:@{ub}. Favourites and hidden games are changed from the @{b}Game@{ub} menu.
+
+Choose @{b}Save@{ub} to keep your changes or @{b}Cancel@{ub} to discard them.
+
+Clear @{b}Title:@{ub} to use the original name. You can clear the publisher and developer separately. Leave the year blank or set it to 0 if unknown. Choose @{b}Unspecified@{ub} to clear the genre, player count or chipset.
+
+The genre picker uses genre-suggestions.txt. Choose 1 through 12 for players or OCS, ECS or AGA for chipset. If the saved value falls outside the choices, it stays selected at the end of the list until you change it.
+
+When GameRunWB sends a launch command, it increases @{b}Play Count:@{ub} and puts the game first in @{b}Recently Played@{ub}. The eleventh game drops out. The attempt counts even if the command reports an error. A missing game file or other preparation error stops the launch before it counts.
+
+@{b}Find a hidden game@{ub}
+Choose @{b}View > Hidden Games@{ub}. To bring a game back, select it and choose @{b}Game > Unhide Game@{ub}. Choose @{b}View > Hidden Games@{ub} again to return to the first @{b}View@{ub} entry.
+@ENDNODE
+
+@NODE "PROPS" "Game Launch Options"
+@{lindent 3}
+Select a game and choose @{b}Game > Launch Options...@{ub}. Enter an accessible path in @{b}Game File:@{ub} or choose @{b}Browse...@{ub}. For a WHDLoad game, choose its .slave file.
+
+Set the path before editing @{b}Icon Tooltypes:@{ub}. You can edit the tooltypes when the editor is available and the game file has an icon. For MyGame.slave the editor looks for MyGame.info. Saving writes to the icon and keeps its NewIcons image data.
+
+When you play a WHDLoad game, GameRunWB reads options from the first readable icon in the game drawer with a SLAVE tooltype matching the .slave filename. That icon can have any name, so a game can still play when the editor finds no same-named icon.
+
+Choose @{b}Save@{ub} to keep a path change or tooltype edit.
+
+If the path changes while you have tooltype edits, saving can reload tooltypes for the new path. Review them before choosing @{b}Save@{ub} again.
+
+Choose @{b}Cancel@{ub} or press Escape to close without saving. To open the game's drawer in Workbench, choose @{b}Game > Open Drawer@{ub}.
+@ENDNODE
+
+@NODE "ADDGAME" "Standalone games"
+@{lindent 3}
+Use @{b}Library > Add Standalone Game...@{ub} for a game or demo with its own executable.
+
+1. Enter a name in @{b}Game Title:@{ub}.
+2. Enter the executable path in @{b}Game File:@{ub} or choose @{b}Browse...@{ub}.
+3. Enter or choose a @{b}Genre:@{ub} if you want to filter by it later.
+4. Choose @{b}Add@{ub}.
+
+@{b}Remove a standalone entry@{ub}
+Choose @{b}Library > Back Up Game Data...@{ub} first. Select the game, choose @{b}Library > Remove Standalone Game...@{ub} and confirm with @{b}Remove@{ub}. The entry and its data leave the library when the save succeeds. The game file and its drawer stay on disk. If the file is a .slave, a later scan can find it again.
+
+To recover its data, add the game again with the original title and the same executable path, then restore your backup. To keep an entry out of the regular list, select it and choose @{b}Game > Hide Game@{ub}.
+
+If you move a standalone executable, keep its library entry and update @{b}Game File:@{ub} in @{b}Game > Launch Options...@{ub} to keep its data.
+
+@{" Back up and restore " LINK "BACKUP" 0}
+@ENDNODE
+
+@NODE "BACKUP" "Back up and restore game data"
+@{lindent 3}
+@{b}Make a backup@{ub}
+Choose @{b}Library > Back Up Game Data...@{ub}. In @{b}Save GameRunWB Backup@{ub}, choose a drawer and use GameRunWB_Backup.csv or enter another name. Pick a fresh name to keep an earlier backup. The result gives the number of games backed up, including hidden games.
+
+The backup holds each game's details and edits, including its genre. It also keeps favourites, Hidden settings and play counts. Copy your game files separately. See Library files below for how to copy your scan locations, genre suggestions and settings.
+
+@{b}Move scanned games to another drive@{ub}
+1. Before moving Games: to a new drive, make a game data backup as above. Copy the game files to NewGames: and keep the release drawers, game drawers and .slave filenames.
+2. Check that NewGames: is mounted and readable. Choose @{b}Library > Game Locations...@{ub}, add NewGames: with @{b}Add Location...@{ub}, then select Games: and choose @{b}Remove Location...@{ub}. The requester offers another chance to back up.
+3. Choose @{b}Save & Scan@{ub}. This saves the new locations and scans NewGames:. After the games appear in the library, choose @{b}Library > Restore Game Data...@{ub}. Open the backup in @{b}Select GameRunWB Backup@{ub}. The result gives the number of games updated.
+
+@{b}How restore matches games@{ub}
+Restore updates games already in the library. It first matches games of the same kind at the same path, ignoring case. Standalone games match by path only.
+
+For a moved scanned game, restore then tries the release drawer, game drawer and .slave filename, ignoring case. Those names must match exactly one remaining entry in the library and one in the backup. Restore skips ambiguous matches.
+
+@{b}What restore brings back@{ub}
+Restore fills gaps, including a missing custom title. It keeps current details and fields you cleared on purpose. If you cleared a field in the backup, restore marks it as cleared only if it's still empty.
+
+The higher play count wins and each game's current @{b}Recently Played@{ub} status stays as it is. If either copy marks a game @{b}Favourite@{ub} or @{b}Hidden@{ub}, that setting will be on after restoring. An older backup can turn those settings back on.
+
+If GameRunWB can't read the whole backup or recognise its format, it leaves your library alone.
+
+@{" Rescan and change locations " LINK "REPOS" 0}
+@{" Remove a standalone entry " LINK "ADDGAME" 0}
+@{" Library files " LINK "FILES" 0}
+@{" Import, backup, restore " LINK "DATA" 0}
+@ENDNODE
+
+@NODE "REPOS" "Rescan and change locations"
+@{lindent 3}
+Choose @{b}Library > Game Locations...@{ub} (Right Amiga+R). The dialog opens with your saved locations. Choose @{b}Save & Scan@{ub} to scan those locations and their subdrawers again.
+
+To add a location, choose @{b}Add Location...@{ub}. Browse to the drawer or type a path, volume name or assign in @{b}Drawer@{ub}. You can enter a location on a volume that's offline.
+
+To take out a location, select it and choose @{b}Remove Location...@{ub}. @{b}Back up...@{ub} takes it off the dialog's list after the backup succeeds. @{b}Remove without backup@{ub} takes it off the list immediately. @{b}Cancel@{ub} in the requester keeps it.
+
+Location changes take effect when you choose @{b}Save & Scan@{ub} and the save succeeds. After removing the last location, choose @{b}Save Locations@{ub} to save the empty location list and keep your standalone entries. Return or keypad Enter activates the enabled save action. During the first scan, Return opens @{b}Add Location...@{ub} while the location list is empty. Choose @{b}Cancel@{ub}, press Escape or close @{b}Game Locations@{ub} to discard location changes.
+
+@{b}Which games stay in the library@{ub}
+Rescans keep your edits and play history for games that stay in the library. An offline location or incomplete scan leaves unverified games from that location in the list. Even after a scan error, a successful save can still apply location removals you requested and changes from locations scanned in full.
+
+Saving a location removal drops games found only there. A completed scan can also drop games whose .slave files are missing. Pointing a scan assign at a different drawer can drop its old games after a complete scan.
+
+When a game leaves the library, its edits, favourites, Hidden setting and play history go with it. GameRunWB leaves game files on disk. A game found again gets a fresh entry. Restore a backup to recover its data.
+
+@{b}How new games get their names@{ub}
+GameRunWB turns drawer names like FastLane into Fast Lane. When several slaves share a drawer, it tries distinct names from the slaves, then readable names from the filenames. This can list Superfrog and Superfrog Intro separately. If titles still match, a number distinguishes them.
+
+@{" Back up and restore " LINK "BACKUP" 0}
+@{" Edit game details " LINK "INFO" 0}
+@ENDNODE
+
+@NODE "SETTINGS" "Settings"
+@{lindent 3}
+Choose an item in the @{b}Settings@{ub} menu to toggle it. Each change is applied and saved immediately.
+@{lindent 6}
+* @{b}Search as you type@{ub} starts unchecked. Check it to filter automatically after a short pause when Search has at least two characters.
+* @{b}Remember my view@{ub} saves the window size and position, Details visibility, and All Games or Favourites when you quit. On a smaller screen the window fits where possible. If there is too little room for Details and one game row, the pane opens collapsed.
+* @{b}Save play history before each launch@{ub} starts unchecked. Check it to save each launch attempt just before running the game command. By default, pending play history saves when you quit. A library change such as @{b}Game > Hide Game@{ub} also saves play history from launches since the last save.
+@{lindent 3}
+
+Settings update a readable whd-launcher.prefs in ENVARC: if there is one. Otherwise, GameRunWB saves whd-launcher.prefs in the launcher drawer.
+
+@{" Library files " LINK "FILES" 0}
+@ENDNODE
+
+@NODE "SCREENSHOTS" "Screenshots and covers"
+@{lindent 3}
+Put preview.iff or igame.iff beside the game's .slave file or standalone executable. GameRunWB tries preview.iff first, then igame.iff, then the game's icon. You can keep the artwork pack's igame.iff and add a preview.iff of your own.
+
+iGame artwork packs
+https://ftp2.grandis.nu/turran/FTP/Collection/Various/WHDLoad_Images/
+
+Pack contents and filenames
+https://ftp2.grandis.nu/turran/FTP/Collection/Various/WHDLoad_Images/ReadMe.txt
+
+Turn on @{b}View > Show Details@{ub} and select a game. The details below the list show its title with Genre, Publisher, Developer and Chipset on the left, and its artwork on the right. Each value appears directly after its label. A missing value shows "-" and a value too long to fit ends in "...". When no artwork can be loaded, the pane shows @{b}No preview@{ub} (or @{b}N/A@{ub} in a narrow space).
+
+The preview area adjusts to the window and stays the same size as you browse. Pictures and icons are centred and shrink proportionally to fit. Small images stay at their original size. A short window leaves less space above and below the artwork.
+
+@{" Settings " LINK "SETTINGS" 0}
+@ENDNODE
+
+@NODE "MENUS" "Menus and keyboard"
+@{lindent 3}
+Hold Right Amiga and press the key shown next to a command. With the game list active, press Help to open this Guide, or Return or keypad Enter to play the selected game. From the list, press Tab to move to @{b}Search:@{ub}. In Search, press Up or Down to select the first visible game.
+
+@{b}GameRunWB@{ub}
+@{lindent 6}
+* @{b}About...@{ub} (?) shows the version, build date, CPU target and source revision. On a US keyboard, hold Right Amiga and Shift and press /.
+* @{b}Open Guide@{ub}
+* @{b}Quit@{ub} (Q)
+@{lindent 3}
+
+@{b}Game@{ub}
+@{lindent 6}
+* @{b}Play@{ub}
+* @{b}Add to Favourites@{ub} or @{b}Remove from Favourites@{ub} (F)
+* @{b}Hide Game@{ub} or @{b}Unhide Game@{ub} (U)
+* @{b}Edit Game Details...@{ub} (I)
+* @{b}Launch Options...@{ub} (P)
+* @{b}Open Drawer@{ub} (D)
+@{lindent 3}
+
+@{b}Library@{ub}
+@{lindent 6}
+* @{b}Game Locations...@{ub} (R)
+* @{b}Add Standalone Game...@{ub} (A)
+* @{b}Remove Standalone Game...@{ub}
+* @{b}Import WHDLoad Database...@{ub}
+* @{b}Back Up Game Data...@{ub}
+* @{b}Restore Game Data...@{ub}
+@{lindent 3}
+
+@{b}View@{ub}
+@{lindent 6}
+* @{b}Show Details@{ub}
+* @{b}Hidden Games@{ub} (H)
+@{lindent 3}
+
+@{b}Settings@{ub}
+@{lindent 6}
+* @{b}Search as you type@{ub}
+* @{b}Remember my view@{ub}
+* @{b}Save play history before each launch@{ub}
+@{lindent 3}
+
+@{" Find and play " LINK "MAINWIN" 0}
+@{" Import, backup, restore " LINK "DATA" 0}
+@ENDNODE
+
+@NODE "FILES" "Library files"
+@{lindent 3}
+To copy your library and settings, quit GameRunWB and copy these files.
+
+@{lindent 6}
+* games_data.snapshot in the launcher drawer holds the game list, scan locations, game information, favourites, Hidden settings and play history.
+* genre-suggestions.txt in the launcher drawer holds genre suggestions. Add one name per line, up to 31 bytes per name. Lines starting with # are comments.
+* whd-launcher.prefs holds the settings. GameRunWB uses the copy in ENVARC: when it can read it, otherwise the copy in the launcher drawer.
+@{lindent 3}
+
+A game's screenshot or cover is preview.iff or igame.iff in its own drawer. Include these files when you copy the game drawer.
+
+Both game editors read genre-suggestions.txt when they open. @{b}Add Standalone Game...@{ub} also offers the top-level genres assigned to games in the library. The main filters use the values assigned to games.
+
+The filters use @{b}Unspecified@{ub} for a blank chipset or the reserved genre Unknown, and list a genre under Unknown, such as Unknown / Custom, by its full name. If a saved genre or chipset shares a caption such as Genre or Unspecified, a number in brackets marks the filter action and the saved value keeps its name.
+
+@{" Back up game data only " LINK "BACKUP" 0}
+@ENDNODE
+
+@NODE "REQS" "System requirements"
+@{lindent 3}
+GameRunWB requires AmigaOS 3.2.2 or later and uses the libraries supplied with it. The launcher needs no MUI or third-party libraries.
+
+Both builds come in the same LhA archive. Open the GameRunWB icon on a 68020 or newer. Open GameRunWB.000 on a 68000, such as a stock A500, A600 or A2000.
+
+Install WHDLoad separately for WHDLoad games and demos. Keep the WHDLoad command in C: and follow the WHDLoad installation instructions for any files your games need.
+
+https://whdload.de/docs/en/install.html
+
+@{" Install and open " LINK "INST" 0}
+@ENDNODE
+
+@NODE "TROUBLE" "Troubleshooting"
+@{lindent 3}
+@{b}The launcher drawer is missing in Workbench@{ub}
+Choose @{b}Window > Show > All Files@{ub} where you unpacked the archive.
+
+@{b}The launcher does not open or the list is blank@{ub}
+Check that you have AmigaOS 3.2.2 or later. On AmigaOS 3.2 without updates the count can be right while the rows stay blank. Start the build for your CPU from Shell to see startup errors.
+
+@{b}Games are missing from the list@{ub}
+Choose @{b}Clear All@{ub}. To look for games you've hidden, choose @{b}View > Hidden Games@{ub}.
+
+If a game is missing after a scan, check that its volume is mounted, its drawer can be read and its .slave file is there. Add other executables with @{b}Library > Add Standalone Game...@{ub}.
+
+@{b}A WHDLoad game does not start@{ub}
+Check for WHDLoad in C: and check the path in @{b}Game > Launch Options...@{ub}. The game drawer needs an icon with a SLAVE tooltype matching its .slave filename. Try the game's own icon to check its WHDLoad setup.
+
+@{" Launch options and icons " LINK "PROPS" 0}
+
+@{b}Help or artwork is missing@{ub}
+Keep GameRunWB.guide beside the executable. If a picture doesn't show in Details, check for preview.iff or igame.iff in the game's drawer and try opening the file with MultiView.
+@ENDNODE
+
+@NODE "CREDITS" "Credits and license"
+@{lindent 3}
+GameRunWB is by Giannis Koutsaftakis.
+
+@{" About GameRunWB " LINK "INTR" 0}
+
+Copyright 2005-2025 Emmanuel Vasilakis and contributors.
+Copyright 2026 Giannis Koutsaftakis and contributors.
+
+The source catalog documentation credits Amiguy (French), Martin Cornelius (German), George Sokianos (Greek), Samir Hawamdeh (Italian), Pedro Cotter (Portuguese) and Serkan Dursun (Turkish) for the historical translations. Jens Maus wrote the former catalog converter.
+
+The bundled genre-suggestions.txt file contains 143 genre labels from MrV2K's standalone WHDLoad Database CSV (MrV2K/WHDLoad-Database, revision 0b3ae90f3bb9dcd2e35773c8d2525ad4957e928f).
+
+@{b}GameRunWB translation drafts@{ub}
+Codex (OpenAI), Facade agent #a929, translated the French and German drafts. Codex (OpenAI), Facade agent #a932, reviewed the wording for native validation.
+
+Codex (OpenAI), Facade agent #a954, translated the Greek, Italian, Portuguese, and Turkish drafts. Codex (OpenAI), Facade agent #a957, reviewed the wording for native validation.
+
+Release catalogs require native locale checks and maintainer approval.
+
+GameRunWB's code and documentation are available under the MIT License. See LICENSE in the GameRunWB drawer.
+@ENDNODE
+
+@NODE "INTR" "About GameRunWB"
+@{lindent 3}
+GameRunWB opens your saved library each time you start it. The library keeps your favourites and play history between sessions. It can hold installed WHDLoad games and demos alongside your standalone programs.
+
+Choose @{b}GameRunWB > About...@{ub} for the version, CPU target and build information.
+
+@{" Find and play " LINK "MAINWIN" 0}
+@ENDNODE

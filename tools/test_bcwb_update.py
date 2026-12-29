@@ -80,7 +80,7 @@ class DiscoveryTests(unittest.TestCase):
             return b"Version: 999.0\n\nrelease notes"
 
         output = io.StringIO()
-        relevant = {"igame", "benchtrash", "newmeter", "render", "bcwb-startup"}
+        relevant = {"gamerunwb", "benchtrash", "newmeter", "render", "bcwb-startup"}
         catalog = {key: value for key, value in update_report.catalogue().items() if key in relevant}
         catalog["reference-only"] = {"version": "1.0"}
         with patch.object(update_report, "catalogue", return_value=catalog), \
@@ -89,7 +89,7 @@ class DiscoveryTests(unittest.TestCase):
         report = json.loads(output.getvalue())
         self.assertEqual(status, 1)
         self.assertEqual(set(report), set(catalog))
-        self.assertEqual(report["igame"]["status"], "check_failed")
+        self.assertEqual(report["gamerunwb"]["status"], "check_failed")
         self.assertEqual(report["benchtrash"]["status"], "newer_release")
         self.assertEqual(report["newmeter"]["status"], "newer_release")
         self.assertEqual(report["render"]["status"], "check_failed")

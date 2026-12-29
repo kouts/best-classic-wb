@@ -15,7 +15,7 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - FBlit, FText
 - MUI
 - Miami
-- Other useful programs such as DOpus, WHDLoad + iGame, Eagleplayer, Delitracker, PPaint, WBDock
+- Other useful programs such as DOpus, WHDLoad + GameRunWB, Eagleplayer, Delitracker, PPaint, WBDock
 - More...
 
 ## Requirements
