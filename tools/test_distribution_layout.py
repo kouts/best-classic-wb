@@ -95,7 +95,7 @@ HAND_PROTECTED = (
     "Programs/DeliTracker2/DeliTracker", "Programs/Eagleplayer/Eagleplayer", "Programs/FileX/FileX",
     "Programs/JanoEditor/JanoEditor", "Programs/JanoEditor/JanoPrefs", "Programs/SimpleFind/SimpleFind",
     "Programs/SuperDuper/SetTDDelay", "Programs/TSgui/TSgui", "Programs/VirusZ/VirusZ",
-    "Programs/Voodoo-X/Voodoo-X", "Programs/GameRunWB/GameRunWB", "System/ViewFonts", "Tools/CharMap",
+    "Programs/Avalanche/Avalanche", "Programs/GameRunWB/GameRunWB", "System/ViewFonts", "Tools/CharMap",
     "Tools/Commodities/NewMode", "Tools/Commodities/PM", "Tools/Commodities/PowerSnap",
     "Tools/Commodities/ToolAlias", "Tools/CopyIcon", "Tools/SCSIMounter", "Tools/snoopdos", "Utilities/DTView2",
     "WBStartup/ClickNot", "WBStartup/Copper-Demon",
