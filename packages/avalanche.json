@@ -1,0 +1,171 @@
+{
+  "name": "Avalanche",
+  "version": "4.1",
+  "baseline": "2.1.12",
+  "updates": {
+    "type": "github",
+    "repository": "chris-y/avalanche",
+    "assetPattern": "avalanche\\.lha"
+  },
+  "archives": {
+    "avalanche.lha": {
+      "url": "https://github.com/chris-y/avalanche/releases/download/v4.1/avalanche.lha",
+      "sha256": "873710368801f395ebe5bc5fa0480889d12b1e2564257802edd2d2cd36dc7d5c",
+      "publisherDigest": "sha256:873710368801f395ebe5bc5fa0480889d12b1e2564257802edd2d2cd36dc7d5c",
+      "extractor": "7zip"
+    }
+  },
+  "runtimeDependencies": [
+    "AmigaOS 3.2.1 or later with ReAction",
+    "xadmaster.library for archives",
+    "xfdmaster.library for decrunching",
+    "xvs.library for extract-time virus scanning",
+    "LhA and Zip commands when editing their archive formats"
+  ],
+  "dependencyChecks": [
+    {
+      "path": "Libs/xadmaster.library",
+      "required": true
+    },
+    {
+      "path": "Libs/xfdmaster.library",
+      "required": true
+    },
+    {
+      "path": "Libs/xvs.library",
+      "required": true
+    }
+  ],
+  "notes": [
+    "The pinned release supplies the classic executable, AmigaGuide, readme and license. BCWB supplies the drawer, tool, document and iconify icons.",
+    "The Workbench tool icon enables the upstream VIRUSSCAN tooltype.",
+    "The nine archive default icons, WBDock and the ToolsMenu Unarchiver entry point to Avalanche."
+  ],
+  "developmentZipRemovals": [
+    "Prefs/Env-Archive/Voodoo-X",
+    "Prefs/Env-Archive/Voodoo-X/Voodoo-X.filetypes",
+    "Prefs/Env-Archive/Voodoo-X/Voodoo-X.recent",
+    "Prefs/Env-Archive/Voodoo-X/Voodoo-X.settings",
+    "Prefs/Env-Archive/Voodoo-X/Voodoo-X.toolbar",
+    "Prefs/Env-Archive/mui/VOODOO_X.prefs",
+    "Programs/Voodoo-X",
+    "Programs/Voodoo-X.info",
+    "Programs/Voodoo-X/Icons",
+    "Programs/Voodoo-X/Icons.info",
+    "Programs/Voodoo-X/Icons/Voodoo-X.info",
+    "Programs/Voodoo-X/Images",
+    "Programs/Voodoo-X/Images.info",
+    "Programs/Voodoo-X/Images/CheckVirus",
+    "Programs/Voodoo-X/Images/Close",
+    "Programs/Voodoo-X/Images/CloseAll",
+    "Programs/Voodoo-X/Images/EditMUIPrefs",
+    "Programs/Voodoo-X/Images/EditPrefs",
+    "Programs/Voodoo-X/Images/ExtractAll",
+    "Programs/Voodoo-X/Images/ExtractSelected",
+    "Programs/Voodoo-X/Images/Hide",
+    "Programs/Voodoo-X/Images/Open",
+    "Programs/Voodoo-X/Images/OpenMultipart",
+    "Programs/Voodoo-X/Images/Quit",
+    "Programs/Voodoo-X/Images/Search",
+    "Programs/Voodoo-X/Images/SelectAll",
+    "Programs/Voodoo-X/Images/SelectNone",
+    "Programs/Voodoo-X/Images/SelectPattern",
+    "Programs/Voodoo-X/Images/ShowAbout",
+    "Programs/Voodoo-X/Images/ShowErrorInfo",
+    "Programs/Voodoo-X/Images/ShowMUIAbout",
+    "Programs/Voodoo-X/Images/ShowVersionInfo",
+    "Programs/Voodoo-X/Images/ShowXADInfo",
+    "Programs/Voodoo-X/Voodoo-X",
+    "Programs/Voodoo-X/Voodoo-X.history",
+    "Programs/Voodoo-X/Voodoo-X.history.info",
+    "Programs/Voodoo-X/Voodoo-X.info",
+    "Programs/Voodoo-X/Voodoo-X.readme",
+    "Programs/Voodoo-X/Voodoo-X.readme.info"
+  ],
+  "directories": [
+    {
+      "path": "Programs/Avalanche",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X"
+    }
+  ],
+  "files": [
+    {
+      "path": "Prefs/Env-Archive/Sys/def_avalanche.info",
+      "source": "src/BestClassicWB/BCWB_Files/Prefs/Env-Archive/Sys/def_avalanche.info",
+      "sha256": "ae92058b64a8c4bb098f65d6475ee8e7826449957dea87841ce5c9d2adcbd045",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Prefs/Env-Archive/Sys/def_lha.info"
+    },
+    {
+      "path": "Programs/Avalanche.info",
+      "source": "src/BestClassicWB/BCWB_Files/Programs/Avalanche.info",
+      "sha256": "80ebd054320ba4a53dbffa98d50f0951a371af9d3a280872fd28db52092ea077",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X.info"
+    },
+    {
+      "path": "Programs/Avalanche/Avalanche",
+      "source": "Avalanche/Avalanche",
+      "sha256": "b0a2bb00f86eae509a4bb6ee5a654ad1b509bbc0311a8b80683c4ab5bf991895",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X/Voodoo-X",
+      "archive": "avalanche.lha"
+    },
+    {
+      "path": "Programs/Avalanche/Avalanche.guide",
+      "source": "Avalanche/Avalanche.guide",
+      "sha256": "93c47ef99f19bc77dee6f1d6cb43b5a170a59e45cda52d8e01ade37889d0bfb4",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X/Voodoo-X.history",
+      "archive": "avalanche.lha"
+    },
+    {
+      "path": "Programs/Avalanche/Avalanche.guide.info",
+      "source": "src/BestClassicWB/BCWB_Files/Programs/Avalanche/Avalanche.guide.info",
+      "sha256": "bb2c7ace5a36df2588e346333defb6f0de8426b9e28b6f5cc0721a774cac7230",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X/Voodoo-X.history.info"
+    },
+    {
+      "path": "Programs/Avalanche/Avalanche.info",
+      "source": "src/BestClassicWB/BCWB_Files/Programs/Avalanche/Avalanche.info",
+      "sha256": "e37195b8518608bba8c17a7ae4174b9eef5c10c09f164adbb70f1dccf1d4573f",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X/Voodoo-X.info"
+    },
+    {
+      "path": "Programs/Avalanche/avalanche.readme",
+      "source": "Avalanche/avalanche.readme",
+      "sha256": "c0887a100f27af924f3dd61c25616a4588f2c84965ebc5402bdcca17daee0a93",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X/Voodoo-X.readme",
+      "archive": "avalanche.lha"
+    },
+    {
+      "path": "Programs/Avalanche/avalanche.readme.info",
+      "source": "src/BestClassicWB/BCWB_Files/Programs/Avalanche/avalanche.readme.info",
+      "sha256": "4d85b1112b164aa2600f3827a9570904c289c0c68a2b1131d86dec89052fa874",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X/Voodoo-X.readme.info"
+    },
+    {
+      "path": "Programs/Avalanche/LICENSE",
+      "source": "Avalanche/LICENSE",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Programs/Voodoo-X/Voodoo-X.readme",
+      "archive": "avalanche.lha"
+    }
+  ]
+}
