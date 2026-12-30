@@ -26,6 +26,9 @@ BASELINE = "2.1.12"
 STOCK_SHA256 = "e6bc79df8caf0c1fe559d34bc05a626f29b833e9aaa7e710e65514b56352e5d9"
 RELEASE_ROOT = "src/BestClassicWB/"
 PAYLOAD = RELEASE_ROOT + "BCWB_Files/"
+# AUX is a reserved Windows device name, even with an extension. The existing
+# __uae___AUX_info is a different file which also ships under its literal name.
+CHECKOUT_NAMES = {PAYLOAD + "Storage/DOSDrivers/AUX.info": PAYLOAD + "Storage/DOSDrivers/AUX_.info"}
 README = "BCWB.readme.txt"
 
 # Entries the stock installer derives from the clean AmigaOS disk.
@@ -97,6 +100,17 @@ def tracked_sources():
         stdout=subprocess.PIPE,
     )
     return set(result.stdout.decode("utf-8").rstrip("\0").split("\0"))
+
+
+def shipment_sources():
+    """Map shipped names to tracked paths without exposing checkout aliases on Amiga."""
+    sources = {path: path for path in tracked_sources()}
+    for member, source in CHECKOUT_NAMES.items():
+        if source in sources:
+            if member in sources:
+                raise ValueError(f"Duplicate checkout paths for {member}")
+            sources[member] = sources.pop(source)
+    return sources
 
 
 class AmigaZipInfo(ZipInfo):
@@ -225,10 +239,10 @@ def catalogue_contents(archive_dir, temporary, members, stock_dirs, *, installed
                 old_member = stock_paths.get(target, "")
                 converts_drawer = old_member.endswith("/") and old_member in removals
                 needs_metadata = drawer in created or converts_drawer
+                checkout = REPO / CHECKOUT_NAMES.get(member, member)
                 if (donor is None or (drawer not in stock_dirs and drawer not in created)
                         or (not needs_metadata and not rename_from and donor.rsplit("/", 1)[0] + "/" != drawer)
-                        or not (REPO / member).is_file()
-                        or (REPO / member).read_bytes() != content):
+                        or not checkout.is_file() or checkout.read_bytes() != content):
                     raise ValueError(f"Invalid development ZIP input or template: {member}")
                 if needs_metadata:
                     metadata[member] = {field: entry[field] for field in ("protection", "comment")}
@@ -475,7 +489,7 @@ def build_from_sources(output):
     files = catalogue_files(manifests)
     drawers = catalogue_drawers(manifests)
     package_by_path = {entry["path"].lower(): name for name, package in packages for entry in package["files"]}
-    tracked = tracked_sources()
+    tracked = shipment_sources()
     payload = {path.lower(): path for path in tracked if path.startswith(PAYLOAD)}
     if len(payload) != sum(path.startswith(PAYLOAD) for path in tracked):
         raise ValueError("Duplicate case-insensitive payload paths in src.")
@@ -487,7 +501,7 @@ def build_from_sources(output):
         if key not in payload:
             raise ValueError(f"Missing checked-out payload: {entry['path']}")
         path = payload[key]
-        content = (REPO / path).read_bytes()
+        content = (REPO / tracked[path]).read_bytes()
         if digest(content) != entry["sha256"]:
             raise ValueError(f"File checksum mismatch: {path}")
         owners[key] = entry
@@ -533,9 +547,9 @@ def build_from_sources(output):
                 info.create_system, info.external_attr = ZIP_UNIX, (0o40755 << 16) | 0x10
                 archive.writestr(info, b"")
             for path in sorted(tracked):
-                content = (REPO / path).read_bytes()
+                content = (REPO / tracked[path]).read_bytes()
                 entry = owners.get(path.lower())
-                source = {"kind": "package" if entry else "installer_assets", "source": path}
+                source = {"kind": "package" if entry else "installer_assets", "source": tracked[path]}
                 if entry:
                     source.update(package=package_by_path[entry["path"].lower()],
                                   installedPath=entry["path"], archive=entry.get("archive"))
@@ -618,7 +632,7 @@ def build(stock_path, archive_dir, output, *, development=False):
     with TemporaryDirectory(dir=output.parent) as scratch, open_shipment(stock_path) as stock:
         scratch = Path(scratch)
         members = layout_files(stock)
-        files = tracked_sources()
+        files = set(shipment_sources())
         additions = {}
         removals = set()
         stock_drawers = {entry.filename for entry in stock.infolist() if entry.is_dir()}

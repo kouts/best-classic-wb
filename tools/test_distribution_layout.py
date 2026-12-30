@@ -343,6 +343,15 @@ if __name__ == "__main__":
     unittest.main()
 
 class SourceBuildTests(unittest.TestCase):
+    def test_aux_checkout_alias_keeps_the_literal_uae_file_separate(self):
+        prefix = distribution.PAYLOAD + "Storage/DOSDrivers/"
+        alias, member, escaped = (prefix + name for name in ("AUX_.info", "AUX.info", "__uae___AUX_info"))
+        with patch.object(distribution, "tracked_sources", return_value={alias, escaped}):
+            self.assertEqual(distribution.shipment_sources(), {member: alias, escaped: escaped})
+        with patch.object(distribution, "tracked_sources", return_value={alias, member}):
+            with self.assertRaisesRegex(ValueError, "Duplicate checkout paths"):
+                distribution.shipment_sources()
+
     def test_build_uses_manifest_flags_and_checked_out_case_without_reference_zip(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
