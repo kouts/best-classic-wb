@@ -1,0 +1,113 @@
+{
+  "name": "Prism2",
+  "version": "2.9",
+  "baseline": "2.1.12",
+  "updates": {
+    "type": "readme",
+    "url": "https://ftp.fau.de/aminet/driver/net/prism2v2.readme",
+    "archiveUrl": "https://ftp.fau.de/aminet/driver/net/prism2v2.lha",
+    "comparisonVersion": "2.9"
+  },
+  "archives": {
+    "prism2v2.lha": {
+      "url": "https://se.aminet.net/driver/net/prism2v2.lha",
+      "sha256": "25b400ef25c44af940e1887576106b8312dcd28fe6c8030fcb78804480c07bc5",
+      "extractor": "7zip"
+    }
+  },
+  "runtimeDependencies": [
+    "Compatible classic Amiga PCMCIA wireless card and card.resource",
+    "The shared pccard.library 2.2 and a SANA-II TCP/IP stack"
+  ],
+  "dependencyChecks": [
+    {
+      "path": "Libs/pccard.library",
+      "required": true
+    }
+  ],
+  "notes": [
+    "The pinned publisher archive supplies the classic 68k device, WirelessManager, wpa_passphrase, both bundled Hermes firmware files and the manual with redistribution notices.",
+    "The optional DHCP template starts nothing by itself. BCWB creates no Wireless.prefs or WirelessManager startup hook.",
+    "pccard.library retains its own package and is byte-identical to the Prism2 2.9 bundle."
+  ],
+  "directories": [
+    {
+      "path": "Devs/Firmware",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Devs/Keymaps"
+    }
+  ],
+  "files": [
+    {
+      "path": "C/WirelessManager",
+      "source": "prism2v2/C/WirelessManager",
+      "sha256": "4f6227d1d48959cfe914359b35d9a39c2f99ad3a9ab91a1de558faa78d9a5b0c",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/unzip",
+      "archive": "prism2v2.lha"
+    },
+    {
+      "path": "C/wpa_passphrase",
+      "source": "prism2v2/C/wpa_passphrase",
+      "sha256": "aec9fb968e78bf93a4b2807b636fd787a5065a22f2e68accdc12133e72f169c5",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/unzip",
+      "archive": "prism2v2.lha"
+    },
+    {
+      "path": "Devs/Firmware/HermesI",
+      "source": "prism2v2/Devs/Firmware/HermesI",
+      "sha256": "a50af14f92525ed46e4ce91be29b233d949a3fce09d512f32f125f2febecc54b",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Devs/Networks/cnet.device",
+      "archive": "prism2v2.lha"
+    },
+    {
+      "path": "Devs/Firmware/HermesII",
+      "source": "prism2v2/Devs/Firmware/HermesII",
+      "sha256": "cfe454b852bce5b3e68c113dedb797ad6cf9a2324a56cd85cca66d2cc7f5365e",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Devs/Networks/cnet.device",
+      "archive": "prism2v2.lha"
+    },
+    {
+      "path": "Devs/Networks/prism2.device",
+      "source": "prism2v2/Devs/Networks/prism2.device",
+      "sha256": "5c6493e63d1382231d99bc44856ca53f7466f2d20fc5320a1128ac188d73dc4b",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Devs/Networks/cnet.device",
+      "archive": "prism2v2.lha"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/Prism2-DHCP",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo/Prism2-DHCP",
+      "sha256": "eb336864365f24678e0303744bea7702c63319d903e1ccda4876d5c302e59c3d",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx.default"
+    },
+    {
+      "path": "Locale/Help/english/Prism2-GPL.txt",
+      "source": "src/BestClassicWB/BCWB_Files/Locale/Help/english/Prism2-GPL.txt",
+      "sha256": "96c0f62f7fdaac58b46a71851ca7aec3f0141d9722ca45862038d2703cad4c98",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/3c589.guide"
+    },
+    {
+      "path": "Locale/Help/english/prism2.guide",
+      "source": "prism2v2/Manual",
+      "sha256": "481ba58684fd76f6bdc2e7883ca7b280d49539289b7cca41e5e899be11ea8034",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Locale/Help/english/3c589.guide",
+      "archive": "prism2v2.lha"
+    }
+  ]
+}

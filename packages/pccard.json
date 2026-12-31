@@ -1,17 +1,17 @@
 {
   "name": "pccard",
-  "version": "1.1",
+  "version": "2.2",
   "baseline": "2.1.12",
   "updates": {
-    "type": "archive_member",
-    "url": "https://se.aminet.net/driver/net/3c589.lha",
-    "path": "Libs/pccard.library",
-    "reason": "Compare the installed pccard.library with the exact member in the live 3c589 bundle. The bundle readme's 1.5 is not the library version; changed bytes require checking the embedded library ID and keeping the 1.1 m68k build."
+    "type": "readme",
+    "url": "https://se.aminet.net/util/libs/pccard.readme",
+    "archiveUrl": "https://se.aminet.net/util/libs/pccard.lha",
+    "comparisonVersion": "2.2"
   },
   "archives": {
-    "3c589.lha": {
-      "url": "https://se.aminet.net/driver/net/3c589.lha",
-      "sha256": "500e4eb9d665449670820bf6cd9ce41f13102fa390187c713e55d74fb6df94ce",
+    "pccard.lha": {
+      "url": "https://se.aminet.net/util/libs/pccard.lha",
+      "sha256": "34d25edbd5f5d688079ed4dfedc25dafb98a0453da4bf000a8d13c7ac1eb5650",
       "extractor": "7zip"
     }
   },
@@ -19,18 +19,18 @@
     "AmigaOS and utility.library"
   ],
   "notes": [
-    "The 5420-byte 68k library identifies as pccard.library 1.1 (23.11.2002). The Aminet 3c589 1.5 bundle and pccardserial 1.1 bundle contain identical copies. The standalone pccard 2.2 archive supplies a different build.",
-    "The shipped 3c589.device references this library and retains its own package boundary. cnet.device accesses card.resource directly. Stock has no pccardserial.device, pccardserial.guide or adjacent L: component."
+    "The 5844-byte classic 68k pccard.library 2.2 is byte-identical in the standalone library archive and the Prism2 2.9 bundle.",
+    "Prism2 and 3c589 use this shared library to parse PC Card CIS data. CNet uses card.resource directly."
   ],
   "directories": [],
   "files": [
     {
       "path": "Libs/pccard.library",
-      "source": "3c589/Libs/pccard.library",
-      "sha256": "9fa91fb3c6c315792b5c1b4732d7a567a37f3c014dc2f876fa47b18118cc67f1",
+      "source": "pccard/Libs/pccard.library",
+      "sha256": "2b0237cad35cdfb4e8410177614029d609d8b52fd7e1936ae5cdf758de36cc49",
       "protection": 2,
       "comment": "",
-      "archive": "3c589.lha"
+      "archive": "pccard.lha"
     }
   ]
 }

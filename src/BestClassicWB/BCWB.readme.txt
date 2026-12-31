@@ -11,7 +11,7 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - Extra libraries including PeterK icon.library
 - Additional commodities/utilities in WBStartup
 - FBlit, FText
-- MUI, available on demand with `Execute S:BCWB-EnableMUI`
+- MUI, available on demand with `Execute S:Enable-MUI`
 - AmiNetXDuo Minimal for on-demand IPv4 networking
 - Other useful programs such as DOpus, WHDLoad + GameRunWB, Avalanche, Eagleplayer, Delitracker, PPaint, WBDock
 - More...
@@ -29,9 +29,52 @@ It provides a pre-configured Workbench environment, includes a large selection o
 
 ## Networking
 
-Networking is off at boot. Use Prefs/NetPrefs to create and start an
-interface. The Internet/AmiNetXDuo drawer has the guide, NetSwitch,
-NetMeter, and optional DHCP profiles for A2065, CNet, and 3C589.
+Networking is off at boot. Open Prefs/NetPrefs to edit interfaces.
+The Internet/AmiNetXDuo drawer has NetSwitch, NetMeter, the full
+AmiNetXDuo manual, and optional DHCP templates.
+
+### Wired PCMCIA on A600 or A1200
+
+Connect your card to a router with DHCP. Use CNet-DHCP for a compatible
+CNet or NE2000 card. For a supported 3Com EtherLink III 3C589, use
+3C589-DHCP in place of CNet-DHCP below. Both use unit 0.
+
+    Copy SYS:Internet/AmiNetXDuo/CNet-DHCP TO DEVS:NetInterfaces/eth0
+    AddNetInterface eth0
+    ShowNetStatus
+
+Copy the template once. Run AddNetInterface eth0 when you want to connect.
+
+### Wireless PCMCIA on A600 or A1200
+
+BCWB includes Prism2 2.9 and WirelessManager. Check the card, firmware
+and supported security modes in SYS:Locale/Help/english/prism2.guide.
+For a card that supports WPA2 Personal, create ENVARC:Sys/Wireless.prefs
+in Ed with one network block. Substitute your own network name and key.
+
+    network={
+        ssid="Your network"
+        psk="Your passphrase"
+    }
+
+Save, then copy your settings and the DHCP template once.
+
+    Copy ENVARC:Sys/Wireless.prefs TO ENV:Sys/Wireless.prefs
+    Copy SYS:Internet/AmiNetXDuo/Prism2-DHCP TO DEVS:NetInterfaces/wlan0
+
+To connect, start C:WirelessManager prism2.device in one Shell and
+leave it running. When the card joins the network, run these commands
+in a second Shell.
+
+    AddNetInterface wlan0
+    ShowNetStatus
+
+### Check the connection
+
+ShowNetStatus should show an IPv4 address and a default route.
+Ping the listed router address and run host example.com to check DNS.
+Run NetShutdown to disconnect. For Wi-Fi, also press Ctrl-C in the
+WirelessManager Shell to end the wireless connection.
 
 ## Thanks to
 

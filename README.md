@@ -13,7 +13,7 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - Extra libraries including PeterK icon.library
 - Additional commodities/utilities in WBStartup
 - FBlit, FText
-- MUI, available on demand with `Execute S:BCWB-EnableMUI`
+- MUI, available on demand with `Execute S:Enable-MUI`
 - AmiNetXDuo Minimal for on-demand IPv4 networking
 - EaglePlayer for MP2 and MP3 playback from Workbench
 - Other useful programs such as DOpus, WHDLoad + GameRunWB, Delitracker, PPaint, WBDock
@@ -77,17 +77,11 @@ The builder reads the checked-out `src` files and package manifests, verifies pa
 
 ## Networking
 
-AmiNetXDuo is installed with networking off at boot. Open **OS3.2 → Prefs → NetPrefs** to create and start an interface. The **Internet → AmiNetXDuo** drawer contains NetSwitch, NetMeter, the guide, and DHCP templates for CNet and 3C589 PCMCIA cards and the A2065 Ethernet adapter.
+AmiNetXDuo is installed with networking off at boot. Open **OS3.2 → Prefs → NetPrefs** to create and start an interface. The **Internet → AmiNetXDuo** drawer contains NetSwitch, NetMeter, the guide, and DHCP templates for CNet, 3C589 and Prism2 PCMCIA cards plus the A2065 Ethernet adapter.
 
-For example, to bring a CNet PCMCIA card on unit 0 online with DHCP, run these Shell commands once the card is attached:
+For A600 and A1200 PCMCIA setup, see the [wired and wireless quick guide](src/BestClassicWB/BCWB.readme.txt). The installed copy is in `SYS:Locale/Help/BCWB.readme.txt`. BCWB includes drivers for wired CNet and 3Com 3C589 cards and for compatible wireless cards supported by [Prism2 2.9](https://ftp.fau.de/aminet/driver/net/prism2v2.readme).
 
-```text
-Copy SYS:Internet/AmiNetXDuo/CNet-DHCP TO DEVS:NetInterfaces/eth0
-AddNetInterface eth0
-ShowNetStatus
-```
-
-Choose the template for your hardware. In WinUAE, the `A2065-DHCP` template uses the emulated A2065 with the bundled `anxnet.device`. Use `NetShutdown` to stop networking.
+In WinUAE, the `A2065-DHCP` template uses the emulated A2065 with the bundled `anxnet.device`. Use `NetShutdown` to stop networking.
 
 ## Thanks to
 
