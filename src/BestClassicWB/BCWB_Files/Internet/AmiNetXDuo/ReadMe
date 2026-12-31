@@ -1,0 +1,483 @@
+                            A m i N e t X D u o
+
+              A TCP/IP stack for AmigaOS, on Eclipse ThreadX NetX Duo
+
+
+WHAT IT IS
+----------
+
+AmiNetXDuo gives AmigaOS the bsdsocket.library that every Amiga networking
+program already speaks.  It reaches the network card through the SANA-II
+driver that every Amiga network card already has.  It is a complete stack,
+not a shim: DHCP, ARP, ICMP, TCP, UDP and DNS.  The full stack adds IPv6,
+with neighbour discovery, duplicate address detection, stateless
+autoconfiguration and DHCPv6.
+
+It is MIT licensed, with the exceptions listed under LICENCE.
+
+The manual is Docs/AmiNetXDuo.guide.  This file is the short version.
+
+
+BEFORE THE INSTALLATION
+-----------------------
+
+This machine needs:
+
+  *  AmigaOS 2.04 (Kickstart 37) or newer.
+  *  Any 68000 or better.  One binary serves every processor: the library
+     selects the code for the machine when it opens.  Encrypted (https:)
+     connections work on every processor, the 68000 included, but a first
+     handshake there takes a minute or two.  A resumed one takes under a
+     second.
+  *  1 MB of memory, 2 MB to run the installer.  The archive holds four
+     stacks, and the installer asks which one to put on:
+
+        Stack     Leaves out                                    RAM while up
+        Full      nothing                                          442 KB
+        Minimal   IPv6, .local lookups, the packet filter,
+                  encryption, IPv4 multicast, the ARexx host,
+                  the TCP: handler                                 272 KB
+        Micro     all of that, plus getaddrinfo/getnameinfo,
+                  ancillary data, out-of-band TCP and less-used
+                  administration calls; carries one
+                  interface and no route or address-allocation
+                  calls.  DHCP, the classic resolver and raw
+                  sockets work                                    243 KB
+
+     Novice chooses micro with up to 2 MB of installed RAM, minimal below
+     8 MB, and full from 8 MB. On PiStorm, fat is selected from 8 MB.
+     Intermediate and Expert can choose another profile. Minimal and micro
+     omit IPv6 and encrypted connections; choose full if you need them.
+     Programs running during installation do not change this default.
+
+     The stack sizes its packet buffers from what is left, so more memory
+     means more buffers.  Encryption adds about 210 KB the first time it is
+     used.
+  *  A network card, and the SANA-II driver for that card.  The driver is a
+     file whose name ends in ".device", and it came with the card.  Put the
+     driver in DEVS: before the installation, except for supported Xircom
+     cards: their driver is included. The installer then finds it
+     and pre-selects the card.
+
+The installer offers these cards by name, and writes the driver each one
+uses:
+
+     Commodore A2065 . . . . . . . . . a2065.device
+     Village Tronic Ariadne  . . . . . ariadne.device
+     Village Tronic Ariadne II . . . . ariadne_ii.device
+     Hydra Systems AmigaNet  . . . . . hydra.device
+     ASDG LAN Rover  . . . . . . . . . eb920.device
+     Individual Computers X-Surf . . . x-surf.device
+     Individual Computers X-Surf 100 . x-surf-100.device
+     PCMCIA NE2000 or CNet . . . . . . cnet.device
+     PCMCIA 3Com EtherLink III 3C589 . etherlink3.device
+     PCMCIA Xircom Ethernet  . . . . . xircomce2.device
+     UAE (emulators) . . . . . . . . . uaenet.device
+
+Any other SANA-II driver works too.  The last menu entry of the installer
+takes the name of the driver. PCMCIA Wi-Fi drivers and card firmware
+must be installed separately; configure their interface and supplicant by hand.
+
+The archive also carries three SANA-II drivers: anxnet.device for the classic
+cards above (and the X-Surf 500 and supported Megahertz/3Com LAN+modem cards),
+anxgenet.device for Raspberry Pi 4/CM4 Ethernet behind a PiStorm32, and
+anxwifipi.device for that machine's Wi-Fi.  See SUPPLIED DRIVERS below.
+
+
+INSTALLING
+----------
+
+Double-click "Install-AmiNetXDuo".  Commodore's Installer is in the same
+drawer, so nothing has to be fetched first.
+
+From a Shell, the equivalent is:
+
+     Stack 10000
+     CD <the drawer this file is in>
+     Installer SCRIPT Install-AmiNetXDuo APPNAME AmiNetXDuo
+
+(Separate the keyword and the value with a space, not with "=".  Installer
+parses its command line by hand and does not recognise "SCRIPT=name".  The
+CD matters too: started from a Shell, the script finds its files relative to
+the current directory.)
+
+The installer asks, in this order:
+
+     Which stack: Everything, Minimal, Micro
+       or Fat                                     (Micro through 2 MB,
+                                                   Minimal below 8 MB,
+                                                   Everything/Fat from 8 MB)
+     Into the system, or into its own drawer      (into the system;
+                                                   Intermediate and Expert)
+     Where the AmiNetXDuo drawer of documentation
+       and examples goes                          (SYS:; Expert, and a new
+                                                   drawer installation)
+     Keep an existing configuration               (yes for AmiNetXDuo's;
+                                                   no for another stack's
+                                                   when a device was found)
+     Which card, and for PCMCIA which card type   (the cards found; the
+                                                   type when the card does
+                                                   not name it)
+     The interface name and unit                  (eth0, 0; Expert)
+     Answer to <hostname>.local on the network    (yes on a 68020 or
+                                                   newer; Expert)
+     DHCP, or a fixed address, netmask, gateway   (DHCP)
+     The name of this machine                     (amiga- and the last
+                                                   three octets of the
+                                                   card's address; Expert)
+     Start the network at boot                    (no for micro or <=4 MB;
+                                                   yes otherwise;
+                                                   Intermediate and Expert)
+     Start httpd at boot, with a browser file
+       manager, text editor and Shell; which port (no; the port at Expert)
+     Set the clock at boot; which server          (yes, pool.ntp.org;
+                                                   Expert)
+
+At Novice level every question takes its default without being shown.
+
+When automatic startup is selected, on a system installation where LIBS:
+held no bsdsocket.library and no other stack is running, the installer runs
+the S:Network-Startup it writes,
+in the background, and waits at most 40 seconds (60 with the Wi-Fi as the
+primary interface) for an interface and a default route.  The last page
+states whether the network came up.  With another stack or an earlier
+AmiNetXDuo running, AmiNetXDuo starts at the next reboot.
+
+If the answer to the DHCP question is not known, answer yes.  Nearly every
+home network hands out addresses, and the change afterwards is one line in
+one file.
+
+It puts
+
+     bsdsocket.library, usergroup.library,
+     tls.library                               into LIBS:
+     NetSetup, NetPrefs, NetMeter, NetEnv, NetWireless, NetWirelessPrefs,
+     AddNetInterface, RemoveNetInterface,
+     ConfigureNetInterface, Online, Offline,
+     ShowNetStatus, ShowNetServices, GetNetStatus,
+     CheckNetConfig, CheckNetDevice, NetDevStats, NetShutdown,
+     CreateAmiNetXDuoStatusReport,
+     AddNetRoute, DeleteNetRoute, hostname,
+     ping, netstat, host, nslookup, arp,
+     fetch, nc, telnet, tftp, sntp, traceroute,
+     whois, ssh, scp, scp-runner, httpd, iperf,
+     NetCapture, NetTrace,
+     ShowTasks, WatchTasks, SyncReboot,
+     UpdateAmiNetXDuo                          into C:
+     NetPrefs and its icon (system layout)     into SYS:Prefs
+     NetMeter and its icon (system layout)     into SYS:Utilities
+     NetWirelessPrefs and its icon (system)    into SYS:Prefs
+     NetWireless, NetEnv and icons (system)    into SYS:Tools/Commodities
+     Workbench tools, with icons (drawer)      into the AmiNetXDuo drawer
+     anxnet.device, anxgenet.device,
+       anxwifipi.device                        into DEVS:Networks
+     WirelessManager (Pi Wi-Fi, none yet)      into C:
+     the Wi-Fi network (Pi Wi-Fi, no file yet) into ENVARC:Sys/Wireless.prefs
+     the list of those two, where installed    into S:AmiNetXDuo-WiFi
+     the interface definition                  into DEVS:NetInterfaces
+     the routing and name server files         into DEVS:Internet
+     this file, the manual, the examples       into the selected drawer
+
+and, when it is allowed to, S:Network-Startup, the file that starts the
+network, plus a managed block in S:User-Startup that runs it.
+
+The minimal and micro stacks have no tls.library and no
+DEVS:Internet/certificates.  scp-runner is scp's helper and is not a command
+to type.
+
+At Intermediate or Expert level the stack can instead be installed entirely
+inside the selected AmiNetXDuo drawer.  No existing system library, command,
+driver, configuration file or AmiTCP: assign is changed.  At boot, the
+drawer's Libs, C and Devs are ADDed to LIBS:, C: and DEVS: after everything
+already there, the way AmiTCP and Miami did it, so the drawer answers only
+for what the system does not have.  S:Network-Startup runs
+AmiNetXDuo:C/AddNetInterface, which opens the library beside it, and every
+program that opens bsdsocket.library after that gets that one.  The library
+reads its configuration from AmiNetXDuo:Devs.
+
+Because the drawer comes last, a bsdsocket.library already in LIBS: --
+AmiTCP's, Miami's, Roadshow's, or an AmiNetXDuo installed into the system --
+would keep answering every program, so the installer refuses the drawer
+layout while one is there.  Install into the system instead, which renames
+that library to bsdsocket.library.old, or remove the other stack first.
+
+In the system layout, a bsdsocket.library already in LIBS: -- from AmiTCP,
+Miami, Genesis or Roadshow -- is renamed to bsdsocket.library.old rather
+than deleted, after a page that asks first, at every level; an earlier
+AmiNetXDuo's is replaced without one.  When a network device was found,
+another stack's network configuration is set up again by default.  The
+other stack's libraries, interface files, routes, name_resolution and
+S:Network-Startup, and their .old files, are copied, with Copy CLONE, before
+anything is replaced, into a drawer of that installation's own under the
+AmiNetXDuo drawer's Backup, numbered one above the highest there; each
+holds only what was new or changed since the earlier ones.  A file NetSetup
+or this installer wrote is not copied, and neither is one already kept
+unchanged.  A copy that fails stops the installation before anything is
+replaced.  Every library is copied in under a .new name first and swapped
+after, so a copy that fails leaves the installed file in place.
+
+The Developer drawer is not installed, deliberately: it holds headers, and
+where headers belong is a property of the compiler rather than of this
+machine.
+
+A second run of the installer over a working installation is safe.  It
+notices the existing configuration and offers to leave it exactly as it is,
+and it only ever replaces its own block in S:User-Startup.  A kept
+configuration keeps its S:Network-Startup; a new one that starts the network
+at boot renames the existing file to S:Network-Startup.old.
+
+
+HOW THE NETWORK STARTS
+----------------------
+
+A file in DEVS:NetInterfaces defines an interface.  It does not start it.
+S:Network-Startup does, with one line per interface:
+
+     C:AddNetInterface DEVS:NetInterfaces/eth0 QUIET
+
+S:User-Startup does nothing but Execute that file.  To add a card, to stop
+the network coming up at boot, or to start every definition in the drawer
+with
+
+     C:AddNetInterface DEVS:NetInterfaces/~(#?.info) QUIET
+
+edit S:Network-Startup.  An installation from 0.26.x or earlier started its
+interfaces when the library opened; after an upgrade, that one line has to
+be there.
+
+Opening the library on its own gives a loopback-only stack: 127.0.0.1 and,
+in the full stack, ::1 work at once, and no network driver is opened until
+AddNetInterface or Online names one.
+
+
+DID IT WORK?
+------------
+
+     ShowNetStatus              is it up, and what address did it get
+     ping 192.168.1.1           can it reach the router
+     host aminet.net            can it look a name up
+     netstat -r                 what does it think the routes are
+
+If ShowNetStatus reports that nothing is running, the usual reason is that
+S:Network-Startup names no interface, or that the driver of the card is not
+in DEVS:.  The next most usual reason is the wrong card chosen in the
+installer.  Run the installer again and select another card.
+
+
+DOING IT BY HAND
+----------------
+
+Everything the installer writes is a plain text file that can be written by
+hand.  There is a commented example of each of them in the Examples drawer:
+
+     Examples/NetInterfaces/eth0        every keyword there is, explained
+     Examples/NetInterfaces/a2065       the short version, one per card
+     Examples/NetInterfaces/eth0-static a fixed address, worked through
+     Examples/NetInterfaces/eth0-ipv6   IPv6 keywords, worked through
+     Examples/Internet/routes           the default route
+     Examples/Internet/name_resolution  name servers and the host name
+     Examples/Internet/hosts            names known without a name server
+     Examples/Internet/service_discovery  what this machine announces
+
+The minimum that works is three lines in DEVS:NetInterfaces/eth0:
+
+     DEVICE=a2065.device
+     UNIT=0
+     CONFIGURE=DHCP
+
+and the AddNetInterface line for it in S:Network-Startup.
+
+Note CONFIGURE, not IPTYPE.  Documentation elsewhere on the net that says
+IPTYPE=DHCP is repeating an AmiTCP-era mistake: in Roadshow IPTYPE is a
+number, the SANA-II packet type.  AmiNetXDuo accepts both, so such a file
+still works here, but it does not work on Roadshow.
+
+
+SUPPLIED DRIVERS
+----------------
+
+Devs/Networks holds three AmiNetXDuo SANA-II drivers.  anxnet.device supports
+twelve classic card definitions.  anxgenet.device supports the Raspberry Pi
+4/CM4 Ethernet behind a PiStorm32 running Emu68 1.1 alpha.1 or newer.  On an
+older Emu68 the installer uses Emu68's own genet.device when one is installed.
+With no other network device found, it stops before it changes anything.
+anxwifipi.device supports the same machine's Wi-Fi and needs its firmware
+in DEVS:Firmware plus a supplicant before it can associate.  With the Pi
+Wi-Fi selected, at every installer level, the installer copies the firmware
+files DEVS:Firmware lacks from the archive's Devs/Firmware, with their
+licences (WHENCE says which file is under which), and puts WirelessManager 1.5
+into C: (or its own drawer) unless a WirelessManager it did not install is
+already there.  A window of its own asks for the network name and
+passphrase and writes ENVARC:Sys/Wireless.prefs, unless a Wireless.prefs
+exists; the passphrase appears as asterisks and does not reach the
+installation log.
+
+S:Network-Startup starts the Wi-Fi only when ENV:Sys/Wireless.prefs exists:
+WirelessManager first, then the interface, which waits at most 30 seconds
+for an address; DHCP continues after that.  With the Pi Ethernet as well,
+both start, the Ethernet first and with PRIORITY=10, so the default route
+stays on the cable, and the Wi-Fi in the background, so the boot does not
+wait for it; the micro stack starts the Ethernet only.  A WirelessManager
+the installer did not install is started from where it is installed.
+Where S:User-Startup, S:Startup-Sequence or SYS:WBStartup already names
+WirelessManager, the lines that would start a second copy are commented
+out.  S:AmiNetXDuo-WiFi lists the Wi-Fi files the installer created.
+
+The installer puts all three in DEVS:Networks.  Copying them changes nothing
+on its own: an interface file selects one with DEVICE=.  anxnet.device may also need a CARD= line when the probe has to be
+told which board it is.  CheckNetDevice reports what anxnet.device found and
+why a card was refused.  An existing supplied driver is renamed to .old
+rather than overwritten.
+
+
+USING SSH
+---------
+
+`ssh' is Dropbear's dbclient and `scp' is Dropbear's scp.  Both want
+mathieeedoubbas.library in LIBS:, which every Workbench install has, and
+nothing else.  They bring their own stack, so there is no `stack 200000' to
+type first.
+
+     ssh me@192.168.1.10                    log in
+     ssh me@192.168.1.10 "uname -a"         run one command
+     scp Work:file me@192.168.1.10:         copy a file there
+     scp -r me@192.168.1.10:dir Work:       copy a directory here
+
+A password works if the far end allows one.  A key is better, and on a
+machine this slow it also saves the typing.
+
+THE KEY MUST BE IN DROPBEAR'S FORMAT, not OpenSSH's.  An OpenSSH key copied
+straight over is not read.  On the PC, with Dropbear's own tools:
+
+     dropbearkey -t ed25519 -f id_amiga     make one
+     dropbearconvert openssh dropbear ~/.ssh/id_ed25519 id_amiga
+                                            or convert one you already have
+     dropbearkey -y -f id_amiga             print the line for the server's
+                                            authorized_keys
+
+MAKE THE KEY ON THE PC, not on the Amiga.  This machine has very little
+entropy to make one from, and ed25519 keygen on a 14 MHz 68020 takes about a
+minute.  Copy the private key over afterwards.
+
+NAME THE KEY WITH -i, every time:
+
+     ssh -i DH0:keys/id_amiga me@192.168.1.10
+
+There is a default path -- dbclient reads ENV:HOME, appends /.ssh/id_dropbear,
+and falls back to SYS: when ENV:HOME is unset -- but a key left there with
+-i omitted is not found; the connection is refused with "No auth methods
+could be used".  Use -i and it works every time.
+
+ENV:USER is the name sent when the command line has no user@ in front of the
+host; with none set it is "amiga".
+
+     SetEnv SAVE USER me
+
+
+WRITING PROGRAMS AGAINST IT
+---------------------------
+
+The Developer drawer holds the headers for what bsdsocket.library has that
+the NDK does not declare: the RFC 3493 interface calls, if_nametoindex() and
+its three companions, and the AF_INET6 names, from IPPROTO_IPV6 and
+IPV6_V6ONLY to the IN6_IS_ADDR_* macros.  It also holds the SDK for
+tls.library, which runs on any bsdsocket.library.  The installer does not
+copy the drawer, because the location of headers is a property of the
+compiler rather than of the machine.  Put it wherever the NDK is.
+Developer/ReadMe explains the rest, and Developer/examples holds programs
+that work.
+
+Nothing else needs it.  Everything the NDK already declares is reached the
+way it always was.
+
+
+UNINSTALLING
+------------
+
+Uninstall-AmiNetXDuo, in the AmiNetXDuo drawer, removes AmiNetXDuo.  It
+takes the ";BEGIN AmiNetXDuo" .. ";END AmiNetXDuo" block out of
+S:User-Startup and runs S:AmiNetXDuo-WiFi, S:AmiNetXDuo-Firmware and
+S:AmiNetXDuo-Files, the records the installer leaves.  They delete, in
+order:
+
+  - the WirelessManager, Wireless.prefs and firmware files the installer
+    created, and no others
+  - each configuration file and icon the installer wrote, where it is as
+    the installer left it (a copy is kept in the drawer's Installed); one
+    changed since stays, and T:AmiNetXDuo-Kept lists it
+  - each library, command and driver that names AmiNetXDuo
+  - each .old file that names AmiNetXDuo, and each file of another stack
+    that the installer renamed to .old, where the original's place is free
+
+Then each file of another stack that the installer replaced goes back
+where it was, from the lowest-numbered Backup drawer that holds it, and
+only where nothing is in its place.  A file that is not put back -- the
+copy failed, or a file changed since the installation is in its place --
+is listed in T:AmiNetXDuo-NotRestored with its Backup copy, to compare and
+copy back by hand; Backup and S:AmiNetXDuo-Files then stay, and
+Uninstall-AmiNetXDuo can be run again.  Otherwise the drawer's
+own files go, and the drawer with them when nothing else is in it.
+
+Backup holds another stack's libraries, its commands with the same names as
+AmiNetXDuo's, its NetPrefs and NetMeter and their icons, its certificate
+store, and its interface, routes, name_resolution and S:Network-Startup
+files, and their .old files, each run in a drawer numbered one above the
+highest there.
+
+A drawer installation is the AmiNetXDuo drawer, the startup block,
+S:Network-Startup and S:AmiNetXDuo-Files.
+
+
+STATUS
+------
+
+It gets a DHCP lease, answers ARP, pings its gateway, resolves DNS, moves
+TCP in both directions and listens for incoming connections.
+With the host helper, 0.11.1 passed all 142 bsdsocktest cases.
+
+The automated emulator matrix covers Kickstart 2.04, 2.05 and 3.1 on 68000
+and 68020 configurations.  The project's README records the current tested
+configurations and measured performance.
+
+
+LICENCE
+-------
+
+MIT, with these exceptions, each confined to the files it names:
+
+  *  ThreadX and NetX Duo are MIT as well (Microsoft / Eclipse ThreadX
+     contributors).  Both are maintained forks, at github.com/tinic/threadx
+     and github.com/tinic/netxduo.
+  *  The NE2000 core of anxnet.device is adapted from NetBSD's dp8390
+     driver, under the BSD 2-clause licence.
+  *  ssh and scp are Dropbear's, under Dropbear's MIT-style licence.
+  *  The /files text editor contains CodeMirror 6 and its support packages,
+     under the MIT licence.  Its notice is in Terminal/CodeMirror-LICENSE.
+  *  DEVS:Internet/certificates is the Mozilla root certificate set, which
+     is covered by the Mozilla Public License 2.0.  It is built, unmodified
+     in substance, from the dated snapshot at third_party/cacert/cacert.pem
+     in the source tree, itself a verbatim copy of https://curl.se/ca/
+     cacert.pem.  MPL 2.0 is file-scoped, so nothing else here is affected.
+  *  anxwifipi.device is MPL 2.0, with ISC Broadcom/OpenBSD headers and an
+     Apache-2.0 register header identified in its NOTICE.
+  *  WirelessManager is Neil Cafferkey's, based on wpa_supplicant, under
+     wpa_supplicant's three-clause BSD licence: Copyright (c) 2003-2010
+     Jouni Malinen and contributors, (c) 2011-2025 Neil Cafferkey.  It is
+     the unmodified binary from Aminet's driver/net/prism2v2.  Its notice is
+     Wireless/WirelessManager-LICENSE, installed as WirelessManager-LICENSE
+     in the AmiNetXDuo drawer.
+
+  *  The unmodified xircomce2.device and pccard.library are
+     Neil Cafferkey's, under GPL-2.0-or-later. Complete corresponding source
+     and build files are included offline in PCMCIA/Sources/; the standalone
+     pccard archive supplies the library source missing from the driver
+     archives. The original GPL/LGPL notices and manuals are retained.
+     These files are independently
+     loaded, not linked into the stack. Only missing runtime files for the
+     selected card are installed; existing copies are preserved. Installed
+     notices and manuals are in AmiNetXDuo/PCMCIA. Source archives stay with
+     the unpacked release and take no resident RAM. See PCMCIA/README.
+
+No AmiTCP, AROSTCP, Miami or Roadshow code is used, copied or disassembled.
+Olaf Barthel's freely distributable Roadshow SDK headers and autodocs were
+used as an ABI reference only.

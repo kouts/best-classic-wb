@@ -1,0 +1,465 @@
+{
+  "name": "AmiNetXDuo",
+  "version": "1.0.0",
+  "baseline": "2.1.12",
+  "updates": {
+    "type": "github",
+    "repository": "tinic/AmiNetXDuo",
+    "assetPattern": "AmiNetXDuo-[0-9.]+\\.lha"
+  },
+  "archives": {
+    "AmiNetXDuo-1.0.0.lha": {
+      "url": "https://github.com/tinic/AmiNetXDuo/releases/download/v1.0.0/AmiNetXDuo-1.0.0.lha",
+      "sha256": "920b7460cf6aeeb1d20a07530bb48a5d90654b1f416bd39530c7022594708a45",
+      "publisherDigest": "sha256:920b7460cf6aeeb1d20a07530bb48a5d90654b1f416bd39530c7022594708a45",
+      "extractor": "7zip"
+    }
+  },
+  "runtimeDependencies": [
+    "AmigaOS 3.2.2.1 for the BCWB target, Intuition and GadTools for NetPrefs",
+    "A SANA-II network driver and matching Ethernet hardware"
+  ],
+  "dependencyChecks": [
+    {
+      "path": "Devs/Networks/cnet.device",
+      "required": true
+    },
+    {
+      "path": "Devs/Networks/3c589.device",
+      "required": true
+    }
+  ],
+  "notes": [
+    "Ships the pinned Minimal IPv4 libraries, the original 68k anxnet.device and selected client and configuration tools. BCWB keeps the existing cnet.device and 3c589.device packages.",
+    "Networking starts on demand. The installer leaves DEVS:NetInterfaces empty and includes three offline DHCP templates in the Internet drawer.",
+    "The original MiamiDx drawer and guide icons preserve Workbench positions and geometry. Upstream NetPrefs, NetSwitch and NetMeter icons are positioned for BCWB."
+  ],
+  "developmentZipRemovals": [
+    "Internet/MiamiDx",
+    "Internet/MiamiDX.info",
+    "Internet/MiamiDx/Devs",
+    "Internet/MiamiDx/Devs/miamil2tp.device",
+    "Internet/MiamiDx/Devs/miamipppoe.device",
+    "Internet/MiamiDx/Devs/miamipptp.device",
+    "Internet/MiamiDx/install_log_file",
+    "Internet/MiamiDx/install_log_file.info",
+    "Internet/MiamiDx/Libs",
+    "Internet/MiamiDx/Libs/miamibpf.library",
+    "Internet/MiamiDx/Libs/miamiipnat.library",
+    "Internet/MiamiDx/Libs/miamipcap.library",
+    "Internet/MiamiDx/Libs/miamisecureshell.library",
+    "Internet/MiamiDx/Libs/miamisocks.library",
+    "Internet/MiamiDx/Libs/miamisocksd.library",
+    "Internet/MiamiDx/Libs/MUI.MiamiDxGui",
+    "Internet/MiamiDx/Libs/MUI.MiamiToolsGui",
+    "Internet/MiamiDx/Libs/plain.MiamiPanel",
+    "Internet/MiamiDx/MiamiAddr",
+    "Internet/MiamiDx/MiamiArp",
+    "Internet/MiamiDx/MiamiDiG",
+    "Internet/MiamiDx/MiamiDNSQuery",
+    "Internet/MiamiDx/MiamiDod",
+    "Internet/MiamiDx/MiamiDx",
+    "Internet/MiamiDx/MiamiDx.default",
+    "Internet/MiamiDx/MiamiDx.guide",
+    "Internet/MiamiDx/MiamiDx.guide.info",
+    "Internet/MiamiDx/MiamiDx.info",
+    "Internet/MiamiDx/MiamiFinger",
+    "Internet/MiamiDx/MiamiFtp",
+    "Internet/MiamiDx/MiamiHost",
+    "Internet/MiamiDx/MiamiIfConfig",
+    "Internet/MiamiDx/MiamiInit",
+    "Internet/MiamiDx/MiamiInit.info",
+    "Internet/MiamiDx/MiamiIPFW",
+    "Internet/MiamiDx/MiamiIPNatD",
+    "Internet/MiamiDx/MiamiMapMBone",
+    "Internet/MiamiDx/MiamiMRInfo",
+    "Internet/MiamiDx/MiamiMRouteD",
+    "Internet/MiamiDx/MiamiMTrace",
+    "Internet/MiamiDx/MiamiNetStat",
+    "Internet/MiamiDx/MiamiNSLookup",
+    "Internet/MiamiDx/MiamiPing",
+    "Internet/MiamiDx/MiamiRegister",
+    "Internet/MiamiDx/MiamiRegister.info",
+    "Internet/MiamiDx/MiamiRemind",
+    "Internet/MiamiDx/MiamiResolve",
+    "Internet/MiamiDx/MiamiRoute",
+    "Internet/MiamiDx/MiamiSecureShellKeygen",
+    "Internet/MiamiDx/MiamiSecureShellKill",
+    "Internet/MiamiDx/MiamiSysCtl",
+    "Internet/MiamiDx/MiamiTCPDump",
+    "Internet/MiamiDx/MiamiTelnet",
+    "Internet/MiamiDx/MiamiTelnetD",
+    "Internet/MiamiDx/MiamiTraceRoute",
+    "Internet/MiamiDx/MNI",
+    "Internet/MiamiDx/MNI/gg2-3c509.mni",
+    "Internet/MiamiDx/MNI/gg2-dp8390.mni",
+    "Internet/MiamiDx/MNI/z2-am7990.mni",
+    "Internet/MiamiDx/MNI/z2-dp8390.mni",
+    "Internet/MiamiDx/MNI/z2-mb86950.mni",
+    "Internet/MiamiDx/MNI/z2-smc91c90.mni",
+    "Internet/MiamiDx/PC",
+    "Internet/MiamiDx/PC/MDMCISCO.INF",
+    "Prefs/Env-Archive/MIAMI",
+    "Prefs/Env-Archive/MIAMI/GUI",
+    "Prefs/Env-Archive/Sys/def_MiamiApp.info",
+    "Prefs/Env-Archive/Sys/def_MiamiAppOnline.info"
+  ],
+  "directories": [
+    {
+      "path": "Internet/AmiNetXDuo",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx"
+    },
+    {
+      "path": "Devs/NetInterfaces",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Devs/Networks"
+    }
+  ],
+  "files": [
+    {
+      "path": "C/AddNetInterface",
+      "source": "AmiNetXDuo/C/AddNetInterface",
+      "sha256": "02559e7172bf898bca42e9092ab21a38fe16c02dc43c95520a4085fd9c0fbc59",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/AddNetRoute",
+      "source": "AmiNetXDuo/C/AddNetRoute",
+      "sha256": "145a6401c5c276654793a7000d55af37c8e722860a52e363d9ddaadd3d8b1f6d",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/arp",
+      "source": "AmiNetXDuo/C/arp",
+      "sha256": "f5bda66419f89645caf33dc3c3397ba7dfeae7ec4327458a67bbee556f3d40b6",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/CheckNetConfig",
+      "source": "AmiNetXDuo/C/CheckNetConfig",
+      "sha256": "6b194bf156fbc3e333e0b8f8d5eaeb052e479840d2975c4ad9e9becea99f7022",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/CheckNetDevice",
+      "source": "AmiNetXDuo/C/CheckNetDevice",
+      "sha256": "1989adc303c01444b9a55ac9f73ff77d681462e0ec69b48b8a859405c727e6f2",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/ConfigureNetInterface",
+      "source": "AmiNetXDuo/C/ConfigureNetInterface",
+      "sha256": "29830778c97df3c961ab0c7acddc11196f392eef3c7a8546439012e4b0247fd1",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/DeleteNetRoute",
+      "source": "AmiNetXDuo/C/DeleteNetRoute",
+      "sha256": "24184e1f19e7f7e1b34d8089e5b973aef8c898dbd2ca99686fc5d99750c0440e",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/fetch",
+      "source": "AmiNetXDuo/C/fetch",
+      "sha256": "d3c986fb6d4812e95fbbfd803552620d0f13742dfbcbb525b2b2aa29430fbf1a",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/GetNetStatus",
+      "source": "AmiNetXDuo/C/GetNetStatus",
+      "sha256": "2790fe6db532626aa67f578c79aee800e171ff02ff28c7ce81e535093c197019",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/host",
+      "source": "AmiNetXDuo/C/host",
+      "sha256": "fb9f29e449e2909bec84fab2b2ed4f1eb7763a79b756c1c94af53552f4168b66",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/hostname",
+      "source": "AmiNetXDuo/C/hostname",
+      "sha256": "a2e45d3f05df4e887d4db9ed909839edb71f13ad5a3a34e661d46f97df32f328",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/nc",
+      "source": "AmiNetXDuo/C/nc",
+      "sha256": "783f87ea074cf0a94d3c53bbec91bb81ff32d825abdbd74f7d0133e0e3a4ff81",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/NetSetup",
+      "source": "AmiNetXDuo/C/NetSetup",
+      "sha256": "78ff158eeedaca29d9f0bac02382c913e1a7ad1ae17b2d153822921e1f258e6a",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/NetShutdown",
+      "source": "AmiNetXDuo/C/NetShutdown",
+      "sha256": "b0161721dd7fdadffe2a3d35520f05f7c3a30cc60034f61b55db0c60869c9920",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/netstat",
+      "source": "AmiNetXDuo/C/netstat",
+      "sha256": "9cd094964ff1cad9c7fc39ea4d1eb2f1e40c01b43324ea55368579b023847895",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/nslookup",
+      "source": "AmiNetXDuo/C/nslookup",
+      "sha256": "dddbebfd81c8147f4fa02eacfd4d70f0c5e8baae86381dab5ba00497513555b2",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/Offline",
+      "source": "AmiNetXDuo/C/Offline",
+      "sha256": "0ad3b0390fddb9bd8651b616af5399d35c35c743ef07e85418027c74bab009f6",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/Online",
+      "source": "AmiNetXDuo/C/Online",
+      "sha256": "b4ae7ede0799d1b12a76eb0f8fb5c04563fb071afa3271e37ac95a56cb21dad5",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/ping",
+      "source": "AmiNetXDuo/C/ping",
+      "sha256": "8c1a6fbfb6c861ee3defa43958d1621fc8041fe349e18aea3fa913a653e2f738",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/RemoveNetInterface",
+      "source": "AmiNetXDuo/C/RemoveNetInterface",
+      "sha256": "deaafb10b6673e88b19e8a87d304ba1565e1ecf3074c7b6d1626902290379561",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/ShowNetStatus",
+      "source": "AmiNetXDuo/C/ShowNetStatus",
+      "sha256": "cf9ac3e9f7c1e93bf8eaae54ea230942f59544974ba48686d98abde0622c72e9",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "C/traceroute",
+      "source": "AmiNetXDuo/C/traceroute",
+      "sha256": "68cee3d3d4c69394128b3512b8b2469a04cd3ddf6641366c82496a83f06da175",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "C/ProcessIcon",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Devs/Networks/anxnet.device",
+      "source": "AmiNetXDuo/Devs/Networks/anxnet.device",
+      "sha256": "0f133b98daded574b3fcbdc9ce36484a2f94463b0572745e0eecac841d15f2c1",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Devs/Networks/cnet.device",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Internet/AmiNetXDuo.info",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo.info",
+      "sha256": "d88336cff076eaef458e13a503018f9da6e55dff6286bb797c378aaf800e2e96",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDX.info"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/3C589-DHCP",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo/3C589-DHCP",
+      "sha256": "72f14a19a3701ea7eb917b90c6ef2c3c5e710ed4e493e2304b620621a01259b9",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx.default"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/A2065-DHCP",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo/A2065-DHCP",
+      "sha256": "9e9f2803f12ddade186a0dc8349c4923b07ae49d821df3a384a91fb9b5130f3f",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx.default"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/AmiNetXDuo.guide",
+      "source": "AmiNetXDuo/Docs/AmiNetXDuo.guide",
+      "sha256": "79edcb80d4c9a5eabdb6b6a688aba6ed8f8c612fea2dc574a7cef1115804a97d",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx.guide",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/AmiNetXDuo.guide.info",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo/AmiNetXDuo.guide.info",
+      "sha256": "57f29d666ecfe08ade44c467ec0b65e1009a926ac5ca437257cc44da6f594b41",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx.guide.info"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/CNet-DHCP",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo/CNet-DHCP",
+      "sha256": "7a3c2a7a0f8c983d301d20dc8d327c2fe1c17d244420ae2b0ea4a31dfffe1610",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx.default"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/Licenses",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo/Licenses",
+      "sha256": "4abd37431bade8a467526d7aac1435cf199c083a1f118c251ac122ea743f0c1b",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/install_log_file"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/NetMeter",
+      "source": "AmiNetXDuo/C/NetMeter",
+      "sha256": "72949d3127789f238c7ab81ba963b5fc1e2ac5d9f022bb80b9ff04129e20657a",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/NetMeter.info",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo/NetMeter.info",
+      "sha256": "100a371ffaba50530c1389a7c4bca34b4551016c9b15218754067883a443e0db",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx.info"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/NetSwitch",
+      "source": "AmiNetXDuo/C/NetSwitch",
+      "sha256": "a8903fbe4189a09c36b14bf8f2065de0fde7fab651282be3a85cebcf1b6d485a",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/NetSwitch.info",
+      "source": "src/BestClassicWB/BCWB_Files/Internet/AmiNetXDuo/NetSwitch.info",
+      "sha256": "8f1eb4622708e3b28f36668c098196ae71b60a5122abf8067d28e324996493f5",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/MiamiDx.info"
+    },
+    {
+      "path": "Internet/AmiNetXDuo/ReadMe",
+      "source": "AmiNetXDuo/ReadMe",
+      "sha256": "f60dd389c595746a76d0f0e5dfb20cb662a5f23e3bfa53d3a4f5580714f49287",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Internet/MiamiDx/install_log_file",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Libs/bsdsocket.library",
+      "source": "AmiNetXDuo/Libs/minimal/bsdsocket.library",
+      "sha256": "3b98aa00eb459eba866bada049ea045f34947d247315398e58c5138369779f8e",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Libs/asyncio.library",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Libs/usergroup.library",
+      "source": "AmiNetXDuo/Libs/minimal/usergroup.library",
+      "sha256": "c50f642efc504792398316fa21508377ee56ab417ea05f932b147fe53d5b030e",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Libs/asyncio.library",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Prefs/NetPrefs",
+      "source": "AmiNetXDuo/C/NetPrefs",
+      "sha256": "6982a02f7dc5b9f31ab248fa504d911843910fd227de9373bc71d0a7041a017f",
+      "protection": 0,
+      "comment": "",
+      "developmentZipTemplate": "Prefs/ABackup",
+      "archive": "AmiNetXDuo-1.0.0.lha"
+    },
+    {
+      "path": "Prefs/NetPrefs.info",
+      "source": "src/BestClassicWB/BCWB_Files/Prefs/NetPrefs.info",
+      "sha256": "b0540fe91fa8fc9d126be1c3181e6a1d414d691c3b2cb5e91f076f4065d552dd",
+      "protection": 2,
+      "comment": "",
+      "developmentZipTemplate": "Prefs/ABackup.info"
+    }
+  ]
+}

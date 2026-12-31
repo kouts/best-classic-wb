@@ -14,7 +14,7 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - Additional commodities/utilities in WBStartup
 - FBlit, FText
 - MUI
-- Miami
+- AmiNetXDuo Minimal for on-demand IPv4 networking
 - EaglePlayer for MP2 and MP3 playback from Workbench
 - Other useful programs such as DOpus, WHDLoad + GameRunWB, Delitracker, PPaint, WBDock
 - More...
@@ -74,6 +74,20 @@ python tools/distribution.py build --output tmp/winuae-mount/BestClassicWB.zip
 ```
 
 The builder reads the checked-out `src` files and package manifests, verifies payload checksums, and writes a ZIP plus a `.sources.json` ledger. Choose an unused output name, or move both files from a previous build first. For a WinUAE directory mount, copy `src/BestClassicWB/BCWB_Files/C/unzip` to that directory as `UnZip`.
+
+## Networking
+
+AmiNetXDuo is installed with networking off at boot. Open **OS3.2 → Prefs → NetPrefs** to create and start an interface. The **Internet → AmiNetXDuo** drawer contains NetSwitch, NetMeter, the guide, and DHCP templates for CNet and 3C589 PCMCIA cards and the A2065 Ethernet adapter.
+
+For example, to bring a CNet PCMCIA card on unit 0 online with DHCP, run these Shell commands once the card is attached:
+
+```text
+Copy SYS:Internet/AmiNetXDuo/CNet-DHCP TO DEVS:NetInterfaces/eth0
+AddNetInterface eth0
+ShowNetStatus
+```
+
+Choose the template for your hardware. In WinUAE, the `A2065-DHCP` template uses the emulated A2065 with the bundled `anxnet.device`. Use `NetShutdown` to stop networking.
 
 ## Thanks to
 

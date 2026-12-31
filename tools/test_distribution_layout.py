@@ -89,7 +89,7 @@ HAND_PROTECTED = (
     "C/gzip", "C/rawread", "C/tar", "C/unrar", "C/unzip", "C/xad2lha", "C/xadLibInfo", "C/xadList",
     "C/xadUnDisk", "C/xadUnFile", "C/xadUnFileM", "C/xadUnTar", "C/xfdDecrunch", "C/xfdDecrunchAddr",
     "C/xfdLibInfo", "C/xfdList", "C/xfdPatch", "C/xfdScan", "C/xfdUnlink", "C/zoo",
-    "Expansion/Copper-Demon/Enable/WBStartup/Copper", "Internet/MiamiDx/MiamiDx", "Prefs/ABackup",
+    "Expansion/Copper-Demon/Enable/WBStartup/Copper", "Prefs/ABackup",
     "Prefs/MagicMenuPrefs", "Prefs/OpenURL", "Prefs/SimpleFindPrefs", "Programs/ABackup/ABackup",
     "Programs/Amiga Explorer/AExplorer", "Programs/DOpus/DirectoryOpus", "Programs/DOpus/c/DOpusRT",
     "Programs/DeliTracker2/DeliTracker", "Programs/Eagleplayer/Eagleplayer", "Programs/FileX/FileX",

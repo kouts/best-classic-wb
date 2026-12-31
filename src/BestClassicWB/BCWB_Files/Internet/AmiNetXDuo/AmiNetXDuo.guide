@@ -1,0 +1,4091 @@
+@database AmiNetXDuo.guide
+@$VER: AmiNetXDuo.guide 1.2 (18.9.2026)
+@author "The AmiNetXDuo project"
+@(c) "MIT licence"
+@width 76
+@remark ---------------------------------------------------------------------
+@remark  User documentation for AmiNetXDuo.  Every command example in this
+@remark  guide was captured from the real commands running under Kickstart
+@remark  3.1.  Nothing here is invented.
+@remark ---------------------------------------------------------------------
+
+@node MAIN "AmiNetXDuo"
+
+               @{b}AmiNetXDuo -- TCP/IP for AmigaOS@{ub}
+
+  A bsdsocket.library for classic AmigaOS. Amiga network software --
+  browsers, FTP clients, telnet, file sharing -- reaches the network
+  through an existing SANA-II network card driver.
+
+
+  @{b}Getting started@{ub}
+
+    @{"What AmiNetXDuo is        " link ABOUT}
+    @{"Requirements              " link REQUIRE}
+    @{"Installing                " link INSTALL}
+    @{"Network configuration     " link CONFIG}
+    @{"Starting the stack        " link STARTING}
+    @{"Checking the network      " link CHECK}
+    @{"Updating AmiNetXDuo       " link UPDATING}
+    @{"X-Surf 100 and flow control" link XSURF100FLOW}
+
+  @{b}Reference@{ub}
+
+    @{"The commands              " link COMMANDS}
+    @{"Desktop environment values" link NETENV}
+    @{"Running network software  " link SOFTWARE}
+    @{"TCP:, a connection as a file" link TCPDEVICE}
+    @{"Where everything lives    " link FILES}
+
+  @{b}When it goes wrong@{ub}
+
+    @{"Troubleshooting           " link TROUBLE}
+    @{"Reading the debug log     " link LOGGING}
+    @{"Known limitations         " link LIMITS}
+
+  @{b}Legal@{ub}
+
+    @{"Licence and credits       " link LICENCE}
+
+
+  AmiNetXDuo works. It is not finished. Read
+  @{"What AmiNetXDuo is" link ABOUT} before trusting it with anything
+  that matters.
+
+@endnode
+
+
+@node ABOUT "What AmiNetXDuo is"
+@toc MAIN
+@next REQUIRE
+
+                      @{b}What AmiNetXDuo is@{ub}
+
+  AmigaOS has never had TCP/IP in the operating system. Networking has
+  always been a third-party shared library called bsdsocket.library,
+  which every Amiga network program opens and calls. AmiNetXDuo is a
+  new implementation of that library.
+
+  It provides:
+
+    o  IPv4 with TCP, UDP, ICMP and ARP
+    o  A DHCP client, so that a router can configure the machine
+    o  A DNS resolver, so names work
+    o  RFC 3927 link-local addressing (169.254.x.x) on request
+    o  usergroup.library, which many ported Unix programs also need
+    o  The Roadshow configuration files and commands, so existing
+       instructions and install scripts still make sense
+    o  IPv6, in builds made with that option turned on
+
+  It reaches the network card through SANA-II, the standard AmigaOS
+  network driver interface. Any card with a SANA-II driver can be
+  used. The A2065, the Ariadne, the X-Surf, the CNet, PCMCIA cards and
+  uaenet under an emulator are examples. The driver normally comes
+  with the card. AmiNetXDuo also ships four SANA-II drivers:
+  anxnet.device for classic cards, anxgenet.device for Raspberry Pi 4/CM4
+  Ethernet behind a PiStorm32, anxwifipi.device for that machine's Wi-Fi,
+  and anxzz9000.device for the MNT ZZ9000's Ethernet (not in the release
+  archive yet; built with AMINETXDUO_ZZ9000=ON). The Installer asks
+  whether to put them in DEVS:Networks and offers yes; nothing uses one
+  until an interface file names it.
+  See @{"CheckNetDevice" link CHECKNETDEVICE}.
+
+
+  @{b}Status@{ub}
+
+  This is young software. It gets a DHCP lease and configures itself
+  by SLAAC. It answers ARP and neighbour discovery, pings its gateway,
+  resolves names and moves TCP in both directions. It scores 142 of
+  142 on bsdsocktest, the conformance suite for bsdsocket.library
+  implementations. Its automated emulator matrix covers Kickstart
+  2.04, 2.05 and 3.1 on 68000 and 68020 configurations.
+
+  It is not yet something to trust with data that matters. Classic AmigaOS
+  has no memory protection. A network stack that goes wrong takes the
+  machine with it. Save work before experimenting.
+
+  See @{"Known limitations" link LIMITS} for the specific things that
+  are missing or do not work yet.
+
+@endnode
+
+
+@node REQUIRE "Requirements"
+@toc MAIN
+@prev ABOUT
+@next INSTALL
+
+                          @{b}Requirements@{ub}
+
+  @{b}A machine@{ub}
+
+    o  Any 68000 or better
+    o  AmigaOS 2.04 or newer
+    o  1 MB of RAM
+
+  Memory matters more than processor speed. At startup AmiNetXDuo
+  claims one sixteenth of the fastest RAM the machine has for its
+  packet buffers, at least 16 buffers and at most 4,096, each 1568
+  bytes. On a machine with 8 MB that is about 320 buffers, half a
+  megabyte. On a 1 MB machine the floor of 16 applies and the stack
+  still runs. The buffers come from the fastest class of memory and
+  their share is tunable; see "How much memory the network takes"
+  under @{"Starting the stack" link STARTING}.
+
+  Encrypted (https:) connections use LIBS:tls.library, which the
+  archive carries for every processor, the 68000 included. A first
+  handshake on a 68000 takes a minute or two. On an A600 it took 58.4
+  seconds against an RSA certificate and 97.7 seconds against an EC
+  one. A resumed connection to the same site takes under a second.
+
+  The archive holds three stacks, and the Installer asks which one to
+  put on. The full stack holds 442 KB of RAM while it is up. The
+  minimal stack leaves tls.library out along with IPv6, mDNS, the
+  packet filter, IPv4 multicast, the ARexx host and the TCP: handler,
+  carries two interface slots rather than four, and holds 272 KB. The
+  micro stack also leaves out getaddrinfo/getnameinfo, ancillary data,
+  out-of-band TCP and less-used administration calls, carries one interface
+  and no route or address-allocation calls, and holds 243 KB;
+  it is the one for a 1 MB machine. DHCP, the classic resolver and raw sockets
+  are in every stack: a minimal or micro machine still leases its address and
+  can run ping or traceroute.
+
+  @{b}A network card and its driver@{ub}
+
+  A SANA-II driver for the card must be installed in DEVS:. Two things
+  about it have to be known:
+
+    o  its @{b}name@{ub}, for example a2065.device or x-surf.device
+    o  the @{b}unit number@{ub}, which is 0 with only one card fitted
+
+  The driver comes from the card's manufacturer or from Aminet.
+  AmiNetXDuo also ships anxnet.device, which has twelve classic card
+  definitions, plus separate anxgenet.device and anxwifipi.device drivers
+  for supported PiStorm32 devices; see
+  @{"CheckNetDevice" link CHECKNETDEVICE}. Under an emulator,
+  uaenet.device or an emulated A2065 is the usual choice.
+
+  The installer detects uaenet.device and Amithlon's amithlon1_net.device
+  or powerne2k.device. A driver supplied in ROM, or already registered with
+  Exec, needs no file in DEVS:; its bare name is written to the interface.
+  This also works for a driver entered through Other driver. WinUAE,
+  Amiberry and FS-UAE use the UAE driver where enabled; Copperline's A2065
+  is detected like a physical card. Enable a SANA-II device or supported
+  emulated network card in the emulator settings. Host bsdsocket.library
+  emulation alone does not provide a network device to AmiNetXDuo.
+
+  For an X-Surf 100, see
+  @{"X-Surf 100 and flow control" link XSURF100FLOW} before tuning TCP.
+
+  @{b}A network@{ub}
+
+  A network with a DHCP server, which includes any ordinary home
+  router, needs no addressing decisions at all. A network without one
+  needs an address, a netmask and a gateway address to be chosen. See
+  @{"DHCP or a fixed address" link ADDRESSING}.
+
+@endnode
+
+
+@node INSTALL "Installing"
+@toc MAIN
+@prev REQUIRE
+@next CONFIG
+
+                           @{b}Installing@{ub}
+
+  If the archive came with an Installer script, run it. The rest of
+  this node is then not needed. The Installer copies the libraries
+  into LIBS:, every command in the archive's C drawer into C:, and the
+  certificate store into DEVS:Internet. It then asks which card, the
+  interface name, whether to answer to <hostname>.local (see
+  @{"Being found by name" link DNSSD}; it writes MDNS=YES or NO),
+  DHCP or a fixed address, the machine's name, and whether the network
+  and httpd start at boot, and writes the configuration files from the
+  answers. When the network starts at boot it also asks whether to check
+  for updates; see @{"Updating AmiNetXDuo" link UPDATING}.
+
+  To install by hand, copy the files to these places:
+
+    @{b}bsdsocket.library@{ub}       to LIBS:
+    @{b}usergroup.library@{ub}       to LIBS:
+    @{b}tls.library@{ub}             to LIBS:, for https:
+    @{b}certificates@{ub}            to DEVS:Internet, for https:
+    the archive's @{b}C@{ub} drawer  to C:
+
+  The archive's C drawer holds every command listed in
+  @{"The commands" link COMMANDS}. The commands are small. Copy the
+  whole drawer.
+
+  At Intermediate and Expert level the Installer also offers a
+  self-contained layout. Libraries, commands, configuration,
+  documentation and examples then all go under the one AmiNetXDuo drawer
+  selected on the following page. The Installer neither moves nor replaces
+  files belonging to the system stack.
+
+  Its S:User-Startup block assigns AmiNetXDuo: to that drawer and ADDs
+  the drawer's Libs, C and Devs to LIBS:, C: and DEVS:, after everything
+  already there, the way AmiTCP and Miami did it. The system's
+  directories keep answering first and the drawer answers for what they
+  lack; nothing already there is moved or hidden. S:Network-Startup runs
+  AmiNetXDuo:C/AddNetInterface, which opens the library beside it, and
+  every program that opens bsdsocket.library after that gets that one.
+  The library reads its configuration from AmiNetXDuo:Devs, so
+  DEVS:NetInterfaces and DEVS:Internet mean that drawer's to it. Every
+  command opens the library beside itself the same way. AmiNetXDuo:Devs
+  is read only while that block adds it to DEVS:; a drawer left behind by
+  an uninstall is ignored.
+
+  Because the drawer comes last, a bsdsocket.library already in LIBS:
+  would keep answering every program and the drawer's would never run,
+  so the Installer refuses the drawer layout while one is there. It says
+  which version it found and changes nothing. Install into the system
+  instead, which renames that library to bsdsocket.library.old, or remove
+  the other stack first. The one exception is the drawer's own library,
+  which LIBS: reaches through the block above on a machine that already
+  has this layout: a reinstall into the same drawer goes ahead.
+
+  Devs/Networks holds AmiNetXDuo's SANA-II drivers. Copy anxnet.device,
+  anxgenet.device and anxwifipi.device (and anxzz9000.device, from an
+  archive built to carry it) to DEVS:Networks,
+  which is what the Installer offers to do. Nothing uses one until an
+  interface file names it with DEVICE=. The Libs/minimal and Libs/micro
+  drawers hold the same stack with the large options compiled out. Each is an
+  alternative to the top-level Libs, not an addition to it, and the
+  Installer copies one of the three rather than all of them.
+
+  Then make the two configuration drawers, if they are not there
+  already:
+
+    makedir DEVS:NetInterfaces
+    makedir DEVS:Internet
+
+  Nothing is installed into the system's own files, and nothing is
+  patched. To remove AmiNetXDuo again, delete those files and drawers.
+
+  @{b}If another TCP/IP stack is installed@{ub}
+
+  Do not run two at once. AmiTCP, Miami, Roadshow and AmiNetXDuo all
+  provide LIBS:bsdsocket.library and only one of them can be the one
+  that opens. When switching, rename the old library rather than
+  overwriting it, so that the change can be reversed:
+
+    rename LIBS:bsdsocket.library LIBS:bsdsocket.library.old
+
+  Check that the old stack is not started from S:User-Startup.
+  Otherwise it opens its own copy at boot.
+
+  Next: @{"Network configuration" link CONFIG}.
+
+@endnode
+
+
+@node CONFIG "Network configuration"
+@toc MAIN
+@prev INSTALL
+@next IFACE
+
+                      @{b}Network configuration@{ub}
+
+  AmiNetXDuo reads plain text configuration files. Edit them with any
+  text editor -- Ed, CygnusEd or another. Changes take effect the next
+  time the stack starts.
+
+  Two of them cover most installations:
+
+    @{"DEVS:NetInterfaces/<name>     " link IFACE} which card, and how it gets an address
+    @{"DEVS:Internet/name_resolution " link RESOLVER} which name servers to ask
+
+  and four more that particular networks need:
+
+    @{"DEVS:Internet/routes          " link ROUTES} the default gateway
+    @{"DEVS:Internet/hosts           " link NETDB} names to resolve without DNS
+    @{"DEVS:Internet/services        " link NETDB} port numbers by name
+    @{"DEVS:Internet/service_discovery" link DNSSD} servers running on this machine
+
+  All of these files follow the same rules:
+
+    o  One setting per line, written as KEYWORD=value or KEYWORD value
+    o  Spaces around the = are ignored
+    o  Keywords are not case sensitive: DEVICE, device and Device are
+       the same thing
+    o  A line starting with # or ; is a comment, and so is the rest of
+       a line after a # or ;
+    o  A value containing spaces can be put in "double quotes"
+
+  Related nodes:
+
+    @{"The interface file" link IFACE}
+    @{"DHCP or a fixed address" link ADDRESSING}
+    @{"Name servers" link RESOLVER}
+    @{"The default gateway" link ROUTES}
+    @{"hosts, services, protocols, networks" link NETDB}
+    @{"The machine's name" link HOSTNAME}
+    @{"Being found by name, and announcing servers" link DNSSD}
+    @{"IPv6" link IPV6}
+
+@endnode
+
+
+@node IFACE "The interface file"
+@toc CONFIG
+@prev CONFIG
+@next ADDRESSING
+
+                       @{b}The interface file@{ub}
+
+  Each network card has one file in DEVS:NetInterfaces. @{b}The name of the
+  file is the name of the interface@{ub}. A file called eth0 makes eth0 the
+  name given to the commands and the name ShowNetStatus prints. Any
+  name is accepted. The name eth0 is a convention.
+
+  The smallest useful file, for a card on a network with a router:
+
+    @{b}DEVS:NetInterfaces/eth0@{ub}
+      DEVICE    = a2065.device
+      UNIT      = 0
+      CONFIGURE = DHCP
+
+  The same card on a network with no DHCP server:
+
+    @{b}DEVS:NetInterfaces/eth0@{ub}
+      DEVICE    = a2065.device
+      UNIT      = 0
+      CONFIGURE = STATIC
+      ADDRESS   = 192.168.1.10
+      NETMASK   = 255.255.255.0
+
+  @{b}The keywords@{ub}
+
+  @{b}DEVICE@{ub}     The SANA-II driver, for example a2065.device. This is
+             the only keyword that is compulsory. Without it the file
+             is not an interface file and is ignored.
+
+  @{b}UNIT@{ub}       Which card the driver uses. 0 unless more than one card
+             of the same type is fitted. Default 0.
+
+  @{b}CONFIGURE@{ub}  How the interface gets its address: DHCP, STATIC, or
+             AUTO. See @{"DHCP or a fixed address" link ADDRESSING}.
+             Default STATIC.
+
+  @{b}ADDRESS@{ub}    The IP address, when CONFIGURE=STATIC. Can also be
+             spelled IPADDRESS. ADDRESS=DHCP is another way of writing
+             CONFIGURE=DHCP.
+
+  @{b}NETMASK@{ub}    The subnet mask, when CONFIGURE=STATIC. Can also be
+             spelled SUBNETMASK. For a home network this is almost
+             always 255.255.255.0.
+
+  @{b}GATEWAY@{ub}    A default gateway for this interface. The usual place
+             for this setting is DEVS:Internet/routes -- see
+             @{"The default gateway" link ROUTES}. It is accepted here
+             and used if the routes file does not supply one.
+
+  @{b}STATE@{ub}      UP or DOWN (ONLINE and OFFLINE mean the same). DOWN
+             means the interface is configured but not brought online
+             at startup. Bring it up later with
+             @{"Online" link ONLINE}. Default UP.
+
+  @{b}MDNS@{ub}       YES or NO. YES makes this interface answer to
+             <hostname>.local and resolve other machines' .local
+             names. Default NO: the responder is per interface and so
+             is its cost, which on a 68000 is enough to be felt by
+             everything else. See
+             @{"Being found by name" link DNSSD}.
+
+  @{b}IPTYPE@{ub}     A @{b}number@{ub} here is the SANA-II packet type that IPv4
+             travels as, which is what Roadshow means by IPTYPE.
+             Without it the type is 2048. ppp.device needs IPTYPE=33.
+             A @{b}word@{ub} here (IPTYPE=DHCP) is the AmiTCP way of writing
+             CONFIGURE, and is accepted. In a new file, use CONFIGURE.
+
+  @{b}MTU@{ub}        The largest packet this interface sends. It is clamped
+             to what the driver reports and refused under 68. Without
+             it, the driver's own figure is used.
+
+  @{b}CARD@{ub}       For anxnet.device only: which board the driver is to
+             probe for, when it cannot be told from the machine. See
+             @{"CheckNetDevice" link CHECKNETDEVICE}.
+
+  @{b}LINKSPEED@{ub}
+             AUTO (default) or 10, in Mbit/s. For the X-Surf 100 with
+             anxnet.device: 10 advertises only 10 Mbit/s modes, keeping
+             duplex and PAUSE negotiation. The stack refuses the interface
+             if the driver or card does not support the request.
+             Reboot, or remove and re-add the
+             interface, after changing it. See
+             @{"X-Surf 100 and flow control" link XSURF100FLOW}.
+
+  @{b}ID@{ub}         A name for this machine, the weakest of the four
+             sources. See @{"The machine's name" link HOSTNAME}.
+
+  @{b}HARDWAREADDRESS@{ub}
+             Six hexadecimal bytes. Sets the card's address, so two
+             cards that shipped with the same one can both be on the
+             network.
+
+  @{b}DOWNGOESOFFLINE@{ub}
+             YES or NO. YES takes the card off the wire when the
+             interface goes down, rather than only stopping traffic.
+             Default NO.
+
+  @{b}REQUIRESINITDELAY@{ub}
+             YES or NO. YES waits a second between opening the card
+             and using it, for a card that needs it. Roadshow names
+             the original Ariadne. Default NO.
+
+  @{b}FILTER@{ub}     LOCAL, IPANDARP or EVERYTHING, as in Roadshow. The first
+             two are what happens anyway. EVERYTHING opens the driver
+             promiscuous: the card's own address filter is off and
+             every frame on the wire reaches the stack, which costs a
+             copy per foreign frame. For a driver whose multicast
+             filter accepts a join and then delivers nothing -- IPv6
+             neighbour discovery and .local names go quiet on such a
+             card. A driver that cannot open promiscuous refuses the
+             open; remove the line.
+
+  @{b}NAMESERVER@{ub}, @{b}DOMAIN@{ub}
+             Written here by AmiTCP_NG's installer. They are read as
+             the last source after DEVS:Internet/name_resolution and
+             the netdb file, and a note says where the value came
+             from and where it belongs.
+
+  @{b}PRIORITY@{ub}   A number from -128 to 127; 0 when left out. When more
+             than one interface could carry a packet -- two cards on
+             one network, two routers each offering a default -- the
+             one with the higher PRIORITY carries it; among equals the
+             one attached first, which is the file order at startup.
+             An interface that goes offline stops being a candidate
+             and the next best carries the traffic until it is back;
+             a TCP connection stays on the interface it was opened
+             on. PRI is accepted for it, as in Roadshow. On an A1200
+             with a PCMCIA card as eth0 and a PiStorm32's own
+             Ethernet as genet, PRIORITY=5 in genet's file is what
+             sends the traffic through the fast card. On a running
+             interface, ConfigureNetInterface genet PRIORITY 5 sets
+             it until the next boot; ShowNetStatus prints the value
+             in force.
+
+  @{b}IPREQUESTS@{ub}, @{b}ARPREQUESTS@{ub}
+             How many reads of that kind wait at the driver, 1 to 128.
+             Without them the stack sizes the queues from the wire
+             speed and the memory it has, and that is the right
+             answer on every card that was measured. The packet
+             pool's share still bounds the number asked for.
+
+  @{b}WRITEREQUESTS@{ub}
+             How many packets are handed to the driver at once, 1 to
+             the build's limit. The full build's limit and default is
+             32, which is also what Roadshow gives a driver; minimal
+             and micro use 8 to save 2,832 bytes per attached
+             interface. CheckNetConfig reports the applicable limit.
+
+  @{b}RXBUFFER@{ub}
+             The receive allowance in bytes used to limit TCP bursts.
+             Usually this is the card's receive ring or FIFO. The TCP
+             window a socket on this interface advertises stays inside it, so
+             a peer on the same network cannot put more on the wire
+             at once than the card can take. Leave it out and
+             anxnet.device and anxgenet.device say their own number,
+             and the vendor drivers whose hardware is known are
+             assumed: x-surf-100, x-surf, cnet and ariadne2 13312
+             (16 KB SRAM less the transmit buffers), a2065 and
+             ariadne 24576, 3c589 and etherlink3 5120, plipbox 6656.
+             Measured on an
+             A3000 (25 MHz 68030) with an X-Surf 100: without it the
+             ring overflowed 42 times in ten seconds and the card
+             received 2.8 Mbit/s.
+
+             On an X-Surf 100 with anxnet.device and negotiated flow
+             control, the driver reports a larger allowance: the switch
+             can hold back a burst while the card drains. Leave RXBUFFER
+             unset to follow that negotiation automatically. A manual
+             value overrides it and does not add receive memory. See
+             @{"X-Surf 100 and flow control" link XSURF100FLOW}.
+
+  @{b}TCPACKMAX@{ub}
+             Maximum received TCP bytes between requested ACKs on
+             connections using this interface, 1 to 65535. Smaller
+             values send more ACKs and may improve Wi-Fi receive speed
+             at a cost in transmit work. Leave it out for the device
+             default: 11680 for anxwifipi.device and wifipi.device,
+             50176 for other devices. An explicit value wins on this
+             interface only; editing the file takes effect when the
+             interface is next attached. This is a TCP stack setting,
+             not a SANA-II driver command.
+
+  @{b}TCPGROWRTT@{ub}
+             Handshake round trip in milliseconds, 1 to 65535, at or
+             above which a TCP receive window on this interface grows
+             from its starting size to the largest the socket may
+             use. Both sizes depend on the packet pool and on window
+             scaling. Leave it out for 10 on every device. A smaller value grows the window on shorter
+             paths, including a local network. The value applies to
+             this interface only; editing the file takes effect when
+             the interface is next attached.
+
+  @{b}TCPWANWINDOW@{ub}
+             Bytes, 1 to 1048576: the TCP receive window on a path
+             whose handshake round trip is at or above TCPGROWRTT.
+             Without it such a path gets the full window until the
+             card counts an overrun, then the size the card's receive
+             memory allows until the interface is next attached. A
+             card whose own stated rate fills its receive memory within
+             the round trip keeps the window that memory allows on such
+             a path; for plipbox this covers round trips up to 95 ms.
+             Set it to fix the window whatever the card counts. Editing
+             the file takes effect when the interface is next
+             attached.
+
+  @{b}GROFRAMES@{ub}
+             Frames, 1 to 16: the most received TCP frames joined into
+             one segment before TCP sees them (receive offload). A
+             smaller number lets TCP acknowledge sooner, so a sender
+             limited by the window sends in smaller bursts. Leave it out
+             for 16. Editing the file takes effect when the interface is
+             next attached.
+
+  @{b}ACKPACE@{ub}
+             Kbit/s, 1 to 1000000. Experimental. Lets a TCP
+             acknowledgment leave no sooner than the data the one
+             before it opened takes at this rate, so a sender limited
+             by the window is paced instead of bursting. Only a
+             connection advertising more window than the card holds is
+             paced (a long path), so it does
+             nothing on a link with flow control agreed. With it,
+             GROFRAMES applies to the paced connection alone. Measured
+             only on one A3000 (68060, X-Surf 100, no flow control):
+             TCPWANWINDOW=46720 GROFRAMES=4 TCPACKMAX=5840 ACKPACE=24000
+             took a 25 ms path from 3.3 to 11 Mbit/s. Leave it out to
+             send acknowledgments at once.
+
+  Interface files written for Roadshow usually carry other keywords:
+  COPYMODE, ALIAS, METRIC, LEASE, DHCPUNICAST, LINKSTATUSCOMMAND,
+  MULTICAST and BROADCASTADDRESS among them.
+  AmiNetXDuo recognises them and ignores them, so an existing Roadshow
+  file can be used unchanged and produces no complaints. Anything it
+  does @{b}not@{ub} recognise is reported as an unknown keyword by
+  CheckNetConfig and by AddNetInterface.
+
+  @{b}Point-to-point interfaces@{ub}
+
+  A PPP, SLIP, CSLIP or PLIP driver, such as the vpn.device of the
+  OpenVPN client, is a point-to-point interface. POINTTOPOINT=YES makes
+  any driver without an Ethernet address one. DESTINATION names the
+  address of the other end of the link; POINTOPOINT, AmiTCP's spelling,
+  is accepted as well. Such an interface carries IPv4 only and has no
+  broadcast, multicast, ARP or mDNS. Without NETMASK, its netmask is
+  255.255.255.255. ConfigureNetInterface DESTINATION= changes the other
+  end, AddNetRoute DEFAULT=<peer> sends all traffic through the link, and
+  DeleteNetRoute DST=0.0.0.0 removes the default route.
+
+  Without DESTINATION, GATEWAY names the other end, as in an AmiTCP
+  or Roadshow SLIP file. Without GATEWAY, the default route goes
+  through the other end of the link. Without ADDRESS, the interface
+  takes the address the driver reports once the link is up, as
+  ppp.device does after it has agreed one with the other end, and
+  then takes over the default route, as Roadshow's ppp_dialer does;
+  PRIORITY still ranks it. AddNetInterface waits for that address
+  within its TIMEOUT and returns 5 (WARN) if none arrives. An address
+  agreed again while the link stays online replaces the old one.
+
+  With ADDRESS6 and DESTINATION6, a point-to-point link carries IPv6 as
+  well. The link gets a random link-local address and sends no neighbour
+  or router solicitations and no duplicate address detection. ADDRESS6
+  takes a /64 or /128 address; DESTINATION6 names the IPv6 address of the
+  other end and can be changed with ConfigureNetInterface DESTINATION6=.
+  AddNetRoute DEFAULTGATEWAY <peer> sends all IPv6 traffic through the
+  link; at equal PRIORITY such a route wins over one learned from a
+  router on the LAN. DeleteNetRoute DST=:: removes only a default route
+  that was added this way, never one learned from a router.
+
+  AddNetRoute DESTINATION=<prefix>/<length> GATEWAY=<peer> sends an IPv6
+  prefix through the point-to-point interface whose DESTINATION6 is
+  <peer>; the interface must be up, and a link-local peer is written
+  <peer>%<interface>. A gateway that is not such a peer is refused. Up to
+  eight such routes are kept; the same prefix and length replaces a route,
+  and DeleteNetRoute DESTINATION=<prefix>/<length> removes it. An on-link
+  prefix of equal or greater length takes precedence. Clearing
+  DESTINATION6 or taking the interface down removes its routes.
+
+  @{b}More than one card@{ub}
+
+  Put one file in DEVS:NetInterfaces per card. A file is a definition,
+  not a request to open the card: only an interface named to
+  AddNetInterface or Online is attached. More than one name can be given
+  to AddNetInterface; those names are handled in alphabetical order. At
+  most @{b}four@{ub} interfaces are attached to the stack.
+
+  IPv4 has one default route for the whole machine. The first interface
+  named to AddNetInterface is preferred for a gateway. A later DHCP lease
+  or renewal on another interface does not steal it. If the preferred
+  interface has no usable gateway, the first live interface which has
+  one carries the default until the preferred interface recovers. The
+  interface remains part of that choice when two cards are on the same
+  subnet and both leases name the same router address.
+
+  Interface names are truncated at 15 characters. Workbench icon files
+  (anything ending in .info) in the drawer are skipped, so interface
+  files can have icons.
+
+@endnode
+
+
+@node ADDRESSING "DHCP or a fixed address"
+@toc CONFIG
+@prev IFACE
+@next RESOLVER
+
+                    @{b}DHCP or a fixed address@{ub}
+
+  @{b}CONFIGURE=DHCP, let the router decide@{ub}
+
+  Use DHCP on any network with a router, which is nearly all networks.
+  The address, the netmask, the gateway and the name servers all arrive
+  from the DHCP server, and nothing else is configured.
+
+  When the stack starts it waits up to @{b}30 seconds@{ub} for a lease. If none
+  arrives, the stack continues with no address, and everything else
+  fails until a lease arrives. See
+  @{"Nothing happens and there is no address" link T_NOLEASE}.
+
+  @{b}CONFIGURE=STATIC, a fixed address@{ub}
+
+  Use STATIC when there is no DHCP server, or when the machine has to
+  keep the same address. Supply ADDRESS and NETMASK in the interface
+  file. Set the @{"default gateway" link ROUTES} and at least one
+  @{"name server" link RESOLVER} as well: a static address supplies
+  neither.
+
+  Choose an address on the same network as the other machines and
+  outside the range the router hands out by DHCP. Two machines
+  otherwise end up with the same address.
+
+  MANUAL is another spelling of STATIC. NONE (also OFF, NO and
+  DISABLED) means no IPv4 address on this interface at all; IPv6
+  carries it. The Installer writes NONE for an IPv6-only interface.
+
+  @{b}CONFIGURE=AUTO, link-local, no server needed@{ub}
+
+  AUTO selects RFC 3927 link-local addressing. The machine picks an
+  address in 169.254.x.x, checks that nothing else on the wire is using
+  it, and uses it. That reaches other machines on the same cable and
+  nothing else. There is no gateway and no DNS.
+
+  It is useful for a direct cable between two machines. It is @{b}not@{ub} a
+  fallback for DHCP.
+
+  @{b}Note for configurations copied from Roadshow:@{ub} in AmiNetXDuo the
+  words AUTO, FASTAUTO, ZEROCONF and LINKLOCAL all mean link-local
+  addressing. A configuration copied from a Roadshow machine that says
+  CONFIGURE=AUTO where a DHCP lease is wanted must be changed to
+  CONFIGURE=DHCP.
+
+  BOOTP is accepted and does the same thing as DHCP.
+
+@endnode
+
+
+@node RESOLVER "Name servers"
+@toc CONFIG
+@prev ADDRESSING
+@next ROUTES
+
+                          @{b}Name servers@{ub}
+
+  A name server turns a name such as www.aminet.net into an address.
+  @{b}With CONFIGURE=DHCP no name server is configured@{ub}: the servers arrive
+  with the lease and are used automatically.
+
+  With a static address, or to override what DHCP supplies, create
+  DEVS:Internet/name_resolution:
+
+    @{b}DEVS:Internet/name_resolution@{ub}
+      # The router usually forwards DNS.
+      nameserver 192.168.1.1
+      domain     localdomain
+
+  @{b}The keywords@{ub}
+
+  @{b}nameserver@{ub}  The address of a name server. Repeat the line for more
+              than one. Up to four are kept.
+
+  @{b}domain@{ub}      The local domain name, used to complete short names.
+
+  @{b}search@{ub}      A list of domains to try, on one line, separated by
+              spaces. Up to six.
+
+  @{b}hostname@{ub}    This machine's own name. See
+              @{"The machine's name" link HOSTNAME}.
+
+  @{b}prefer@{ub}      Accepted for compatibility and ignored.
+
+  Both keyword=value and keyword value are accepted, so lines copied
+  from a Unix resolv.conf work as they stand.
+
+  @{b}Which name servers ShowNetStatus lists@{ub}
+
+  ShowNetStatus asks the running stack first, so the servers that
+  arrived with a DHCP lease are the ones listed. This file is the
+  fallback, read when no stack is running. On a stopped machine with
+  no name_resolution file, ShowNetStatus prints
+
+    Name servers:   none configured
+
+  which reports the file and not the network.
+
+@endnode
+
+
+@node ROUTES "The default gateway"
+@toc CONFIG
+@prev RESOLVER
+@next NETDB
+
+                       @{b}The default gateway@{ub}
+
+  The default gateway is the machine on the local network, normally the
+  router, to which everything not on the local network is sent. Without
+  one, only the local network is reachable.
+
+  With @{b}CONFIGURE=DHCP the gateway arrives with the lease@{ub} and is not
+  configured. With more than one DHCP interface, the selection rule in
+  @{"More than one card" link IFACE} decides which lease supplies the one
+  machine-wide default route; lease arrival and renewal order do not.
+
+  With a static address, set it in DEVS:Internet/routes:
+
+    @{b}DEVS:Internet/routes@{ub}
+      # Everything else goes to the router.
+      DEFAULT = 192.168.1.1
+
+  DEFAULTGATEWAY is accepted as another spelling of DEFAULT.
+
+  If a file called DEVS:Internet/default_gateway exists it is read
+  first, in the form
+
+      GATEWAY = 192.168.1.1
+
+  and if neither file supplies a gateway, a GATEWAY= line in the
+  @{"interface file" link IFACE} is used.
+
+  The same file can keep four specific routes. DST chooses a host or network
+  from the address, HOSTDST is explicitly one host, and NETDST is explicitly
+  a network. A /0 through /32 prefix may be written after the destination:
+
+      DST = 10.20.0.0/16 VIA = 192.168.1.254
+      HOSTDST = 10.30.0.7 VIA = 192.168.1.253
+
+  They are installed as soon as VIA is reachable. For a DHCP interface that
+  can be after the lease arrives. The stack consults specific routes before
+  the default gateway, longest prefix first.
+
+  AddNetRoute and DeleteNetRoute make temporary changes to the running table.
+  Deleting a configured route keeps it gone until the next stack start; edit
+  DEVS:Internet/routes to change what survives a reboot.
+
+@endnode
+
+
+@node NETDB "hosts, services, protocols, networks"
+@toc CONFIG
+@prev ROUTES
+@next HOSTNAME
+
+                @{b}hosts, services, protocols, networks@{ub}
+
+  These four optional files in DEVS:Internet are the standard Unix
+  network database, in the standard format. AmiNetXDuo has built-in
+  defaults for all four. Create a file only to add an entry.
+
+  @{b}DEVS:Internet/hosts@{ub}, names without DNS
+
+      127.0.0.1       localhost loopback
+      192.168.1.1     router
+      192.168.1.20    bigbox bigbox.localdomain
+
+  Address first, then the name, then any number of aliases. This file
+  is consulted @{b}before@{ub} DNS, by every program on the machine and by the
+  @{"host" link HOST} and @{"ping" link PING} commands, so it works when
+  the network does not. An entry here needs no name server.
+
+  Built in already: 127.0.0.1 as localhost.
+
+  @{b}DEVS:Internet/services@{ub}, port numbers by name
+
+      http            80/tcp   www
+      myserver        7777/tcp
+
+  Built in already: echo, discard, daytime, ftp-data, ftp, ssh, telnet,
+  smtp, time, domain, bootps, bootpc, tftp, finger, http, pop3, sunrpc,
+  nntp, ntp, imap, snmp, https, syslog and printer.
+
+  @{b}DEVS:Internet/protocols@{ub}, protocol numbers by name
+
+  Built in already: ip, icmp, igmp, tcp, udp, ipv6 and icmpv6. This
+  file is rarely needed.
+
+  @{b}DEVS:Internet/networks@{ub}, names for whole networks
+
+  Built in already: loopback as 127. Rarely used.
+
+  An entry in the hosts file must be an IPv4 address. IPv6 addresses in
+  this file are not understood, and an IPv6-only name has to be
+  resolvable by DNS.
+
+@endnode
+
+
+@node HOSTNAME "The machine's name"
+@toc CONFIG
+@prev NETDB
+@next DNSSD
+
+                      @{b}The machine's name@{ub}
+
+  ShowNetStatus prints a host name, and some network software asks the
+  library for one. Four places can name this machine. The strongest
+  answer wins, whatever order they are read in:
+
+    1.  a HOSTNAME line in DEVS:Internet/name_resolution, or a HOST
+        line in that file, in AmiTCP style, whose address is not a
+        loopback address
+    2.  DHCP option 12, from the lease
+    3.  the environment variable HOSTNAME
+    4.  an ID= line in an interface file
+
+  If none of the four names the machine, the name is derived from the
+  card's hardware address: "amiga-490007" for a card whose address ends
+  49:00:07. A machine with no card address to derive from is called
+  "amiga". ShowNetStatus prints the source in brackets after the name,
+  and "(derived)" for the two derived forms.
+
+  Set it in the resolver file:
+
+    @{b}DEVS:Internet/name_resolution@{ub}
+      hostname   bigbox
+      nameserver 192.168.1.1
+
+  or set it from the Shell, in a way that survives a reboot:
+
+    setenv HOSTNAME bigbox
+    copy ENV:HOSTNAME ENVARC:
+
+@endnode
+
+
+@node DNSSD "Being found by name, and announcing servers"
+@toc CONFIG
+@prev HOSTNAME
+@next IPV6
+
+           @{b}Being found by name, and announcing servers@{ub}
+
+  This Amiga answers to its own name on the local network, with no
+  server anywhere. It is @{b}off until an interface asks for it@{ub}: put
+  MDNS=YES in @{"the interface file" link IFACE}, or set it on a
+  running interface with
+
+    ConfigureNetInterface eth0 MDNS=YES
+
+  With that set and a host name of bigbox,
+
+    ping bigbox.local
+
+  works from any Mac, from any Linux machine running Avahi, and from
+  Windows 10 or later. Resolution works in the other direction as well:
+  this machine resolves @{b}other@{ub} machines' .local names, so
+
+    host mymac.local
+
+  answers here. Both directions need the same setting. With no
+  interface asking for it nothing is started, and a .local name cannot
+  be resolved or answered.
+
+  The name is the @{"host name" link HOSTNAME} up to the first dot, so
+  a host name of bigbox.home.lan is announced as bigbox.local.
+
+  This is most useful when there is no DHCP server. A machine that fell
+  back to a 169.254.x.x address has an address nothing else can guess,
+  and that address changes at the next boot. The name does not.
+
+  If the name is already taken, this machine claims a different one and
+  reports it in @{"ShowNetStatus" link SHOWNETSTATUS}. Give the machine
+  a name of its own with HOSTNAME.
+
+                     @{b}Announcing a server@{ub}
+
+  The host name is announced on its own. A server is not, and that
+  includes httpd, which ships with AmiNetXDuo: no command registers
+  itself. List a server here -- httpd, or an FTP daemon or file server
+  installed separately -- and other machines then find it by browsing
+  rather than by being told a port number.
+
+  @{b}DEVS:Internet/service_discovery@{ub}
+
+      _ftp._tcp     21
+      _http._tcp    80    Amiga web server    txt=path=/
+
+  This is @{b}not@{ub} DEVS:Internet/services. That file is the standard table
+  of port numbers by name, for every machine. This one lists the
+  servers running on @{b}this@{ub} machine.
+
+  One line per service:
+
+    <type>  <port>  [name]  [txt=key=value;key=value]
+
+  @{b}type@{ub}   what kind of server it is: an underscore, up to fifteen
+         letters, digits or hyphens, then ._tcp or ._udp. Common types
+         are _ftp._tcp, _http._tcp, _telnet._tcp, _ssh._tcp, _smb._tcp
+         and _afpovertcp._tcp.
+
+  @{b}port@{ub}   the port the server listens on.
+
+  @{b}name@{ub}   what the service is called in the other machine's list. It
+         can contain spaces and runs to the end of the line. Omit it
+         and this machine's host name is used.
+
+  @{b}txt=@{ub}   extra settings that some clients look for, separated by
+         semicolons. Optional, and usually not needed.
+
+  '#' starts a comment anywhere on a line. A ';' at the start of a line
+  is also a comment, but a ';' in the middle of a line is not, because
+  ';' separates txt= settings.
+
+  List only a server that is running. A port announced with nothing
+  behind it is listed by the other machine, which then connects and
+  hangs. Nothing here checks the port.
+
+  A line with a mistake in it is reported and skipped, and the rest of
+  the file and the network come up as usual. At most eight services are
+  announced, and only on an interface with MDNS=YES.
+
+  There is a commented example in the Examples drawer.
+
+@endnode
+
+
+@node IPV6 "IPv6"
+@toc CONFIG
+@prev DNSSD
+@next STARTING
+
+                              @{b}IPv6@{ub}
+
+  AmiNetXDuo supports IPv6, and an ordinary build includes it. A build
+  made without it reads and recognises everything in this node and then
+  ignores it, so an interface file containing IPv6 keywords is safe on
+  either build.
+
+  The interface file takes three extra keywords, each the IPv4 keyword
+  with a 6 on the end:
+
+    @{b}DEVS:NetInterfaces/eth0@{ub}
+      DEVICE     = a2065.device
+      UNIT       = 0
+      CONFIGURE  = DHCP
+      CONFIGURE6 = AUTO
+      ADDRESS6   = 2001:db8::10/64
+      GATEWAY6   = fe80::1
+
+  @{b}CONFIGURE6@{ub}  OFF, LINKLOCAL, AUTO, DHCP or STATIC. Default AUTO,
+              which always configures the link-local address, takes a
+              global address from a router advertisement if one
+              arrives, and asks a DHCPv6 server when the advertisement
+              says to. DHCP (also DHCPV6, STATEFUL) asks a DHCPv6
+              server whatever the router says. On a network with no
+              IPv6 router, AUTO costs three packets and behaves exactly
+              like LINKLOCAL. IPTYPE6 is accepted as another spelling.
+
+  @{b}ADDRESS6@{ub}    A static address with an optional prefix length. If the
+              prefix length is omitted, /64 is assumed. ADDRESS6
+              without CONFIGURE6 means CONFIGURE6=STATIC. The keyword
+              may be written twice on one interface, each line with its
+              own prefix length; a third line is ignored and a warning
+              names it.
+
+  @{b}GATEWAY6@{ub}    The IPv6 default router.
+
+  What works: ICMPv6, neighbour discovery, duplicate address detection,
+  stateless autoconfiguration from router advertisements, TCP and UDP
+  over IPv6, and AF_INET6 sockets through bsdsocket.library. The
+  commands take an IPv6 address wherever they take a host: ping,
+  traceroute, nc, telnet, tftp, whois, fetch, sntp, nslookup and host.
+  ShowNetStatus and netstat show the addresses an interface holds, the
+  routes and the neighbours. AddNetRoute and DeleteNetRoute change
+  them. arp lists the neighbour cache beside the ARP cache. The
+  scope-id suffix form (fe80::1%eth0) is understood where a link-local
+  router is named.
+
+  What does not: an IPv6 group is joined without a Multicast Listener
+  Report, so a group wider than link-local scope is never reported to a
+  router.
+
+@endnode
+
+
+@node STARTING "Starting the stack"
+@toc MAIN
+@prev IPV6
+@next CHECK
+
+                        @{b}Starting the stack@{ub}
+
+  The physical network comes up when an interface is explicitly requested.
+  Opening bsdsocket.library by itself creates only the built-in loopback.
+
+  @{b}At boot, from S:Network-Startup@{ub}
+
+  The Installer writes S:Network-Startup and has S:User-Startup run it:
+
+    If EXISTS S:Network-Startup
+      Execute S:Network-Startup
+    EndIf
+
+  S:Network-Startup is the file to edit. It holds one line per interface:
+
+    C:AddNetInterface DEVS:NetInterfaces/eth0 QUIET
+
+  replacing eth0 with the name of the interface file. The command reads
+  the configuration, starts the physical network, brings the interface
+  online, and keeps it up until the next reboot. QUIET suppresses every
+  message, the reasons for a failure included, and turns a failure into
+  WARN (5), as on Roadshow: the boot script goes on, and IF WARN after
+  the line detects the failure. To see the report and the reasons, omit
+  QUIET while the configuration is still being written.
+
+  Add a line to start a second card. To start every definition in
+  DEVS:NetInterfaces, which is what Roadshow's own S:Network-Startup does,
+  use the pattern in place of a name:
+
+    C:AddNetInterface DEVS:NetInterfaces/~(#?.info) QUIET
+
+  To stop the network coming up at boot, comment the line out with a
+  leading semicolon; nothing else has to change. An S:Network-Startup
+  already on the disk when AmiNetXDuo is installed -- Roadshow keeps its
+  own there -- is renamed to S:Network-Startup.old rather than overwritten.
+
+  In the self-contained layout the line names the drawer's own command,
+  AmiNetXDuo:C/AddNetInterface, because C: reaches that drawer last and a
+  plain C:AddNetInterface would be whatever an earlier member of C: has of
+  that name. That command opens the library beside it, and the stack it
+  starts is the one every program gets from then on.
+
+  Merely opening bsdsocket.library creates the complete stack with its
+  built-in loopback, 127.0.0.1 and, in the full IPv6 build, ::1, but starts
+  no physical interface and opens no network driver. This matches Roadshow
+  and AmiTCP_NG: interface files remain inert until AddNetInterface or Online
+  names one.
+  Local sockets work before then; there is naturally no route to an
+  external network.
+
+  @{b}Files, a file manager and Shell in a browser, at boot@{ub}
+
+  The Installer offers this option and defaults to no. Answering yes
+  adds two more lines to the same block of S:User-Startup:
+
+    Assign AmiNetXDuo: "Work:AmiNetXDuo"
+    Run >NIL: <NIL: C:httpd PORT 80 -T -F
+
+  with the port given to the Installer. httpd then serves every mounted
+  volume over HTTP and WebDAV under one virtual root, so they mount as one
+  drive on a desktop machine. -F adds a file manager in a web browser at
+  http://<this machine>/files, with browsing, inline viewing, editing,
+  downloads, uploads, new drawers, renaming and deletion. The editor has
+  line numbers, undo, search and Ctrl/Cmd+S saving. A save is refused when
+  the file changed elsewhere after it was opened. -T adds an AmigaDOS Shell at
+  http://<this machine>/shell. The file manager follows the browser's
+  light or dark appearance setting.
+
+  File names travel as UTF-8 and are stored in the system character set:
+  the one codesets.library reports when it is installed, otherwise
+  ISO-8859-1. A request for a name with a character that set does not
+  have is refused. The Shell page converts its text the same way.
+
+  To expose only one drawer deliberately, give it before the port. For
+  example, httpd Work:Public 8080 -F keeps / inside Work:Public instead of
+  constructing the mounted-volume root.
+
+  A third switch, -C, serves this machine's display at
+  http://<this machine>/console. The browser shows the frontmost screen
+  and sends the mouse and the keyboard back. It is described under
+  @{"The screen in a browser" link CONSOLE}.
+
+  For scripts, http://<this machine>/api lists every address httpd
+  answers, one key=value block each. With -T: /run runs one command line
+  and answers with its output and its return code, /jobs, /tasks, /signal
+  and /reboot. With -C: /screen.png and /input. With -T or -C: /info.
+  The host tool tools/amiga in the source tree uses them, for example
+  amiga -H 192.168.1.10 run -- Version. docs/user/remote-control.md
+  describes each one.
+
+  None of these has a password. There is no setting that adds one.
+  Anyone who can reach the port can read and write every mounted volume. Anyone
+  who can reach the port has an AmigaDOS Shell on this machine. With
+  -C, anyone who can reach the port has the screen, the keyboard, the
+  mouse, and a button that reboots the machine. Those are the complete
+  terms of this option.
+
+  The assign is how -T and -F find the pages they serve. The Installer places
+  those pages in the AmiNetXDuo drawer with the documentation. Running
+  the Installer again and answering no removes both lines.
+
+  @{b}Stopping@{ub}
+
+  NetShutdown removes every interface, closes the connections and tells
+  the programs holding sockets to stop. Once no program has them open,
+  it removes bsdsocket.library and usergroup.library from memory. A later
+  AddNetInterface starts the stack again.
+  @{"Offline" link OFFLINE}
+  takes one interface off the wire, which stops its traffic, and
+  @{"Online" link ONLINE} puts it back. An uncooperative program which keeps
+  the library open also keeps it resident.
+
+  @{b}How much memory the network takes@{ub}
+
+  Most of it is the packet pool, sized when the network starts from the
+  free memory of the fastest kind the machine has: a sixteenth of it,
+  between 16 and 4,096 packets of 1,568 bytes. "Fastest kind" is the
+  Fast RAM Exec lists at its highest priority -- a CPU card's RAM above
+  the motherboard's, the motherboard's above a Zorro III card's, Zorro
+  III above Zorro II -- so on an A3000 with 12 MB of motherboard RAM and
+  256 MB on a Zorro III card the pool is sized from the 12 MB (about 480
+  packets) and leaves that block for everything else; a machine with one
+  kind of memory gets the same pool it always did. ShowNetStatus MEMORY
+  shows the pool and the fewest packets it ever had free. Two variables,
+  read from ENV: when the network starts, override the size; set them in
+  ENVARC: to keep them:
+
+      SetEnv ANXDPOOLPACKETS 512      the pool outright, 16 to 4096
+      SetEnv ANXDPOOLDIV 32           the share of that memory, 4 to 64
+      SetEnv ANXDRXBATCH 0            receive one frame per request again,
+                                      instead of a burst per request on a
+                                      driver that delivers bursts (anxgenet)
+      SetEnv ANXDTXRUN 0              start every transmit at once, instead
+                                      of letting a send() of several
+                                      segments leave the wire together
+
+  A mistyped value is ignored.
+
+@endnode
+
+
+@node CHECK "Checking the network"
+@toc MAIN
+@prev STARTING
+@next UPDATING
+
+                       @{b}Checking the network@{ub}
+
+  Run these four commands in this order. Each one tests more than the
+  last, so the first one that fails locates the problem.
+
+  @{b}1. Check the address@{ub}
+
+    ShowNetStatus
+
+  The report must show "Network stack: running" and an address on the
+  interface that is not 0.0.0.0:
+
+      Network stack:  running
+      Stack version:  bsdsocket.library <version> (AmiNetXDuo, ABI 4.10)
+      Host name:      amiga.localdomain (from name_resolution)
+      Default route:  10.0.2.2
+
+      Interface eth0 (a2065.device unit 0)
+        state       online          link up
+        address     10.0.2.15       netmask 255.255.255.0 (/24)
+        broadcast   10.0.2.255
+        hardware    00:80:10:32:33:34
+        mDNS        no
+        mtu         1500 bytes        10000000 bits/s
+        configured  DHCP
+
+      Name servers:   10.0.2.2
+      Domain:         localdomain
+
+  (These examples come from a test machine on the 10.0.2.0 network.
+  Another machine shows its own addresses.)
+
+  If this fails, go to @{"Troubleshooting" link TROUBLE}.
+
+  @{b}2. Check the gateway@{ub}
+
+  Take the "Default route" address from the report above and ping it:
+
+      1> ping 10.0.2.2
+      PING 10.0.2.2 (10.0.2.2): 56 data bytes
+      56 bytes from 10.0.2.2: icmp_seq=0 time=4 ms
+      56 bytes from 10.0.2.2: icmp_seq=1 time=1 ms
+      56 bytes from 10.0.2.2: icmp_seq=2 time=2 ms
+
+      --- 10.0.2.2 ping statistics ---
+      3 packets transmitted, 3 received, 0% packet loss
+      round-trip min/avg/max = 1/2/4 ms
+
+  Replies mean the card, the cable, the driver, ARP and IP are all
+  working.
+
+  @{b}3. Check DNS@{ub}
+
+      1> host www.example.com
+      www.example.com has address 172.66.147.243
+
+  @{b}4. Check a program@{ub}
+
+  Run the network program AmiNetXDuo was installed for. If the first
+  three steps pass and a program still cannot connect, the cause is
+  much more likely to be the program's own configuration than the
+  stack.
+
+@endnode
+
+
+@node UPDATING "Updating AmiNetXDuo"
+@toc MAIN
+@prev CHECK
+@next COMMANDS
+
+                       @{b}Updating AmiNetXDuo@{ub}
+
+  AmiNetXDuo can look for a newer version by itself and install it. It
+  does this only when the network starts at boot. The Installer then
+  asks:
+
+      Check for a newer AmiNetXDuo when this Amiga boots?
+
+  The answer is Yes unless you change it. The NetPrefs Updates page
+  changes it later (see below).
+
+  @{b}What happens@{ub}
+
+  Once a day, after the network is up, UpdateAmiNetXDuo asks
+  aminetxduo.tinic.info whether a newer version exists. It does this in
+  the background; the boot does not wait for it. The request tells the
+  server the installed version and the kind of stack (Full, Minimal,
+  Micro or fat), and nothing else about the Amiga. When there is a
+  newer version, it waits for the Workbench screen and shows:
+
+      AmiNetXDuo <new> is available (installed <old>).
+      Install | Skip this version | Later
+
+  @{b}Install@{ub}  downloads the update and installs it, then asks
+           whether to restart now. The new version runs after the
+           restart.
+  @{b}Skip this version@{ub}
+           does not ask about this version again. A newer one is
+           offered as usual.
+  @{b}Later@{ub}    asks again on the next day the Amiga boots.
+
+  @{b}What is replaced@{ub}
+
+  Only files the Installer put there and nobody changed since: the
+  libraries, the drivers in DEVS:Networks, the commands in C:, and the
+  certificate store if it is still the one installed. The update is the
+  same kind the Installer chose (full, minimal, micro or fat) and goes
+  to the same places.
+
+  Never touched: the configuration files, ENV: and ENVARC:, a file you
+  changed or deleted, a file of another program, and a file that is
+  newer than the update's. Each replaced file is kept beside the new one
+  as <file>.old until the update is confirmed. When another TCP/IP stack
+  is running, UpdateAmiNetXDuo does nothing.
+
+  @{b}Safety@{ub}
+
+  Every update is signed. UpdateAmiNetXDuo checks the signature and the
+  checksum of every file before it changes anything, and refuses an
+  update it cannot check. Nothing needs https:, so the minimal and micro
+  stacks update the same way.
+
+  A power cut at any point is safe. The next boot finishes the update or
+  undoes it, so the machine has the old version or the new one, never a
+  mix of both.
+
+  After the restart the update is on trial. When the network comes up,
+  the update is confirmed and the .old files are removed. If it does not
+  come up on two boots in a row, the third boot puts the old version
+  back and the same version is not offered again.
+
+  @{b}The NetPrefs Updates page@{ub}
+
+  @{b}Check for updates automatically@{ub}
+           the daily check at boot, on or off.
+  @{b}Channel@{ub}  Releases, or Pre-releases for test versions.
+  @{b}Use@{ub}      applies the settings until the next boot. Save keeps
+           them.
+  @{b}Check now@{ub}
+           checks at once and offers to install and restart.
+
+  The settings are in ENVARC:AmiNetXDuo/Update:
+
+      AUTO=ON              ON or OFF
+      CHANNEL=RELEASE      RELEASE or PRERELEASE
+
+  @{b}From a Shell@{ub}
+
+      UpdateAmiNetXDuo CHECK/S,INSTALL/S,BOOT/S,CONFIRM/S,QUIET/S,
+                       ANSWER/K,RESTART/S
+
+  @{b}CHECK@{ub}    says whether an update exists. This is the default.
+  @{b}INSTALL@{ub}  installs it without asking. It also installs a version
+           that was skipped or taken back. With @{b}RESTART@{ub} it then
+           restarts the Amiga; without it, the update runs after the
+           next restart.
+  @{b}ANSWER@{ub}   INSTALL, LATER or SKIP: answers the requester without
+           showing it.
+  @{b}QUIET@{ub}    prints nothing. This is how the boot runs it.
+  @{b}BOOT@{ub}, @{b}CONFIRM@{ub}
+           are run by the Installer's lines in S:User-Startup. Do not
+           remove those lines while an update is on trial.
+
+  Every run prints key=value lines and appends them to
+  Installed/Update/log in the AmiNetXDuo drawer the Installer made.
+  update= says what was found, and refused= says why nothing was done:
+  @{b}clock@{ub} (the Amiga's clock is not set; sntp sets it),
+  @{b}network@{ub}, @{b}space@{ub}, @{b}protected@{ub} or @{b}writeprotected@{ub} (a file or
+  disk cannot be written), @{b}signature@{ub} or a hash (the download is not
+  the one that was signed), @{b}pending@{ub} (an update is still on trial),
+  @{b}busy@{ub} (another UpdateAmiNetXDuo is running), @{b}memory@{ub}, and
+  @{b}no_receipt@{ub} (installed before 1.0.0-rc5: run the Installer once).
+
+  Return codes: 0 done, or nothing to do; 5 an update is available and
+  was not installed; 10 refused, nothing changed; 20 failed after a file
+  was replaced: restart, and the next boot finishes or undoes it.
+
+@endnode
+
+
+@node COMMANDS "The commands"
+@toc MAIN
+@prev UPDATING
+@next ADDNETINTERFACE
+
+                           @{b}The commands@{ub}
+
+  The commands are installed in C:. All of them are ordinary AmigaDOS
+  commands. They take arguments the AmigaDOS way, answer a "?" with
+  their argument template, and stop on Ctrl-C.
+
+  @{b}Setting up and controlling the stack@{ub}
+
+    @{"AddNetInterface " link ADDNETINTERFACE}  start the stack and bring an interface up
+    @{"Online          " link ONLINE}  put an interface back on the network
+    @{"Offline         " link OFFLINE}  take an interface off the network
+    NetSetup          write the configuration files from a Shell
+    NetPrefs          edit interfaces and boot policy from Workbench
+    NetMeter          addresses and live rates, in a window or in a Shell
+    NetEnv            IPv4/IPv6 configuration in ENV: (optional commodity)
+    NetWirelessPrefs  Wi-Fi networks in range, joining one, link state
+    NetWireless       Wi-Fi state and signal as an AppIcon and in ENV:WiFi
+    CheckNetConfig    read the configuration files back and report faults
+    NetShutdown       stop the network and the programs using it
+    RemoveNetInterface  remove one interface from the stack
+    ConfigureNetInterface  change a running interface's address, add
+                      or remove an alias address (ALIASADDR,
+                      DELETEADDR), or renew and release its DHCP lease
+    @{"UpdateAmiNetXDuo" link UPDATING}  install a newer AmiNetXDuo
+    hostname          what this machine is called, and where the name
+                      came from; with a name, set it
+    AddNetRoute       add a route by hand
+    DeleteNetRoute    remove a route
+
+  @{b}Looking at what is happening@{ub}
+
+    @{"ShowNetStatus   " link SHOWNETSTATUS}  the network as the stack sees it
+    @{"CheckNetDevice  " link CHECKNETDEVICE}  what anxnet/anxgenet found
+    @{"CreateAmiNetXDuoStatusReport" link STATUSREPORT}
+                      the machine, the stack and the drivers, for a
+                      bug report
+    NetDevStats       every standard and driver-specific SANA-II counter
+    @{"netstat         " link NETSTAT}  interfaces, routes and connections
+    GetNetStatus      the same, for a script to read
+    ShowNetServices   what the other machines on this network offer
+    NetCapture        capture packets to a file Wireshark reads
+    NetTrace          the same, for a transfer it runs itself
+    arp               the machines on this network
+
+  @{b}Looking at this Amiga@{ub}
+
+    @{"ShowTasks       " link SHOWTASKS}  the Exec tasks and AmigaDOS processes
+    @{"WatchTasks      " link WATCHTASKS}  the same, live, with processor use
+
+  @{b}Asking other machines things@{ub}
+
+    @{"ping            " link PING}  test whether a machine answers
+    @{"host            " link HOST}  look a name up, or an address back
+    nslookup          the same, under the name other systems use
+    traceroute        the path traffic takes
+    whois             the owner of a domain
+    sntp              set the clock from a time server
+
+  @{b}Moving data@{ub}
+
+    fetch             download an http: or https: address
+    nc                open a connection and pipe data through it
+    telnet            log in to another machine
+    @{"ssh             " link SSH}  the same, encrypted
+    scp               copy files over ssh, either direction, recursive
+    tftp              the small file transfer protocol
+    iperf             measure throughput against an iperf server, or
+                      act as one
+    httpd             serve mounted volumes over HTTP and WebDAV; -F adds a file
+                      manager, -T a Shell and @{"-C the screen" link CONSOLE}
+
+  Only the linked commands have a page here. The rest answer "?" with
+  their template and behave the way the same command does on other
+  systems.
+
+  @{"TCP:" link TCPDEVICE} is not a command. It lets any AmigaDOS
+  command open a network connection as if it were a file.
+
+  @{b}Return codes@{ub}
+
+  Scripts test what happened with the usual AmigaDOS levels:
+
+      0   OK
+      5   WARN -- ping got no reply, or Ctrl-C was pressed
+     10   ERROR -- the stack is not running, or a lookup failed
+     20   FAIL -- the configuration or the driver is wrong
+
+  With QUIET, AddNetInterface, RemoveNetInterface, ConfigureNetInterface,
+  AddNetRoute and DeleteNetRoute print no message at all and return WARN
+  (5) in place of ERROR or FAIL, as the AmigaDOS Command Reference
+  specifies.
+
+  @{b}Asking for a template with "?"@{ub}
+
+  A command followed by ? prints its template and waits for the
+  arguments to be typed, exactly as with any AmigaDOS command:
+
+      1> netstat ?
+      INTERFACES=-i/S,ROUTES=-r/S,ALL=-a/S,STATS=-s/S,HEALTH=-h/S:
+
+  These are Shell commands. Started from Workbench, each one reports
+  that and does nothing else. AddNetInterface is the exception: see
+  @{"AddNetInterface" link ADDNETINTERFACE}.
+
+@endnode
+
+
+@node ADDNETINTERFACE "AddNetInterface"
+@toc COMMANDS
+@prev COMMANDS
+@next ONLINE
+
+                          @{b}AddNetInterface@{ub}
+
+      AddNetInterface INTERFACE/M,QUIET/S,TIMEOUT/K/N
+
+  Reads the interface file and brings that interface online. This is
+  the command that starts the physical network, and the one to put in
+  S:Network-Startup.
+  Other files in DEVS:NetInterfaces are not read and their devices are
+  not opened.
+
+  @{b}INTERFACE@{ub}  The interface, which is the name of its file in
+             DEVS:NetInterfaces. Required. A path is taken as a path:
+             the file is looked for as given, then in
+             DEVS:NetInterfaces, then in SYS:Storage/NetInterfaces,
+             the Roadshow and AmiTCP_NG order. The interface is still
+             named by the file part, so both of these start eth0:
+
+                 AddNetInterface eth0
+                 AddNetInterface DEVS:NetInterfaces/eth0
+
+             A name that carries a device or a directory names one
+             file: if it is not there, the answer is "not there",
+             never the drawer's file of the same name.
+
+             More than one can be given. They are sorted before any
+             of them is used: by the PRI (or PRIORITY) tool type of
+             each file's icon, highest first, then by name. The files
+             are all read and checked before anything is started. AmigaDOS patterns
+             are expanded explicitly, so the Roadshow and AmiTCP_NG
+             Network-Startup form starts every non-icon definition:
+
+                 AddNetInterface DEVS:NetInterfaces/~(#?.info)
+
+             This enumeration happens only because that command asks
+             for it; opening bsdsocket.library never scans the drawer.
+
+  @{b}QUIET@{ub}      Print nothing, errors included, and return WARN (5)
+             for any failure. For S:Network-Startup: a failure does
+             not stop the script, and IF WARN detects it.
+  @{b}TIMEOUT@{ub}    Seconds to wait for an interface that asks for its
+             address to be given one. Default 60. The smallest value
+             accepted is 10 -- a DHCP exchange given less time than
+             that reports a failure that is not one. For DHCP, the
+             wait ends when that interface's lease is BOUND and its route
+             and name-server options have been installed, not merely when
+             some address appears. An interface with its address in its
+             file does not wait for one. For a Wi-Fi card that reports its
+             link, such as prism2.device 2.9, the interface is attached once
+             the card has joined its network; that wait comes out of the
+             same TIMEOUT. While a WirelessManager runs for the interface's
+             card, or S:Network-Startup has just started one, the card is
+             opened only after WirelessManager has opened it, for an
+             interface with a fixed address too. That wait also comes out
+             of TIMEOUT. No Wait or WaitForLink is needed between the two
+             lines.
+
+  @{b}Example@{ub}
+
+      1> AddNetInterface eth0
+      eth0: a2065.device unit 0
+      eth0: starting the network...
+      eth0: online, address 10.0.2.15
+
+  The first line names the driver the file specifies. The second line
+  appears only when the stack was not running already, because the wait
+  for an address lasts up to a minute. The third line reports the
+  address the interface @{b}holds@{ub}, not the one written in the file.
+
+  An interface that came up without an address says so:
+
+      1> AddNetInterface eth0
+      eth0: a2065.device unit 0
+      eth0: starting the network...
+      eth0: online, no address
+      AddNetInterface: eth0: no address from DHCP
+
+  That is a WARN (5) rather than an error. See
+  @{"Nothing happens and there is no address" link T_NOLEASE}.
+
+  An interface whose file says STATE=DOWN was never asked for an
+  address, and the report says that instead:
+
+      eth0: configured down
+
+  RemoveNetInterface takes an interface off the network even when its
+  device does not return every request at once. The device then stays
+  open, the command reports
+
+      eth0: removed; device still open
+
+  and returns WARN (5). The stack releases the device when it returns
+  the requests; until then bsdsocket.library stays in memory. An
+  AddNetInterface for the same device and unit in that state is
+  refused before the device is opened again, and names the unit:
+
+      a2065.device unit 0: requests pending from a removed interface
+
+  A different device or unit can take the freed slot at once.
+
+  Run @{"ShowNetStatus" link SHOWNETSTATUS} for the whole picture.
+
+  @{b}Errors@{ub}
+
+      AddNetInterface: no interface "nosuchinterface"
+      AddNetInterface: DEVS:NetInterfaces/nosuchinterface: no such
+      interface file
+
+  Check the spelling and the drawer. See
+  @{"There is no such interface file" link T_NOFILE}.
+
+      AddNetInterface: DEVS:NetInterfaces/broken cannot be used as it
+      stands
+
+  The file was read and rejected. The parser prints the line it
+  rejected, with its number, above this message. A file with no DEVICE
+  line reaches it too.
+
+      AddNetInterface: the network did not start
+        nosuch.device not found
+
+  The stack did not come up. The lines under the message name the
+  cause. There are four:
+
+    o  the driver is not installed
+    o  the card is on another unit
+    o  the driver opened and then refused a SANA-II command
+    o  there is too little free memory
+
+  See @{"The driver does not open" link T_DEVICE}.
+
+  AddNetInterface does not shut the stack down when it exits. The
+  reference it takes is what keeps the stack alive after the boot
+  script has finished.
+
+  @{b}From Workbench@{ub}
+
+  An interface file with a project icon whose default tool is
+  AddNetInterface starts that interface when the icon is opened, or at
+  boot from WBStartup. The icon needs a stack of at least 4000 bytes.
+  Tool types:
+
+      QUIET          no requester, whatever happens
+      TIMEOUT=<n>    as the TIMEOUT argument; a value that is not a
+                     number, or is negative, is refused
+      PRI=<n>        the order among several selected icons
+
+  A start that does not succeed shows the messages the Shell form
+  prints in a requester. They are collected in a T: file named for the
+  launch and deleted afterwards.
+
+@endnode
+
+
+@node ONLINE "Online"
+@toc COMMANDS
+@prev ADDNETINTERFACE
+@next OFFLINE
+
+                              @{b}Online@{ub}
+
+      Online NAME/A,UNIT/N,TIMEOUT/N,SYNCTIME/S,SERVER/K
+
+  Puts an interface back on the network after
+  @{"Offline" link OFFLINE}. Starts the stack first if it is not
+  running.
+
+  @{b}NAME@{ub}      Either an interface, which is the name of its file in
+            DEVS:NetInterfaces, or the SANA-II driver that an
+            interface uses, such as a2065.device. Required. An
+            interface of that name is used first. Failing that, the
+            interface which uses a driver of that name is found and
+            used, and the command reports which one.
+  @{b}UNIT@{ub}      Which unit of the driver, when NAME is a driver.
+            Default 0.
+  @{b}TIMEOUT@{ub}   Seconds for bringing the interface online: link-up and, on a DHCP
+            interface, its lease becoming BOUND with routes and name-server
+            options installed. Default 30. 0 waits indefinitely. Ctrl-C
+            stops the wait in either case.
+  @{b}SYNCTIME@{ub}  After going online, run the supplied sntp command to set
+            the system and battery clocks. Disabled unless requested.
+            Uses the time zone in Locale preferences. Also works when
+            the interface is already online. The time-server request has
+            its own TIMEOUT 10 setting, after the online wait (three
+            attempts, up to 12 seconds); name lookup may take longer.
+            If synchronization fails, Online returns WARN
+            and leaves the interface online. Ctrl-C cancels the wait.
+  @{b}SERVER@{ub}    Time-server host name or IPv4/IPv6 address; requires
+            SYNCTIME. Default pool.ntp.org.
+
+  @{b}Example@{ub}
+
+      1> Online eth0
+      eth0: online, 10.0.2.15
+
+      1> Online eth0
+      eth0: already online
+
+      1> Online eth0 SYNCTIME
+      1> Online eth0 SYNCTIME SERVER time.example.net
+
+  In NetSwitch, tick "Synchronize time" before pressing Online (or
+  double-clicking an offline interface). It uses pool.ntp.org and waits
+  for the link, DHCP and synchronization to finish, with a busy pointer.
+  The checkbox starts off on a new installation. Changing it saves 1 (on)
+  or 0 (off) in ENV:ANXDNETSWITCHSYNCTIME and
+  ENVARC:ANXDNETSWITCHSYNCTIME, so the choice survives closing NetSwitch
+  and rebooting. A save failure opens a requester. This is a global
+  NetSwitch preference, shared by all its interfaces; it does not enable
+  SYNCTIME implicitly for Shell commands or change S:Network-Startup.
+  Online and sntp must be installed beside NetSwitch, in its C drawer or
+  in C:. A failure opens a requester with what Online and sntp printed;
+  the interface may still be online.
+  Leave the box clear to keep the usual immediate Online action.
+
+  To synchronize at boot, use the installer's clock-setting option for
+  S:Network-Startup, or add after the network-start command:
+
+      Run >NIL: <NIL: C:sntp pool.ntp.org QUIET
+
+  As with @{"AddNetInterface" link ADDNETINTERFACE}, that address is the
+  one the interface holds and not the one in the file.
+
+  While the command waits, it prints what it waits for. When TIMEOUT
+  ends the wait first, the command says so and returns WARN. The DHCP
+  client continues to ask for a lease after the command returns:
+
+      1> Online wifipi
+      wifipi: waiting for DHCP lease
+      Online: wifipi: no DHCP lease after 30 s; still requesting
+
+  A Wi-Fi interface gets no lease until it is associated with a
+  network. Use NetWireless to examine the association.
+
+@endnode
+
+
+@node OFFLINE "Offline"
+@toc COMMANDS
+@prev ONLINE
+@next SHOWNETSTATUS
+
+                             @{b}Offline@{ub}
+
+      Offline NAME/A,UNIT/N,TIMEOUT/N
+
+  Takes an interface off the network. The stack keeps running and the
+  interface keeps its address, but nothing is sent or received until it
+  is put back with @{"Online" link ONLINE}.
+
+  @{b}NAME@{ub}      An interface, or the SANA-II driver one uses, exactly
+            as for @{"Online" link ONLINE}. Required.
+  @{b}UNIT@{ub}      Which unit of the driver, when NAME is a driver.
+            Default 0.
+  @{b}TIMEOUT@{ub}   Seconds to wait for the interface to go down. 0, the
+            default, waits indefinitely.
+
+  @{b}Naming a driver instead of an interface@{ub}
+
+      1> Offline a2065.device UNIT 0
+      a2065.device unit 0 is interface eth0.
+      eth0: offline
+
+  A driver that no interface uses has nothing here to switch, even when
+  the card is fitted. The message then lists the interfaces this
+  machine does have, with the driver and unit of each.
+
+  @{b}Example@{ub}
+
+      1> Offline eth0
+      eth0: offline
+
+      1> Offline eth0
+      eth0: already offline
+
+  Unlike Online, Offline never starts the stack. An interface on a
+  machine with no stack running is already offline, so the command
+  reports that and returns a warning:
+
+      1> Offline eth0
+      eth0: offline, network not running
+
+  While an interface is offline nothing it carries reaches the
+  network. ping still accepts the request and reports every one of
+  them as timed out, at 100% loss. The refusal that reads
+  @{"ping cannot send the request" link T_OFFLINE} is a different
+  fault.
+
+  @{b}WHDLoad@{ub}
+
+  A network card that is online raises interrupts that a program
+  started by WHDLoad does not answer. The program then stops, often
+  with a blank screen. Offline stops the interrupts of the card. Put
+  Offline in the script that the WHDLoad option ExecuteStartup runs,
+  and Online in the script that ExecuteCleanup runs. Do not start
+  Offline with Run: the card must be offline before WHDLoad starts the
+  program.
+
+      ; S:WHDLoad-Startup
+      Offline DEVS:Networks/prism2.device 0
+
+      ; S:WHDLoad-Cleanup
+      Run >NIL: Online DEVS:Networks/prism2.device 0
+
+@endnode
+
+
+@node SHOWNETSTATUS "ShowNetStatus"
+@toc COMMANDS
+@prev OFFLINE
+@next NETSTAT
+
+                           @{b}ShowNetStatus@{ub}
+
+      ShowNetStatus INTERFACE/M,INTERFACES/S,ARPCACHE=ARP/S,ROUTES/S,
+                    DNS=DOMAINNAMESERVERS/S,ICMP/S,IGMP/S,IP/S,MB=MEMORY/S,
+                    MR=MULTICASTROUTING/S,RT=ROUTING/S,
+                    TCP/S,UDP/S,TCPSOCKETS/S,UDPSOCKETS/S,USERS/S,
+                    EVENTS/S,NAMES/S,ALL/S,REPEAT/S,QUIET/S
+
+  Reports the state of the network stack. With no options, ShowNetStatus
+  prints a summary that combines the settings taken from the
+  configuration files with the state of the running interface. Where the
+  two disagree, the running state is reported. The summary also lists
+  what to examine when something is wrong.
+
+  Name a category to print that category instead of the summary.
+
+  @{b}INTERFACE@{ub}   Detailed configuration and driver counters for the
+              interfaces named. More than one can be given.
+  @{b}INTERFACES@{ub}  The list of interfaces, one line each.
+  @{b}ARP@{ub}         The address resolution cache, and its counters.
+  @{b}ROUTES@{ub}      The routing table.
+  @{b}DNS@{ub}         The name servers in use.
+  @{b}IP@{ub}          Internet Protocol counters.
+  @{b}ICMP@{ub}        Echo and control message counters.
+  @{b}IGMP@{ub}        The multicast groups this machine has joined: which
+              interface each is on, and how many programs hold it.
+              A group is joined once per interface and shared, so two
+              programs on 224.0.0.251 are one membership and two
+              references.
+  @{b}TCP@{ub}         Transmission Control Protocol counters.
+  @{b}UDP@{ub}         User Datagram Protocol counters.
+  @{b}MEMORY@{ub}      The packet pool: how many buffers there are, how many
+              are free, and how often one was wanted and not there.
+  @{b}TCPSOCKETS@{ub}  The TCP sockets in use.
+  @{b}UDPSOCKETS@{ub}  The UDP sockets in use.
+  @{b}USERS@{ub}       The programs using the network, and how many sockets
+              each of them has open. NetShutdown waits on this list.
+              A program listed here must close its sockets before the
+              network can be stopped.
+  @{b}EVENTS@{ub}      The interfaces that came up and
+              the ones that did not, the devices that refused a
+              command, and what a shutdown reached and what it left
+              behind. The library keeps the last few dozen of these
+              and this command puts them into words.
+
+              The events live in bsdsocket.library: after NetShutdown
+              removes the library, they are gone and this command
+              reports that bsdsocket.library is not in memory.
+              Reading it does not start the network.
+  @{b}NAMES@{ub}       Put names to the addresses and ports printed, from
+              DEVS:Internet and then from the name servers.
+  @{b}ALL@{ub}         With TCPSOCKETS or UDPSOCKETS, include the sockets
+              that are only bound here and not connected.
+  @{b}MR@{ub}          Multicast routing. This machine forwards no multicast,
+              and says so; IGMP above lists what it has joined.
+  @{b}RT@{ub}          Routing. This stack keeps no per-event routing counters,
+              and prints the table instead.
+  @{b}REPEAT@{ub}      Print the report again every second, clearing the
+              screen first, until Ctrl-C.
+  @{b}QUIET@{ub}       Drop the "Problems" list under the report.
+              The report itself and every error are still printed, and
+              the return code is unchanged. GetNetStatus answers the
+              same questions with a return code and prints nothing.
+
+  @{b}Example@{ub}
+
+      1> ShowNetStatus
+      Network stack:  running
+      Stack version:  bsdsocket.library <version> (AmiNetXDuo, ABI 4.10)
+      Host name:      amiga.localdomain (from name_resolution)
+      Default route:  10.0.2.2
+
+      Interface eth0 (a2065.device unit 0)
+        state       online          link up
+        address     10.0.2.15       netmask 255.255.255.0 (/24)
+        broadcast   10.0.2.255
+        hardware    00:80:10:32:33:34
+        mDNS        no
+        mtu         1500 bytes        10000000 bits/s
+        configured  DHCP
+
+      Name servers:   10.0.2.2
+      Domain:         localdomain
+
+  @{b}Stack version@{ub}  The library in LIBS: as it identifies itself. C: and
+                 LIBS: are updated separately, so the command and the
+                 library are not always of the same age.
+  @{b}Host name@{ub}      The name in use, and in brackets the place it came
+                 from: name_resolution, DHCP, ENV:HOSTNAME or
+                 interface ID. "(derived)" means nothing named this
+                 machine. See @{"The machine's name" link HOSTNAME}.
+  @{b}mDNS name@{ub}      The .local name other machines can use. Printed only
+                 on a machine whose responder is answering. See
+                 @{"Being found by name" link DNSSD}.
+  @{b}state@{ub}          online or offline: whether the interface has been
+                 put on the network.
+  @{b}link@{ub}           up or down: whether the driver reports a working
+                 connection. An unplugged cable is reported here.
+  @{b}address@{ub}        The address in use. An interface that is not
+                 attached shows what the interface file asks for
+                 instead.
+  @{b}mDNS@{ub}           Whether this interface answers .local names. This is
+                 what is running, not what the file asked for.
+  @{b}configured@{ub}     What the interface file requested: DHCP, static or
+                 link-local.
+
+  @{b}Naming an interface@{ub}
+
+      1> ShowNetStatus INTERFACE eth0
+      ...
+      SANA-II counters for eth0
+        packets received           2    packets sent               1
+        bad data                   0    overruns                   0
+        unknown types              0    reconfigurations           1
+        transmit errors            0    receive errors             0
+        buffer failures            0
+
+  These counters come from the driver, not from the stack. Consult them
+  when the card or the cable is suspect rather than the configuration.
+  Rising "bad data" or "receive errors" can indicate a hardware or
+  cabling problem. Rising "overruns" can also mean packets arrive faster
+  than the machine drains the card; on an X-Surf 100, check
+  @{"flow control" link XSURF100FLOW}.
+
+  The "Name servers" list comes from the running stack, so it includes
+  the servers a DHCP lease supplied. DEVS:Internet/name_resolution is
+  read only when no stack is running. See
+  @{"Name servers" link RESOLVER}.
+
+  @{b}Categories this command does not have@{ub}
+
+  IGMP, MULTICASTROUTING and ROUTING as a statistics category are
+  absent because there is little or nothing behind them. Groups are
+  joined and reported, but only four of the nine counters an IGMP
+  category prints have anything behind them. There is no multicast
+  router to have statistics about. NetX Duo keeps no routing counters.
+  ROUTES prints the routing table itself.
+
+  @{b}Errors@{ub}
+
+      ShowNetStatus: no interface "nosuch"
+
+  followed by the interfaces this machine does have. With no stack
+  running there is no error. The summary reports the state instead:
+
+      Network stack:  not started
+
+  and the "Problems" list at the end of the report carries
+
+      * network not started
+
+@endnode
+
+
+@node NETSTAT "netstat"
+@toc COMMANDS
+@prev SHOWNETSTATUS
+@next PING
+
+                              @{b}netstat@{ub}
+
+      netstat INTERFACES=-i/S,ROUTES=-r/S,ALL=-a/S,STATS=-s/S,
+              HEALTH=-h/S
+
+  Prints interfaces, routes and connections in the Unix layout. Every
+  switch has both spellings, the Unix one and the AmigaDOS one, so
+  "netstat -r" and "netstat ROUTES" are the same command.
+
+  @{b}-i@{ub} or @{b}INTERFACES@{ub}   the interface table
+  @{b}-r@{ub} or @{b}ROUTES@{ub}       the routing table
+  @{b}-a@{ub} or @{b}ALL@{ub}          the open connections
+  @{b}-s@{ub} or @{b}STATS@{ub}        per-protocol statistics, IP, ICMP, TCP, UDP
+                      and the packet pool -- followed by the SANA-II
+                      driver counters for each interface.
+  @{b}-h@{ub} or @{b}HEALTH@{ub}       whether the stack is answering, and what it is
+                      waiting on if it is not.
+
+  With no switches, netstat prints the interfaces, the routes and the
+  connections.
+
+  @{b}Example@{ub}
+
+    1> netstat
+    Network interfaces
+    Name    Mtu   Address          Link   Ipkts      Ierrs  Opkts      Oerrs
+    eth0    1500  10.0.2.15        up     2          0      1          0
+            hardware 00:80:10:32:33:34
+
+    Routing table
+    Destination      Gateway          Netmask          Flags  Interface
+    default          10.0.2.2         0.0.0.0          UG     eth0
+    10.0.2.0         *                255.255.255.0    U      eth0
+    127.0.0.0        *                255.0.0.0        U      lo0
+
+    Active connections
+    Proto  Local  Foreign               State
+    udp    68     *                     0 queued
+    udp    0      *                     0 queued
+
+  @{b}Reading the routing table@{ub}
+
+  The "default" line is the route taken by everything not on the local
+  network. If it is missing, there is no gateway. The line for the
+  local network and the 127.0.0.0 loopback line are always present.
+  Flags are U for a usable route and UG for a route through a gateway.
+
+  @{b}Reading the connections@{ub}
+
+  Only the local port number is shown for a listening or unconnected
+  socket. UDP port 68 is the DHCP client and is normal on a DHCP
+  machine. A UDP socket with a high port number is usually a name
+  lookup in progress. TCP connections show the far end and the
+  connection state (ESTABLISHED, LISTEN, TIME_WAIT and so on).
+
+  netstat and @{"ShowNetStatus" link SHOWNETSTATUS} cover the same
+  ground on purpose. netstat has switches and columns. ShowNetStatus
+  has named categories and a diagnosis. Both read the same counters, so
+  they cannot disagree. Only the layout differs.
+
+@endnode
+
+
+@node PING "ping"
+@toc COMMANDS
+@prev NETSTAT
+@next HOST
+
+                                @{b}ping@{ub}
+
+      ping -c=COUNT/K/N,-d=DEBUG/S,-i=INTERVAL/K/N,-l=LOAD/K/N,
+           -n=NUMERICONLY=NUMERIC/S,-o=ONEREPLY/S,-q=QUIET/S,
+           -R=RECORDROUTE/S,DONTROUTE/S,-s=SIZE/K/N,-t=TIMEOUT/K/N,
+           -v=VERBOSE/S,BELL/S,HOST/A,IPV4=-4/S,IPV6=-6/S
+
+  Sends ICMP echo requests and reports what comes back. Tests whether
+  two machines can reach each other.
+
+  Every option has both spellings, the short flag and the keyword, so
+  "ping host -c 3" and "ping host COUNT 3" are the same command.
+
+  @{b}HOST@{ub}                    An address or a name. Required. A name is
+                          looked up in DEVS:Internet/hosts first and
+                          then by DNS.
+  @{b}-c@{ub} or @{b}COUNT@{ub}           How many requests to send. 0 means "until
+                          Ctrl-C". Default 4.
+  @{b}-i@{ub} or @{b}INTERVAL@{ub}        Seconds between requests. Default 1.
+  @{b}-l@{ub} or @{b}LOAD@{ub}            Send this many back to back before the
+                          interval starts being honoured.
+  @{b}-n@{ub} or @{b}NUMERIC@{ub}         Do not put a name to the address given.
+  @{b}-o@{ub} or @{b}ONEREPLY@{ub}        Stop as soon as one reply comes back.
+  @{b}-q@{ub} or @{b}QUIET@{ub}           Print only the summary.
+  @{b}-s@{ub} or @{b}SIZE@{ub}            Payload bytes, up to 65467. Default 56.
+  @{b}-t@{ub} or @{b}TIMEOUT@{ub}         Give up after this many seconds whatever
+                          state the run is in. 0, the default, imposes
+                          no such limit.
+  @{b}-v@{ub} or @{b}VERBOSE@{ub}         Also list every other ICMP message that
+                          arrives: unreachable, time exceeded, redirect.
+  @{b}DONTROUTE@{ub}               Refuse a host that is not on the network
+                          of an interface. IPv4 only.
+  @{b}-d@{ub} or @{b}DEBUG@{ub}           Accepted. Has no effect.
+  @{b}-R@{ub} or @{b}RECORDROUTE@{ub}     Accepted with a warning. The route is
+                          not recorded.
+  @{b}BELL@{ub}                    Ring the console bell for each reply.
+  @{b}-4@{ub}, @{b}-6@{ub}                  Resolve the name to an IPv4 or an IPv6
+                          address only. Without either, the first
+                          address the name has is used.
+
+  TIMEOUT limits the whole run, not one reply. The wait for a single
+  reply is five seconds and is not adjustable.
+
+  Ctrl-C stops the loop and still prints the summary. It is noticed
+  between requests and while waiting between them, so in the worst case
+  -- a request that gets no reply at all -- it takes five seconds to
+  take effect.
+
+  @{b}Examples@{ub}
+
+      1> ping 10.0.2.2 COUNT 3
+      PING 10.0.2.2 (10.0.2.2): 56 data bytes
+      56 bytes from 10.0.2.2: icmp_seq=0 time=4 ms
+      56 bytes from 10.0.2.2: icmp_seq=1 time=1 ms
+      56 bytes from 10.0.2.2: icmp_seq=2 time=2 ms
+
+      --- 10.0.2.2 ping statistics ---
+      3 packets transmitted, 3 received, 0% packet loss
+      round-trip min/avg/max = 1/2/4 ms
+
+      1> ping 10.0.2.99 -c 2
+      PING 10.0.2.99 (10.0.2.99): 56 data bytes
+      Request timed out for icmp_seq=0
+      Request timed out for icmp_seq=1
+
+      --- 10.0.2.99 ping statistics ---
+      2 packets transmitted, 0 received, 100% packet loss
+
+      1> ping 10.0.2.2 COUNT 3 QUIET
+
+      --- 10.0.2.2 ping statistics ---
+      3 packets transmitted, 3 received, 0% packet loss
+      round-trip min/avg/max = 1/2/3 ms
+
+  100% packet loss returns a WARN (5), so a script can test for it.
+
+  @{b}What "request timed out" means@{ub}
+
+  No reply arrived. There are three causes:
+
+    o  the machine is switched off
+    o  the machine is not on the local network and there is no gateway
+    o  the machine is deliberately not answering
+
+  The third is the common one. Many machines and most firewalls ignore
+  ICMP. A ping that fails to one address on the Internet does not mean
+  the local network is broken. Ping the gateway first, because that
+  always answers.
+
+  @{b}Times are rounded to whole milliseconds@{ub}, so times of 0 ms on a fast
+  local network are normal.
+
+@endnode
+
+
+@node HOST "host"
+@toc COMMANDS
+@prev PING
+@next SSH
+
+                                @{b}host@{ub}
+
+      host NAME/A,TIMEOUT/N/K,IPV4=-4/S,IPV6=-6/S
+
+  Looks a name up, or an address back. A dotted address is looked up in
+  reverse. Anything else is looked up forwards.
+
+  @{b}NAME@{ub}     The name or the address. Required.
+  @{b}TIMEOUT@{ub}  Seconds to wait for an answer. Default 10, which 0 also
+           means. It is checked between the resolver's attempts, and
+           one attempt can take up to 2 seconds per configured name
+           server, so the answer or the refusal can come that much
+           later. The resolver ends every lookup after 30 seconds, so
+           a larger value has the effect of 30.
+  @{b}-4@{ub}, @{b}-6@{ub}   Ask for one family only. Every command that resolves a
+           name takes the same two switches.
+
+  @{b}Examples@{ub}
+
+      1> host www.example.com
+      www.example.com has address 172.66.147.243
+
+      1> host localhost
+      localhost has address 127.0.0.1
+
+      1> host 127.0.0.1
+      127.0.0.1 is localhost
+
+  DEVS:Internet/hosts is consulted before the network, in both
+  directions, so entries there answer immediately and work with the
+  network down.
+
+  @{b}When it fails@{ub}
+
+      1> host nosuchname.invalid
+      host: cannot resolve "nosuchname.invalid"
+      host: cannot resolve "nosuchname.invalid": no such name
+
+  The message means the name was not looked up. The reason on the
+  second line is always "no such name", whatever the real cause was. A
+  name that does not exist, a name server that does not answer, a
+  machine with no name server configured and a reverse lookup with no
+  answer all print it. The call underneath returns no reason for host
+  to report.
+
+  @{"nslookup" link COMMANDS} does tell the cases apart. Use it when the
+  cause matters.
+
+  For what to do about it, see
+  @{"Names do not resolve" link T_DNS}.
+
+  Reverse lookups fail much more often than forward ones, because most
+  addresses have no name registered for them. That is normal and not a
+  fault.
+
+@endnode
+
+
+@node SSH "ssh"
+@toc COMMANDS
+@prev HOST
+@next SHOWTASKS
+
+                                @{b}ssh@{ub}
+
+      ssh [options] [user@]host [command] CHARSET/K
+
+  Logs in to another machine over an encrypted connection, or runs one
+  command there. The options are those of the Dropbear client.
+
+  @{b}Characters@{ub}
+
+  When both input and output are a console window, ssh converts the
+  server's UTF-8 text to the character set of the system and converts
+  typed characters back to UTF-8. With codesets.library 6 or later in
+  LIBS:, the system character set is the one codesets.library reports,
+  and characters with no equivalent are shown as similar ASCII text.
+  Without codesets.library, and on Kickstart 2.04, the character set is
+  ISO-8859-1 and characters with no equivalent are shown as "?".
+
+  When input or output is redirected, the data passes unchanged.
+
+  @{b}CHARSET@{ub}  The local character set by name, for example
+           CHARSET=ISO-8859-2. It replaces the system character set and
+           has an effect only with codesets.library. It goes before
+           the command, if there is one.
+
+  @{b}Window title@{ub}
+
+  When output is a console window, ssh removes operating system
+  command sequences (ESC ]) from the server's output. Sequences 0 and 2
+  set the title of the window. The original title returns when ssh
+  ends.
+
+@endnode
+
+
+@node SHOWTASKS "ShowTasks"
+@toc COMMANDS
+@prev SSH
+@next WATCHTASKS
+
+                             @{b}ShowTasks@{ub}
+
+      ShowTasks MACHINE/S,DETAIL/S,TASK/K,CLI/N/K,HELP/S
+
+  Lists the Exec tasks and AmigaDOS processes, one row each: P for a
+  process or T for a task, the task address in hex, the CLI number, the
+  priority, the state, the stack size and the name. A process that runs
+  a command with a different name has the command on an indented line
+  below it.
+
+  @{b}TASK@{ub}     One task, by the address the table shows. A $ or 0x
+           prefix is accepted.
+  @{b}CLI@{ub}      One process, by its CLI number, which must be positive.
+           TASK and CLI cannot be used together.
+  @{b}DETAIL@{ub}   Adds the signal masks, the stack addresses, the process
+           fields and the arguments.
+  @{b}MACHINE@{ub}  One JSON object per task, with every field.
+  @{b}HELP@{ub}     The version and a summary of the options.
+
+  The list is a snapshot of at most 96 tasks. The saved stack pointer of
+  a running task can be out of date. An address can be used again by a
+  new task after the task ends.
+
+  Return codes: 0 OK; 5 no matching task, more than 96 tasks, or Ctrl-C;
+  10 an incorrect TASK or CLI.
+
+      1> ShowTasks CLI=1 DETAIL
+
+@endnode
+
+
+@node WATCHTASKS "WatchTasks"
+@toc COMMANDS
+@prev SHOWTASKS
+@next CHECKNETDEVICE
+
+                             @{b}WatchTasks@{ub}
+
+      WatchTasks TICKS/N/K,COUNT/N/K,ROWS/N/K,COLS/N/K,MACHINE/S,HELP/S
+
+  Shows the tasks and processes in the Shell window and updates the list
+  until q is pressed. Each row has T or P, the task address, the CLI
+  number, the priority, the processor use, the state and the name.
+
+  The processor use is a sample: at each vertical blank, 50 or 60 times a
+  second, WatchTasks records which task runs. A task with fewer than ten
+  samples shows no value. The sampling stops when WatchTasks ends.
+
+  @{b}TICKS@{ub}    Vertical blanks between updates. The default is 50.
+  @{b}COUNT@{ub}    Updates before WatchTasks ends. The default is no limit.
+  @{b}ROWS@{ub}     The height of the window, when the console does not
+           report it.
+  @{b}COLS@{ub}     The width of the window, when the console does not
+           report it.
+  @{b}MACHINE@{ub}  JSON lines. cpu_tenths is the processor use in tenths of a
+           percent, or null when there is no value.
+  @{b}HELP@{ub}     The version and a summary of the options.
+
+  When the output is not a console window, WatchTasks prints the list
+  again at each update.
+
+  @{b}Keys@{ub}
+
+      j, k, cursor keys     select a task
+      n, u                  page down, page up
+      t, p, s, c, a         sort by processor use, priority, state, CLI
+                            number, name
+      /                     filter the list
+      Space                 stop and start the updates
+      Return                details of the selected task; Return or Esc
+                            closes them
+      b                     send Ctrl-C to the selected task
+      h                     help
+      q                     quit
+
+  Before b sends Ctrl-C, WatchTasks checks the address and the name of
+  the task again. The task decides what Ctrl-C does.
+
+@endnode
+
+
+@node CHECKNETDEVICE "CheckNetDevice"
+@toc COMMANDS
+@prev WATCHTASKS
+@next STATUSREPORT
+
+                          @{b}CheckNetDevice@{ub}
+
+      CheckNetDevice DEVICE/K,NOLOAD/S,RAW/S
+
+  Reports what anxnet.device or anxgenet.device found on this machine.
+
+  anxnet.device is one driver for thirteen classic card definitions. It
+  finds the card itself, so nothing needs configuring. CARD= in the
+  interface file pins it to one when a machine has more than one. Naming a card the driver
+  does not know is reported as an error, with the list beside it. The
+  names are:
+
+      a2065      ameristar   ariadne     ariadne2    hydra
+      lanrover   xsurf       xsurf100    xsurf500    pcmcia
+      3c589      3ccfem556   3cxem556
+
+  a2065 and ameristar take their media from the board's jumper: B-C for
+  the AUI port, A-B for BNC.
+
+  anxgenet.device is the separate driver for the Ethernet of a Raspberry Pi
+  4 or CM4 on a PiStorm32 running Emu68 1.1 alpha.1 or newer. Emu68 1.0.x is
+  not supported: it predates both the working RGMII pin setup and the /scb
+  mapping the driver consumes. On an older Emu68 the installer writes
+  DEVICE=genet.device when Emu68's own driver is installed. With no other
+  network device found, it stops before it changes anything. The driver finds GENET through Emu68's
+  device tree and takes its interrupt through gic400.library.
+  Name it with DEVICE=anxgenet.device and UNIT=0; it does not use CARD=.
+  Measured on an A1200 with a PiStorm32 Lite: iperf 900 Mbit/s in and
+  580 out with receive offload (142 and 65 before it).
+
+  pcmcia is any NE2000-compatible card in the slot of an A600 or A1200.
+  3c589 is the 3Com EtherLink III, and has run on real hardware.
+  3ccfem556 and 3cxem556 are the Megahertz/3Com LAN+modem combo cards,
+  whose LAN half is an EtherLink III. The stack reads their card
+  information structure correctly; whether the card then comes up has
+  not been tried, because neither is here. A report either way is
+  wanted.
+  xsurf500 has never been run on the hardware it is written for. A
+  report of it working, or not working, is wanted.
+
+  xsurf100 runs in Zorro II or Zorro III mode as the card's jumper says.
+  In Zorro III mode on a 68030 the machine caches the card's registers,
+  so the driver marks the board's 16 MB block cache-inhibited through a
+  free transparent-translation register (TT0 or TT1) before it touches
+  the chip; if both are taken, or memory shares the block, it turns the
+  data cache off for as long as it holds the board. CheckNetDevice says
+  which. Measured on an A3000 (25 MHz 68030, Buster -06): iperf 3.9
+  Mbit/s in and 3.0 out in Zorro III, 3.5 and 2.8 in Zorro II; the CPU
+  is the limit on that machine either way.
+
+  For switch setup and receive performance, see
+  @{"X-Surf 100 and flow control" link XSURF100FLOW}.
+
+  xsurf carries its chip behind an ISA Plug and Play bridge, and the
+  driver configures it at boot. That sequence has been run against an
+  emulator and not against a board, so a report from a real X-Surf is
+  worth sending whether it works or not: the lines CheckNetDevice
+  prints about the identifier, the port and the settling time are the
+  ones that settle it.
+
+  Run it when a card does not work. It prints every card the driver
+  looked at, the step each one reached, and the reason any of them was
+  refused. It reads what the driver recorded while it was probing, so
+  it reports the attempt that actually happened rather than making a
+  second one.
+
+  It works when no card came up at all.
+
+      1> CheckNetDevice
+      CARD "pcmcia"
+        card.resource at $00209010 (PCMCIA slot).
+        OwnCard(): granted.
+        CISTPL_FUNCID 6 (LAN).
+        Configuration index 32.
+        The socket was put into I/O mode (CardMiscControl $0a).
+        Command register read $21: DP8390 answered.
+        Slot claimed; registers at $00a20300.
+        ATTACHED.
+        Data path: 8-bit.
+        Station address 3e:24:11:93:e8:8b.
+        Unit 0 of anxnet.device.
+
+  A card that was found and refused is reported with the reason:
+
+      CARD "ariadne2"
+        Autoconfig, board at $00e90000.
+        Command register read $00.
+        REFUSED:
+          command register is not a stopped DP8390
+
+  A PC CARD SLOT section follows, also when the driver has not run. It
+  identifies the card in an A600 or A1200 slot whatever the driver did
+  with it, network card or not: CISTPL_MANFID, the CISTPL_VERS_1
+  strings, CISTPL_FUNCID, the first CISTPL_FUNCE, and the driver in this
+  archive for that identity. A card another driver owns is read from
+  attribute memory. Nothing is loaded, opened, reset or written. Without
+  card.resource the section says there is no PCMCIA slot; with the slot
+  empty it says "No card."
+
+      PC CARD SLOT
+        Card present, owned by anxnet.device; CIS read from attribute memory.
+        CISTPL_MANFID: manufacturer $0101, product $0589.
+        CISTPL_VERS_1: "3Com Corporation", "3C589", "TP/BNC LAN Card", "000002".
+        CISTPL_FUNCID 6 (LAN).
+        First CISTPL_FUNCE: type $01, value $02.
+        Driver: anxnet.device, CARD=3c589.
+
+  @{b}DEVICE@{ub}    The driver to ask about. Default anxnet.device; use
+            anxgenet.device for the Raspberry Pi Ethernet report.
+  @{b}NOLOAD@{ub}    Do not load the driver to make it probe. Without this,
+            a driver that has not run yet is loaded so that there is
+            something to report.
+  @{b}RAW@{ub}       The steps as the driver recorded them, unformatted.
+
+  It returns 0 when a card attached, 5 when the driver ran and none
+  did, and 10 when the driver has not run on this machine at all.
+
+  Redirect the report to a file to send it on:
+
+      1> CheckNetDevice > T:netdevice.txt
+
+  This command never touches the network. It is safe to run at any
+  time, including while the stack is up.
+
+@endnode
+
+
+@node STATUSREPORT "CreateAmiNetXDuoStatusReport"
+@toc COMMANDS
+@prev CHECKNETDEVICE
+@next CONSOLE
+
+                  @{b}CreateAmiNetXDuoStatusReport@{ub}
+
+      CreateAmiNetXDuoStatusReport TO/K,NOFILE/S,ADDRESSES/S
+
+  Writes a report of this machine, the stack and the drivers, for a
+  bug report. The report goes to the Shell window and to
+  T:AmiNetXDuoStatusReport.txt.
+
+  Every line is key=value. The first part of the key names where the
+  value comes from:
+
+      report.*   this command and the options it was given
+      system.*   Kickstart, Workbench, processor, FPU, free memory
+      task.*     each Exec task and process, with the fields that
+                 ShowTasks DETAIL prints except the arguments
+      library.*  bsdsocket.library, usergroup.library, tls.library
+      stack.*    whether the stack runs, and its totals
+      live.*     each interface of the running stack, with its counters
+      dhcp.*     the lease state of each interface
+      stats.*    the IP, TCP, UDP, ICMP and ARP counters
+      health.*   the stack's timer, memory and buffer counters
+      socket.*   each socket of the running stack, as netstat ALL
+                 lists it
+      config.*   each file in DEVS:NetInterfaces
+      device.*   each anx driver in memory and each driver an interface
+                 names; for anxnet.device and anxgenet.device also the
+                 probe record that CheckNetDevice reads
+      event.*    the stack's recent events, as ShowNetStatus EVENTS
+                 lists them
+
+  The command opens no device, loads no driver and does not start the
+  stack. Opening a running bsdsocket.library reads the netdb files and
+  can load usergroup.library from LIBS: when it is not in memory. A
+  value that it cannot read without doing one of those is
+  printed as "unavailable". With the stack stopped, that is every
+  stack, live, dhcp, stats and health value. The library does not
+  publish its profile or its build, so stack.profile and stack.build
+  are always "unavailable". Counters are totals since the stack
+  started.
+
+  From an interface file only these keywords are printed: DEVICE,
+  CARD, UNIT, CONFIGURE, IPTYPE, CONFIGURE6, STATE, MTU, MDNS,
+  PRIORITY, FILTER, DOWNGOESOFFLINE, REQUIRESINITDELAY, IPREQUESTS,
+  ARPREQUESTS, WRITEREQUESTS and RXBUFFER. config.<name>.omitted is the
+  number of other keywords in the file. A value that does not have the
+  form of its keyword is printed as "invalid".
+
+  Addresses, station addresses and host names are printed only with
+  ADDRESSES: ADDRESS, NETMASK, GATEWAY, ADDRESS6, GATEWAY6,
+  HARDWAREADDRESS, NAMESERVER, ID and DOMAIN from the files, and the
+  addresses, leases, gateway, host name and socket peers of the
+  running stack.
+  Without it, a probe-record step that holds station-address bytes
+  shows "withheld" as its value.
+
+      1> CreateAmiNetXDuoStatusReport
+      report.command=CreateAmiNetXDuoStatusReport
+      report.version=1.0.0-beta5
+      report.build=b7d95ec
+      report.addresses=no
+      report.file=T:AmiNetXDuoStatusReport.txt
+      system.exec=40.10
+      system.kickstart=40.68
+      system.workbench=40.1
+      system.cpu=68030
+      system.fpu=68882
+      ...
+      config.eth0.device=DEVS:Networks/anxnet.device
+      config.eth0.unit=0
+      config.eth0.configure=dhcp
+      config.eth0.omitted=0
+      ...
+      report.end=complete
+
+  @{b}TO@{ub}         The file to write. Default
+             T:AmiNetXDuoStatusReport.txt.
+  @{b}NOFILE@{ub}     Write to the Shell window only.
+  @{b}ADDRESSES@{ub}  Include addresses, station addresses and host names.
+
+  It returns 0 when the report is complete, 5 when Ctrl-C stopped it,
+  and 10 when the file could not be written.
+
+@endnode
+
+
+@node CONSOLE "The screen in a browser"
+@toc COMMANDS
+@prev STATUSREPORT
+@next TROUBLE
+
+                     @{b}The screen in a browser@{ub}
+
+  httpd -C serves this machine's display at
+
+      http://<this machine>/console
+
+  The browser shows the frontmost screen. The mouse and the keyboard
+  work: a click in the browser is a click on this machine, and what is
+  typed reaches the program that has the focus. Opening a screen in
+  front, such as a Preferences editor, switches the browser to it.
+  Changing the screen mode is carried through, including a change of
+  resolution, depth or overscan.
+
+  The switch is off unless given. Without -C the endpoint does not
+  exist and nothing is allocated for it.
+
+  @{b}This is work in progress@{ub}
+
+  It serves the planar screens of the Amiga chipset, palette screens on
+  a graphics card under Picasso96 or CyberGraphX, and 15-, 16-, 24- and
+  32-bit truecolour screens, which it repacks to 16-bit R5G6B5 for the
+  wire so the encoder and the browser have one truecolour path. Only a
+  pixel format that neither graphics library names is refused, rather
+  than guessed at, and the refusal says what it found.
+
+  A graphics card is much slower to read than to write, so the console
+  measures its own readback when a card session starts and uses the
+  fastest route it finds. It reports what each route managed. That
+  figure has never been published for any Amiga board. A report of it
+  is wanted.
+
+  @{b}Offloading the readback to a ZZ9000@{ub}
+
+  On an MNT ZZ9000 the readback and the encode can run on the card's own
+  ARM processor instead of the 68k, which is what turns a window drag
+  from a few frames a second into a smooth one. It needs a firmware for
+  the card that carries the console-encode service; httpd finds it and
+  uses it on its own, and falls back to the 68k readback when it is not
+  there, so nothing here depends on it. A fork of the ZZ9000 firmware
+  with that service -- with a ready-to-flash BOOT.bin under its Releases,
+  and how to flash it and put the old one back -- is at
+
+      https://github.com/tinic/zz9000-firmware
+
+  @{b}The clipboard@{ub}
+
+  A paste in the browser (Ctrl-V, or Cmd-V on a Mac) while the screen
+  has the focus puts the text on this machine's clipboard and presses
+  Right-Amiga V, so it lands where a paste here would: a Shell, an
+  editor, a string gadget. Text copied on this machine appears in the
+  browser's top bar with a Copy button; the button puts it on the
+  computer's clipboard. A browser lets a page do that only inside a
+  click, because the console is plain http://; served over https or from
+  localhost, it is copied without the click. Text only, up to 32 KB at a
+  time. The clipboard holds text in the system character set, so a
+  character that set has no code for, such as the euro sign in
+  ISO-8859-1, arrives as a question mark.
+
+  @{b}One viewer at a time@{ub}
+
+  There is one display, one keyboard and one mouse, so there is one
+  session. A second browser is refused while the first is connected.
+  A session whose browser has gone is released after ten seconds.
+
+  @{b}The controls@{ub}
+
+  @{b}Screenshot@{ub}  Saves a PNG of what is on screen, at the aspect the
+              page is showing. Hold Shift to save at the screen's own
+              pixel dimensions instead.
+  @{b}Record@{ub}     Records what arrives to a file, with the time each
+              frame was taken and where the pointer was. A change of
+              screen mode starts a new file, because one file holds one
+              screen shape.
+  @{b}Reset@{ub}      Reboots this machine. It asks first. Mounted volumes
+              are flushed before the reboot. Work held in a program's
+              memory is lost.
+
+  @{b}The pointer@{ub}
+
+  The pointer drawn in the browser is the one set in Preferences. It
+  does not change to the busy pointer, and it does not change to a
+  pointer an application sets for itself: those are held where no
+  program can read them. The pointer on this machine and the pointer in
+  the browser therefore differ while a program is busy.
+
+  @{b}What it costs@{ub}
+
+  A screen where nothing changes costs five bytes a frame. An A1200
+  serves an idle 640x256 four-colour Workbench at about 33 frames a
+  second, and about 20 with sixteen colours. A scrolling Shell is
+  about five. An A3000 is roughly four times that. The frames are
+  compressed against the previous one, so the figure depends on how
+  much of the screen is changing and not on its size alone.
+
+  @{b}There is no password@{ub}
+
+  Anyone who can reach the port has this machine's screen, keyboard and
+  mouse, and can reboot it. There is no setting that adds a password.
+  Serve it only on a network where that is acceptable.
+
+@endnode
+
+
+@node TROUBLE "Troubleshooting"
+@toc MAIN
+@prev CHECKNETDEVICE
+@next T_NOSTACK
+
+                         @{b}Troubleshooting@{ub}
+
+  Locate the symptom.
+
+  @{"The network is not started" link T_NOSTACK}
+  @{"AddNetInterface cannot find the interface file" link T_NOFILE}
+  @{"The driver does not open" link T_DEVICE}
+  @{"Nothing happens and there is no address" link T_NOLEASE}
+  @{"The address is there but nothing can be reached" link T_CABLE}
+  @{"The local network works but the Internet does not" link T_NOGATEWAY}
+  @{"Names do not resolve" link T_DNS}
+  @{"ping cannot send the request" link T_OFFLINE}
+  @{"The machine takes ages to boot, or programs pause" link T_SLOW}
+  @{"The machine crashes or hangs" link T_CRASH}
+  @{"X-Surf 100: slow downloads or receive overruns" link XSURF100FLOW}
+
+  @{b}The general method@{ub}
+
+  Work outwards. Each step depends on the one before it, so the first
+  step that fails is where the problem is:
+
+    1.  ShowNetStatus says the stack is running
+    2.  ShowNetStatus shows an address that is not 0.0.0.0
+    3.  ShowNetStatus shows link up
+    4.  ping of this machine's own address answers
+    5.  ping of the gateway answers
+    6.  ping of an address on the Internet answers
+    7.  host of a name answers
+
+  See also @{"Reading the debug log" link LOGGING}. ShowNetStatus EVENTS
+  names the call that refused, and for driver and configuration
+  problems it usually names the cause outright.
+
+@endnode
+
+
+@node XSURF100FLOW "X-Surf 100 and flow control"
+@toc TROUBLE
+
+                 @{b}X-Surf 100 and flow control@{ub}
+
+  With an X-Surf 100 using anxnet.device, enable IEEE 802.3x flow
+  control on the switch port connected to the Amiga. It is also called
+  PAUSE. There is no flow-control setting to add to the interface file:
+  anxnet.device offers it automatically when the link negotiates.
+
+  @{b}Why it matters@{ub}
+
+  The card's 100 Mbit/s link can receive a burst faster than the Amiga
+  empties its small receive buffer. When the buffer fills, packets are
+  lost and TCP has to retransmit them. A PAUSE frame asks the switch to
+  stop sending briefly while the Amiga catches up. This can improve
+  downloads even though the link speed stays the same.
+
+  @{b}Set up the port@{ub}
+
+    1.  Open the switch's management page and find the port the Amiga's
+        cable plugs into. The setting is on that port, even when the
+        sender is elsewhere on the network.
+    2.  Enable Flow Control or IEEE 802.3x PAUSE. If receive and transmit
+        PAUSE have separate settings, enable both.
+    3.  Leave speed and duplex on Auto. PAUSE requires full duplex and
+        agreement at both ends; forcing 100 Mbit/s alone does not do it.
+    4.  Let the link renegotiate. If the switch does not do this when
+        applying the setting, unplug and reconnect the Ethernet cable.
+
+  A working link or a "100 Mbit/s" label alone does not confirm PAUSE.
+  If the switch reports negotiated flow control, check that it is
+  active. Received PAUSE counters on that port may rise during a busy
+  download; zero at idle is normal.
+
+  @{b}Check a download@{ub}
+
+  Run these before and after a large download, substituting the interface
+  name and the X-Surf 100's unit number where they differ:
+
+      1> ShowNetStatus INTERFACE eth0
+      1> NetDevStats DEVICE anxnet.device UNIT 0
+
+  Look for increases in "overruns" or "Receive ring overruns".
+  Repeated overruns mean the card is losing incoming packets; check
+  flow control before increasing TCP buffers. Zero overruns alone
+  does not prove PAUSE was negotiated.
+
+  On one A3000 with a 50 MHz 68060 and an X-Surf 100 in Zorro III,
+  local TCP receive measured 22.5 Mbit/s with switch flow control on
+  and 18.9 Mbit/s with it off (2026-10-05). CPU, bus, driver and
+  network affect the result; a 100 Mbit/s link is not a promise of
+  100 Mbit/s file transfers.
+
+  @{b}If the switch has no flow-control setting@{ub}
+
+  Some switches handle PAUSE automatically; others do not support it
+  or do not expose a setting. Check the switch's manual. Networking
+  still works without it. With RXBUFFER unset, AmiNetXDuo uses a
+  smaller TCP window when anxnet.device cannot confirm negotiated
+  PAUSE, and a larger allowance while it can. Do not increase RXBUFFER
+  to imitate flow control: the card still has the same small buffer.
+  See @{"The interface file" link IFACE} for the tuning options.
+
+  @{b}Optional 10 Mbit/s limit@{ub}
+
+  With an updated anxnet.device, this line in its DEVS:NetInterfaces
+  file limits the X-Surf 100 to 10 Mbit/s:
+
+      LINKSPEED=10
+
+  The driver advertises only 10 Mbit/s modes; duplex and PAUSE are
+  still negotiated. Keep the switch port on Auto. Omit the line or
+  set LINKSPEED=AUTO to use the normal advertised modes. To apply the
+  edit, reboot or remove and re-add the interface. Online/Offline alone
+  does not reload the file. The stack refuses the interface if the
+  driver or card does not support the request. The 10 Mbit/s limit
+  applies to both directions.
+
+  This automatic negotiation and window guidance applies to
+  anxnet.device. For the vendor's x-surf-100.device, consult
+  its documentation; enabling a switch checkbox alone does not show
+  that the driver agreed to PAUSE.
+
+@endnode
+
+
+@node T_NOSTACK "The network is not started"
+@toc TROUBLE
+@prev TROUBLE
+@next T_NOFILE
+
+                   @{b}The network is not started@{ub}
+
+  @{b}Symptom@{ub}
+
+      1> ShowNetStatus
+      Network stack:  not started
+      ...
+      * network not started
+
+  A command that needs the network stops instead:
+
+      1> fetch http://www.aminet.net/
+      fetch: the network did not start
+      fetch: network not started
+
+  @{b}What it means@{ub}
+
+  Nothing has started the stack. On a machine where S:Network-Startup
+  names no interface, that is the state after every reboot. An
+  installation from 0.26.x or earlier started its interfaces when the
+  library opened; after an upgrade, the line has to be there.
+
+  Opening bsdsocket.library alone starts only the built-in loopback. It
+  starts no physical interface, just as Roadshow and AmiTCP_NG start none
+  until an AddNetInterface command names one.
+
+  @{b}Fix@{ub}
+
+  Start it:
+
+      AddNetInterface eth0
+
+  If that works, add the line to S:Network-Startup so that it runs at
+  every boot. See @{"Starting the stack" link STARTING}.
+
+  If AddNetInterface prints a message of its own instead, that message
+  is the real problem. Follow it to
+  @{"the interface file" link T_NOFILE} or
+  @{"the driver" link T_DEVICE}.
+
+  @{b}If AddNetInterface says the stack started and the other commands@{ub}
+  @{b}still say it is not running@{ub}, the installed files do not match.
+  Check that the commands in C: and LIBS:bsdsocket.library all came from
+  the same release, and that there is no older copy of a command
+  earlier in the command path.
+
+@endnode
+
+
+@node T_NOFILE "AddNetInterface cannot find the interface file"
+@toc TROUBLE
+@prev T_NOSTACK
+@next T_DEVICE
+
+          @{b}AddNetInterface cannot find the interface file@{ub}
+
+  @{b}Symptom@{ub}
+
+      1> AddNetInterface eth0
+      AddNetInterface: no interface "eth0"
+      AddNetInterface: DEVS:NetInterfaces/eth0: no such interface file
+
+  or
+
+      1> AddNetInterface eth0
+      AddNetInterface: DEVS:NetInterfaces/eth0 cannot be used as it
+      stands
+
+  @{b}Diagnose@{ub}
+
+      1> list DEVS:NetInterfaces
+      1> type DEVS:NetInterfaces/eth0
+
+  @{b}Causes and fixes@{ub}
+
+  @{b}The drawer does not exist.@{ub} Make it:
+
+      makedir DEVS:NetInterfaces
+
+  @{b}The file is named something else.@{ub} The name given must be the
+  file's name exactly. The name is not case sensitive, so ETH0 and
+  eth0 both find the file eth0. A file called eth0.txt is @{b}not@{ub} found
+  by "AddNetInterface eth0", because the name of the file is the name
+  of the interface, extension and all. Rename it:
+
+      rename DEVS:NetInterfaces/eth0.txt DEVS:NetInterfaces/eth0
+
+  @{b}A text editor saved it somewhere else.@{ub} Check the contents of the
+  drawer with "list DEVS:NetInterfaces".
+
+  @{b}"invalid" usually means no DEVICE line.@{ub} Every
+  interface file must name a driver. Add one:
+
+      DEVICE = a2065.device
+
+  Spaces around the = are ignored, and the keyword is not case
+  sensitive, so this message means that the DEVICE keyword is missing
+  or misspelled, not that the line is laid out oddly. The parser prints
+  the line it rejected, with its number, above the message.
+
+@endnode
+
+
+@node T_DEVICE "The driver does not open"
+@toc TROUBLE
+@prev T_NOFILE
+@next T_NOLEASE
+
+                     @{b}The driver does not open@{ub}
+
+  @{b}Symptom@{ub}
+
+      1> AddNetInterface eth0
+      eth0: nosuch.device unit 0
+      eth0: starting the network...
+      AddNetInterface: the network did not start
+        nosuch.device not found
+            a2065.device             (DEVS:)
+
+  The first line names the driver the file asked for, which is often
+  enough to identify the mistake on its own. The lines under the error
+  are the command's own diagnosis. It probes the driver rather than
+  guessing, so it tells three cases apart:
+
+    o  the driver is not installed
+    o  the driver is installed and the card is on another unit
+    o  the driver opened and then refused a SANA-II command
+
+  Any driver it did find is listed with the place it found it.
+
+  @{b}Diagnose@{ub}
+
+      1> list DEVS:#?.device
+
+  If the driver is anxnet.device, ask it what it found. See
+  @{"CheckNetDevice" link CHECKNETDEVICE}:
+
+      1> CheckNetDevice
+
+  It names every card it looked at and the step each one stopped at,
+  and it works when no card came up at all.
+
+  @{b}Causes and fixes@{ub}
+
+  @{b}The driver is not installed.@{ub} SANA-II drivers live in DEVS: and are
+  not part of AmiNetXDuo. Copy the card's driver there:
+
+      copy a2065.device DEVS:
+
+  @{b}The name is spelled wrong.@{ub} The DEVICE line must match the file name
+  in DEVS: exactly, including the ".device" on the end. Common mistakes
+  are "a2065" instead of "a2065.device", and a driver name the card
+  does not use. Take the name from the list above.
+
+  @{b}The unit number is wrong.@{ub} Most machines have one card, which is
+  unit 0. UNIT=1 with one card fitted makes the driver refuse to open.
+  Set it back to 0.
+
+  @{b}The card is not there, or another program has it.@{ub} A SANA-II driver
+  fails to open if it cannot find its hardware, or if some other
+  network stack already has the card. Check that no other TCP/IP stack
+  is started from S:User-Startup, and that the card is seated.
+
+  AddNetInterface names the exact failure, the call that failed and
+  what it answered, and ShowNetStatus EVENTS repeats it afterwards. See
+  @{"Reading the debug log" link LOGGING}.
+
+@endnode
+
+
+@node T_NOLEASE "Nothing happens and there is no address"
+@toc TROUBLE
+@prev T_DEVICE
+@next T_CABLE
+
+              @{b}Nothing happens and there is no address@{ub}
+
+  @{b}Symptom@{ub}
+
+  AddNetInterface takes about half a minute and finishes, and then:
+
+      1> ShowNetStatus
+      ...
+        state       online          link up
+        address     0.0.0.0         netmask 0.0.0.0 (/0)
+      ...
+        configured  DHCP
+
+  An address of 0.0.0.0 means the interface has no address at all. An
+  interface that never attached prints "address     DHCP" in place of
+  the address line.
+
+  @{b}What it means@{ub}
+
+  With CONFIGURE=DHCP the stack waits 30 seconds for a DHCP server to
+  answer, then gives up and carries on without an address. Nothing
+  works until it has one.
+
+  @{b}Causes and fixes@{ub}
+
+  @{b}There is no DHCP server.@{ub} Some networks have none: a direct cable
+  between two machines, an old office network, a switch with no router.
+  Either use a fixed address:
+
+      CONFIGURE = STATIC
+      ADDRESS   = 192.168.1.10
+      NETMASK   = 255.255.255.0
+
+  (and set the @{"default gateway" link ROUTES} and a
+  @{"name server" link RESOLVER} as well), or, to reach only another
+  machine on the same cable, use CONFIGURE=AUTO for link-local
+  addressing.
+
+  @{b}The request never reached the server.@{ub} If ShowNetStatus shows
+  @{b}link down@{ub}, the cause is the cable or the card, not DHCP. See
+  @{"The address is there but nothing can be reached" link T_CABLE}.
+  Check the counters as well:
+
+      1> ShowNetStatus INTERFACE eth0
+
+  "packets sent" rising while "packets received" stays at 0 means the
+  machine is transmitting and nothing is answering.
+
+  @{b}The server is slow.@{ub} A network that powered up a moment ago can
+  take longer than thirty seconds. Retry:
+
+      Offline eth0
+      Online eth0
+
+  @{b}A static address is configured as 0.0.0.0.@{ub} If "configured" says
+  static rather than DHCP, the ADDRESS line in the interface file is
+  missing or unreadable. Check it with "type DEVS:NetInterfaces/eth0".
+
+@endnode
+
+
+@node T_CABLE "The address is there but nothing can be reached"
+@toc TROUBLE
+@prev T_NOLEASE
+@next T_NOGATEWAY
+
+         @{b}The address is there but nothing can be reached@{ub}
+
+  @{b}Symptom@{ub}
+
+  ShowNetStatus shows a valid address, but every ping times out:
+
+      1> ping 192.168.1.1
+      PING 192.168.1.1 (192.168.1.1): 56 data bytes
+      Request timed out for icmp_seq=0
+      Request timed out for icmp_seq=1
+
+  @{b}Diagnose@{ub}
+
+      1> ShowNetStatus INTERFACE eth0
+
+  Check three things:
+
+    o  @{b}link@{ub}. "link down" means the driver reports no working
+       connection. That is a cable, a switch or a card fault, and
+       configuration does not affect it.
+    o  @{b}state@{ub}. "offline" means the interface has been taken off the
+       network. Put it back with "Online eth0".
+    o  the @{b}counters@{ub}. "packets sent" rising during a ping while
+       "packets received" does not move means packets are leaving and
+       nothing is answering.
+
+  @{b}Causes and fixes@{ub}
+
+  @{b}Cable, switch or port.@{ub} Try a different cable and a different port.
+  On very old cards, check the connector: some A2065s and X-Surfs have
+  more than one, and only one is active.
+
+  @{b}Wrong netmask.@{ub} With an address of 192.168.1.10 and a netmask of
+  255.255.255.0, everything from 192.168.1.1 to 192.168.1.254 is
+  "local" and anything else goes via the gateway. A netmask of
+  255.255.255.255 or 0.0.0.0 produces exactly this symptom. Check the
+  "/24" figure ShowNetStatus prints after the netmask. On a home
+  network it is /24.
+
+  @{b}Two machines with the same address.@{ub} A static address already in use
+  by another machine makes both machines behave erratically. Switch
+  this machine off and ping the address from another machine. An answer
+  means the address is taken.
+
+  @{b}Rising error counters.@{ub} Increasing "bad data" or "receive errors"
+  can indicate hardware or cabling trouble. "Overruns" can also mean
+  incoming bursts exceed what the card and CPU can handle; on an
+  X-Surf 100, check @{"flow control" link XSURF100FLOW}.
+  "Buffer failures" rising means the machine is short of memory.
+
+  @{b}The other machine is not answering on purpose.@{ub} Ping the gateway
+  before drawing a conclusion. Routers always answer. Most other
+  machines can be set not to.
+
+@endnode
+
+
+@node T_NOGATEWAY "The local network works but the Internet does not"
+@toc TROUBLE
+@prev T_CABLE
+@next T_DNS
+
+      @{b}The local network works but the Internet does not@{ub}
+
+  @{b}Symptom@{ub}
+
+  Machines on the local network answer a ping. Nothing further away
+  answers.
+
+  @{b}Diagnose@{ub}
+
+      1> netstat -r
+      Routing table
+      Destination      Gateway          Netmask          Flags  Interface
+      default          10.0.2.2         0.0.0.0          UG     eth0
+      10.0.2.0         *                255.255.255.0    U      eth0
+      127.0.0.0        *                255.0.0.0        U      lo0
+
+  @{b}The "default" line is the one that matters.@{ub} If it is missing, there
+  is no route off the local network, and that is the whole problem.
+
+  @{b}Fixes@{ub}
+
+  @{b}No default line, static addressing.@{ub} The router has not been
+  configured. Create DEVS:Internet/routes:
+
+      DEFAULT = 192.168.1.1
+
+  using the router's address, and restart the stack.
+
+  @{b}No default line, DHCP.@{ub} The lease did not carry a gateway, which is
+  unusual. Set one by hand as above. A DEVS:Internet/routes file
+  works with DHCP too.
+
+  @{b}There is a default line, and it is wrong.@{ub} Ping the gateway address
+  shown. If it does not answer, it is not the router. Take the correct
+  address from another machine on the same network.
+
+  @{b}The gateway answers and the Internet still does not.@{ub} Try an address
+  rather than a name. If addresses work and names do not, the fault is
+  @{"names" link T_DNS}, not routing. Otherwise the fault is beyond the
+  Amiga: check the router itself.
+
+@endnode
+
+
+@node T_DNS "Names do not resolve"
+@toc TROUBLE
+@prev T_NOGATEWAY
+@next T_OFFLINE
+
+                       @{b}Names do not resolve@{ub}
+
+  @{b}Symptom@{ub}
+
+  Addresses work, names do not:
+
+      1> ping 10.0.2.2
+      56 bytes from 10.0.2.2: icmp_seq=0 time=4 ms
+
+      1> host www.aminet.net
+      host: cannot resolve "www.aminet.net"
+      host: cannot resolve "www.aminet.net": no such name
+
+  host prints "no such name" whatever the cause was. There are four
+  causes:
+
+      the name does not exist   the servers were asked and none has a
+                                record for it. Check the spelling.
+      no name server            this machine has none, so no name can
+                                be looked up. Numeric addresses still
+                                work.
+      the server did not answer it is unreachable, or the address
+                                configured for it is wrong.
+      the network is not up     nothing has run AddNetInterface yet.
+
+  nslookup names the cause in its own message. Run it when the
+  distinction matters.
+
+  @{b}Diagnose@{ub}
+
+      1> host localhost
+
+  If that fails too, either the stack is not running or the
+  installation is faulty. localhost is answered from
+  DEVS:Internet/hosts without touching the network. If it works and
+  real names do not, the problem is the name server.
+
+      1> ShowNetStatus
+
+  and look at the "Name servers" line.
+
+  @{b}Causes and fixes@{ub}
+
+  @{b}Static address, no name server configured.@{ub} ShowNetStatus says
+
+      Name servers:   none configured
+
+  on a machine not using DHCP. Create DEVS:Internet/name_resolution:
+
+      nameserver 192.168.1.1
+
+  The router is normally a name server. If it is not, any public one
+  answers. Restart the stack afterwards.
+
+  @{b}The configured name server is wrong.@{ub} Ping the address on the "Name
+  servers" line. If it does not answer, it is not a reachable name
+  server. Replace it with the router's address.
+
+  @{b}DHCP, and "none configured" is shown.@{ub} ShowNetStatus asks the running
+  stack first, so on a DHCP machine this means the lease carried no
+  name server. Write a name_resolution file as above.
+
+  @{b}Only some names fail.@{ub} A name that genuinely does not exist gives
+  exactly the same message as a broken resolver. Test with a name known
+  to exist.
+
+  @{b}Reverse lookups fail.@{ub} A failure from "host 192.168.1.5" is normal:
+  most addresses have no name registered. Add the machine to
+  DEVS:Internet/hosts to give it a local name.
+
+  @{b}The lookup takes a long time and then fails.@{ub} The server address is
+  reachable but not answering DNS. Raise the timeout with "host
+  www.aminet.net TIMEOUT 30" to check that, then change the server.
+
+@endnode
+
+
+@node T_OFFLINE "ping cannot send the request"
+@toc TROUBLE
+@prev T_DNS
+@next T_SLOW
+
+              @{b}ping cannot send the request@{ub}
+
+  @{b}Symptom@{ub}
+
+      1> ping 2001:4860:4860::8888
+      PING 2001:4860:4860::8888 (2001:4860:4860::8888): 56 data bytes
+      ping: cannot send the request: network unreachable
+
+      --- 2001:4860:4860::8888 ping statistics ---
+      0 packets transmitted, 0 received, 0% packet loss
+
+  @{b}What it means@{ub}
+
+  The packet was not sent at all. This is a refusal, not a timeout.
+  The text after the second colon is what the socket reported, and
+  "network unreachable" means this machine has no address of the same
+  kind as the one being pinged, so there is nothing to send from. An
+  IPv4-only machine asked for an IPv6 address gives it, and so does an
+  IPv6-only machine asked for an IPv4 one. The count reads 0 packets
+  transmitted, and 0% loss rather than 100%, because nothing was ever
+  sent and there was nothing to lose.
+
+  An interface that is merely offline does @{b}not@{ub} give this. The
+  request is accepted, it reaches no network, and every reply times
+  out at 100% loss. That case is
+  @{"The address is there but nothing can be reached" link T_CABLE}.
+
+  @{b}Fix@{ub}
+
+      1> ShowNetStatus
+      ...
+        address     192.168.1.15    netmask 255.255.255.0 (/24)
+
+  One address, and it is IPv4, so an IPv6 destination has no source to
+  go with it. Either give the interface IPv6, or ping something IPv4.
+
+  CONFIGURE6=OFF in DEVS:NetInterfaces/eth0 turns IPv6 off for that
+  interface; take the line out, or set CONFIGURE6=AUTO, and bring the
+  interface up again. The minimal and micro stacks have no IPv6 compiled
+  into them, so with either one the answer is to install the full stack.
+
+  If both families are listed and a ping still cannot be sent, the
+  interface has no usable address at all. See
+  @{"Nothing happens and there is no address" link T_NOLEASE}.
+
+@endnode
+
+
+@node T_SLOW "The machine takes ages to boot, or programs pause"
+@toc TROUBLE
+@prev T_OFFLINE
+@next T_CRASH
+
+      @{b}The machine takes ages to boot, or programs pause@{ub}
+
+  @{b}Symptom@{ub}
+
+  The boot stops for half a minute at the AddNetInterface line, or a
+  network operation takes half a minute to finish.
+
+  @{b}What it means@{ub}
+
+  In almost all cases the stack is waiting for a DHCP lease that is not
+  coming. The wait is 30 seconds, after which the stack gives up. See
+  @{"Nothing happens and there is no address" link T_NOLEASE}.
+
+  If nothing started a physical interface at boot, local loopback still
+  works but an external network operation reports that there is no route;
+  opening bsdsocket.library does not implicitly open a card. Put
+
+      C:AddNetInterface DEVS:NetInterfaces/eth0 QUIET
+
+  in S:Network-Startup so that the stack starts once and stays up.
+
+  @{b}Other operations that are slow@{ub}
+
+  Some operations are slow on classic hardware and are not faults. A
+  first https: connection is the slowest of them: the handshake takes a
+  minute or two on a 68000, and a repeat connection to the same site
+  takes under a second. See @{"Known limitations" link LIMITS}.
+
+@endnode
+
+
+@node T_CRASH "The machine crashes or hangs"
+@toc TROUBLE
+@prev T_SLOW
+@next LOGGING
+
+                    @{b}The machine crashes or hangs@{ub}
+
+  Classic AmigaOS has no memory protection. A fault anywhere in a
+  network stack can take the whole machine down, sometimes with no
+  message at all. AmiNetXDuo is young software and this can happen.
+
+  @{b}What to do@{ub}
+
+    o  Save work before attempting network operations for the first
+       time.
+    o  Record exactly what was in progress: which command, which
+       program, how long after boot.
+    o  Run ShowNetStatus EVENTS after the reboot if the network was
+       stopped rather than the machine -- see
+       @{"Reading the debug log" link LOGGING}. The last events before a
+       crash are the most useful part of a bug report.
+    o  If a Guru appears, record the numbers.
+    o  After the reboot, run
+       @{"CreateAmiNetXDuoStatusReport" link STATUSREPORT} and attach
+       T:AmiNetXDuoStatusReport.txt to the report.
+
+  @{b}Things that are known to cause trouble@{ub}
+
+    o  Running two TCP/IP stacks at once. Only one
+       LIBS:bsdsocket.library can be in use. Check that no other stack
+       is started at boot.
+    o  A mismatched set of files -- commands from one release and a
+       library from another.
+    o  Very low memory. The stack sizes its buffers from free memory
+       at startup. A start on a machine that is already nearly full
+       leaves it with the minimum.
+
+@endnode
+
+
+@node LOGGING "Reading the debug log"
+@toc MAIN
+@prev T_CRASH
+@next LIMITS
+
+                      @{b}Reading the debug log@{ub}
+
+  A shipped build writes no debug log. What it keeps instead is an
+  @{b}event ring@{ub}: the interfaces that came up and went down, the calls
+  that were refused and what they answered, with a code, an interface
+  and a value per event. It costs nothing while nothing happens, and it
+  is on in every build.
+
+      ShowNetStatus EVENTS
+
+  prints it as sentences, newest last. A bring-up that failed names
+  the call that refused, and a lease that was lost names the interface
+  that lost it. See @{"ShowNetStatus" link SHOWNETSTATUS}.
+
+  @{b}netstat -h@{ub} reads the health counters without opening the library,
+  allocating or taking a lock, so it answers while the rest of the
+  stack has stopped answering.
+
+  @{b}The serial log@{ub}
+
+  A build made for a bug report, configured with AMINETXDUO_LOG=ON,
+  also writes a running commentary to the @{b}serial debug port@{ub}, the
+  standard place for AmigaOS system diagnostics. A successful boot
+  produces lines like these:
+
+      [INFO] config: interface eth0: a2065.device unit 0
+      [INFO] sana2: a2065.device unit 0 hw 1 mtu 1500 bps 10000000
+      [INFO] netstack: DHCP started, waiting up to 1500 ticks
+      [INFO] netstack: address 10.0.2.15 mask 255.255.255.0
+
+  and a failure lines like these:
+
+      [WARN] config: broken: no DEVICE keyword, ignoring interface
+      [ERR ] sana2: cannot open nosuch.device unit 0 (-1)
+
+  On a real Amiga, either attach a terminal to the serial port, or run
+  one of the debug-output catchers from Aminet; Sashimi collects the
+  same output into a window or a file:
+
+      run >NIL: Sashimi
+
+  Under an emulator, point the emulated serial port at a file. The
+  level is SetEnv ANXDLOGLEVEL <n>, read when the network starts: 2
+  reaches INFO. Anything at ERR level is a real failure. WARN names a
+  configuration line the stack rejected, including unknown keywords.
+
+@endnode
+
+
+@node LIMITS "Known limitations"
+@toc MAIN
+@prev LOGGING
+@next SOFTWARE
+
+                        @{b}Known limitations@{ub}
+
+  Things AmiNetXDuo does not do. There is no setting for any of them.
+
+  @{b}Networking@{ub}
+
+    o  @{b}At most four specific IPv4 routes@{ub} can be kept in
+       DEVS:Internet/routes or added with AddNetRoute.
+    o  @{b}The full, minimal and micro profiles carry four, two and one
+       interface slots respectively,@{ub} however many interface files
+       DEVS:NetInterfaces holds -- and it may hold as many as you like.
+       Definitions not named to AddNetInterface or Online remain inert. An
+       AddNetInterface beyond the profile's limit is refused with the names
+       holding the slots; RemoveNetInterface frees one.
+    o  @{b}Of the point-to-point drivers, only ppp.device 1.45 and
+       slip.device 38.1 have been tested.@{ub} Other PPP, SLIP or PLIP
+       drivers are not refused.
+    o  @{b}MTU= cannot exceed what the driver reports.@{ub} It is clamped
+       downwards, and refused under 68 bytes.
+    o  @{b}No multicast routing, and no source filtering.@{ub} Joining a group
+       works, in both families. IP_ADD_SOURCE_MEMBERSHIP and the
+       MCAST_* family of RFC 3678 are absent.
+
+  @{b}For software authors and porters@{ub}
+
+    o  @{b}getaddrinfo/getnameinfo, ancillary data and out-of-band TCP are
+       in the full and minimal stacks only.@{ub} The micro stack retains the
+       classic resolver and raw sockets; route, address-allocation and
+       less-used public administration calls are omitted there. Its private
+       status/control calls remain for the supplied interface tools.
+    o  bind() to a particular local address is enforced for TCP listeners and
+       UDP delivery. An address this machine does not have is refused with
+       EADDRNOTAVAIL.
+    o  @{b}The RoadshowData calls@{ub} -- ObtainRoadshowData,
+       ReleaseRoadshowData and ChangeRoadshowData -- return ENOSYS.
+       In the full profile every other Roadshow vector is implemented,
+       including
+       ObtainInterfaceList, QueryInterfaceTagList, AddRouteTagList and
+       GetNetworkStatistics.
+    o  @{b}The mbuf and ipf vectors return ENOSYS.@{ub} They are AmiTCP's own
+       buffer and packet-filter internals. The Aminet corpus survey observed
+       no caller in its strictly attributed binaries; that is evidence, not
+       proof that none exists.
+    o  @{b}AddDomainNameServer and RemoveDomainNameServer@{ub} take an IPv6
+       literal as well as a dotted quad, so an address
+       ObtainDomainNameServerList reports can be handed straight back to
+       them. They used to refuse every IPv6 address the list printed.
+    o  sendmsg() and recvmsg() work in the full and minimal profiles.
+
+  @{b}TLS@{ub}
+
+  HTTPS works, through LIBS:tls.library, and fetch opens that library
+  when a URL asks for it. What remains is speed rather than absence. A
+  @{b}first@{ub} handshake on a slow machine can outlast the far end's own
+  timeout. The connection then fails and says so. The next attempt
+  usually succeeds, because the session is cached. The minimal and micro
+  stacks have no tls.library at all.
+
+  @{b}IPv6@{ub}
+
+  An IPv6 group is joined without a Multicast Listener Report being
+  sent, because there is none in this NetX Duo to send. Link-local
+  groups (ff02::) work on any segment regardless. A wider scope is
+  never reported to a router. See @{"IPv6" link IPV6}.
+
+@endnode
+
+
+@node SOFTWARE "Running network software"
+@toc MAIN
+@prev LIMITS
+@next TCPDEVICE
+
+                     @{b}Running network software@{ub}
+
+  Almost all Amiga network programs open bsdsocket.library and call
+  it, without caring which TCP/IP stack is behind it. A program
+  written for AmiTCP, Miami or Roadshow therefore runs on AmiNetXDuo
+  unchanged.
+
+  AmiNetXDuo provides bsdsocket.library version 4, so software that
+  asks for version 3 or version 4 opens it.
+
+  @{b}Software that needs one particular stack@{ub}
+
+  A few programs go beyond the portable socket API and use something only
+  one stack offers. Those need that stack and do not run here. The corpus
+  survey records which bsdsocket.library vectors could be attributed and
+  which were not observed; an unobserved call is evidence, not proof that no
+  program makes it.
+
+  The ones that matter are the packet capture and low-level tools -- a
+  sniffer or a port scanner that reads raw packets through Miami's
+  packet filter, for example. A web browser that lists MiamiSSL for
+  secure pages is not in this group: those all fall back to AmiSSL,
+  which works here.
+
+  @{b}usergroup.library@{ub}
+
+  Many programs ported from Unix also open usergroup.library, for
+  calls like getuid() and getpwnam(). AmiNetXDuo installs one.
+  AmigaOS has no user database, so by default it answers with a single
+  user: root, uid 0, home SYS:, shell C:Shell. That satisfies almost
+  all software.
+
+  For anything else, Roadshow's DEVS:Internet/users and
+  DEVS:Internet/groups are read first, in their native ReadArgs-line format.
+  The older DEVS:Internet/passwd and DEVS:Internet/group names accept ordinary
+  Unix colon-delimited records. AmiTCP:db/passwd and AmiTCP:db/group accept
+  AmiTCP 4's native pipe-delimited records. Existing installations therefore
+  keep their UID and GID mappings without moving or rewriting the files.
+
+  AmiNetXDuo never creates or changes AmiTCP:. That name belongs to an
+  installed AmiTCP and to programs which keep compatibility data beneath
+  AmiTCP:db. A program such as ch_nfs may therefore keep its files in a
+  separate drawer without the stack taking the name away:
+
+      Assign AmiTCP: Work:AmiTCP
+
+  with ch_nfstab at Work:AmiTCP/db/ch_nfstab.
+
+  Programs built with ixemul open the literal library path
+  AmiTCP:libs/usergroup.library. AmiNetXDuo supports those without creating
+  the assign: bsdsocket.library opens usergroup.library by its normal LIBS:
+  name and holds it for the life of the stack. Exec then satisfies ixemul's
+  path-qualified OpenLibrary from the library which is already resident. If
+  LIBS:usergroup.library is absent and a real AmiTCP: exists, the existing
+  AmiTCP:libs path is tried as a fallback.
+
+  @{b}If a program does not work@{ub}
+
+  Check first that the network itself is working. See
+  @{"Checking the network" link CHECK}. If ping and host work, examine
+  the program's own settings before the stack. Then check the list of
+  things that genuinely are missing in
+  @{"Known limitations" link LIMITS}. A program that needs a facility omitted
+  by the installed profile does not run, and no configuration changes that.
+
+  @{b}Programs that wait for AmiTCP@{ub}
+
+  Some older install scripts contain a line like
+
+      WaitForPort AMITCP
+
+  as a way of waiting for the stack to be ready. AmiNetXDuo creates
+  that port, so such a line works. AddNetInterface does not return
+  until the stack is up either, so a script that has already run it
+  needs nothing further.
+
+  @{b}Scripts that send ARexx commands to AMITCP@{ub}
+
+  AMITCP is also AmiTCP's ARexx host port, and a few older programs
+  send commands to it: AmiTCP's own stopnet and netstat, and some
+  dialers and install scripts. QUERY, SET and KILL are answered:
+
+      ADDRESS AMITCP 'KILL'             every interface off the network
+      ADDRESS AMITCP 'QUERY HOSTNAME'   this machine's name
+
+  KILL is what stopnet sends. It tells programs using sockets to stop, takes
+  every interface down and releases the stack's own library reference, like
+  NetShutdown. After every program closes bsdsocket.library, Exec can expunge
+  it; AddNetInterface starts it again.
+
+  QUERY answers the names AmiTCP answered: the connection list, the
+  routing table, the ICMP, IP, TCP and UDP counters by name, and the
+  single settings such as HOSTNAME. AmiTCP's own netstat script runs
+  against it unchanged. Counters this stack does not keep read as
+  zero. Names describing parts AmiTCP had and this stack does not --
+  its memory-buffer settings, its log console, its debug switches --
+  are answered with an error rather than an invented number.
+
+  SET changes nothing. Every setting comes from the configuration
+  files, so a script that tries to set one is told the name is not
+  writeable.
+
+  ADD, RESET, READ and ROUTE are recognised and answered "not
+  implemented". READ and ROUTE were never implemented in AmiTCP
+  either.
+
+  Answering at all matters because a script sending a command to a port
+  with no listener waits for a reply for ever.
+
+@endnode
+
+
+@node TCPDEVICE "TCP:, a connection as a file"
+@toc MAIN
+@prev SOFTWARE
+@next FILES
+
+                    @{b}TCP:, a connection as a file@{ub}
+
+  The stack publishes a device called TCP:. Opening a file on it makes
+  a network connection, so ordinary AmigaDOS commands can talk to the
+  network without knowing anything about it.
+
+      Type TCP:time.example.com/daytime
+      Copy TCP:fileserver/1234 TO RAM:incoming
+      Echo >TCP:printer/9100 "hello"
+
+  Nothing there is network software. Type, Copy and Echo are the
+  Commodore commands, unchanged.
+
+  @{b}What follows TCP:@{ub}
+
+      TCP:<host>/<service>        connect to <service> on <host>
+      TCP:<service>               wait for one connection on <service>
+      TCP:HOST=<h>/PORT=<n>       the same, spelled out
+      TCP:OBTAIN=<id>             pick up a connection another program
+                                  handed over
+
+  <service> is a name from DEVS:Internet/services, or a number.
+
+  @{b}It is not a disk@{ub}
+
+  TCP: is a handler, not a filesystem, so there is nothing to list:
+
+      1> List TCP:
+      "tcp:" cannot be listed: not a FileSystem service
+
+  That message is expected. There are no files on it to see, only
+  connections to open.
+
+  For the same reason Info shows a size that is not real:
+
+      TCP:      512M       0 1048576   0%   0  Read/Write TCP
+
+  The free space figure is fabricated deliberately. Commands ask how
+  much room a destination has before they write to it, and a device
+  answering "nothing free" looks like a full disk and is refused.
+
+  @{b}Turning it off@{ub}
+
+  To suppress TCP: entirely, put a file called tcp_handler in
+  DEVS:Internet containing:
+
+      TCPHANDLER OFF
+
+  The stack then never publishes it. Delete the file, or write ON, to
+  restore it. The setting is read when the stack starts, so it takes
+  effect at the next AddNetInterface.
+
+  To stop it immediately without editing the file -- when something
+  opens TCP: at boot, for example -- assign the name to something else
+  before the stack starts:
+
+      Assign TCP: RAM:
+
+  The stack leaves the name alone if it is already taken.
+
+@endnode
+
+@node FILES "Where everything lives"
+@toc MAIN
+@prev TCPDEVICE
+@next LICENCE
+
+                      @{b}Where everything lives@{ub}
+
+  @{b}Programs@{ub}
+
+      LIBS:bsdsocket.library          the TCP/IP stack itself
+      LIBS:usergroup.library          user and group calls for ported
+                                      software
+      LIBS:tls.library                encryption, opened by a program
+                                      that asks for it. Absent from the
+                                      minimal stack
+      C:<command>                     every command in
+                                      @{"The commands" link COMMANDS},
+                                      ssh included
+
+  @{b}Configuration files@{ub}
+
+      DEVS:NetInterfaces/<name>       one per network card
+      DEVS:Internet/name_resolution   name servers, domain, host name
+      DEVS:Internet/routes            default and specific IPv4 routes
+      DEVS:Internet/hosts             local names
+      DEVS:Internet/services          local service names
+      DEVS:Internet/protocols         protocol numbers
+      DEVS:Internet/networks          network names
+      DEVS:Internet/service_discovery servers running here, announced
+                                      to the local network
+      DEVS:Internet/users             Roadshow user records, optional
+      DEVS:Internet/groups            Roadshow group records, optional
+      DEVS:Internet/passwd            Unix user-record fallback, optional
+      DEVS:Internet/group             Unix group-record fallback, optional
+
+  Installed rather than written:
+
+      DEVS:Internet/certificates      the root authorities https: is
+                                      checked against. tls.library
+                                      refuses every connection without
+                                      it
+
+  Also read if present:
+
+      DEVS:Internet/default_gateway   an older place for the gateway
+      ENV:HOSTNAME                    this machine's name
+
+  Written by the library itself:
+
+      DEVS:Internet/tlssessions       tls.library's cache of resumable
+                                      TLS sessions, so a second https:
+                                      connection to a site it has
+                                      already reached skips the slow
+                                      public-key handshake. Safe to
+                                      delete; it is rebuilt as
+                                      connections are made
+
+  Written by @{"UpdateAmiNetXDuo" link UPDATING}:
+
+      ENVARC:AmiNetXDuo/Update        AUTO= and CHANNEL=, also written
+                                      by the Installer and NetPrefs
+      S:AmiNetXDuo-Install            the version, kind and places the
+                                      Installer chose
+      <drawer>/Installed/Update/      in the AmiNetXDuo drawer: the
+                                      list of installed files and their
+                                      checksums, the log, and while an
+                                      update runs, its download and
+                                      journal
+      <file>.old                      the replaced file, until the
+                                      update is confirmed
+
+  @{b}Not written to@{ub}
+
+  Apart from that session cache and UpdateAmiNetXDuo's files, the stack
+  writes none of these files.
+  NetSetup, NetPrefs, the Installer and a text editor are what create them.
+  Nothing here creates a drawer of its own or patches the operating
+  system, and deleting the files above removes AmiNetXDuo completely.
+
+  NetPrefs is installed in SYS:Prefs by a system installation. Its interface
+  list and General, IPv4, IPv6, Device, Tuning and Updates panels edit the
+  settings the stack uses, including both static IPv6 addresses and the driver queue
+  depths. It starts or stops an interface through the same commands used from
+  the Shell, and controls its line in S:Network-Startup; for a Wi-Fi
+  interface, At boot switches the Installer's whole Wi-Fi block, the
+  WirelessManager start and the AddNetInterface line together. DNS 1 and
+  DNS 2, on the IPv4 panel for a fixed address, edit the first two
+  nameserver lines of DEVS:Internet/name_resolution; changing from fixed
+  to DHCP offers to remove them. A running stack reads the name servers
+  at its next start. New refuses the name of an existing definition,
+  which DOS compares without case. Both KEYWORD=value and KEYWORD value
+  lines are edited in place. It does not flatten a
+  hand-edited file: comments and unknown keywords are retained. Remove parks
+  the definition under an ignored .disabled.info name rather than deleting it.
+  A wildcard AddNetInterface line starts every definition; NetPrefs reports
+  that policy and will not silently rewrite it merely to exclude one card.
+  The window is laid out for the Workbench default font (topaz 8) on a
+  screen of at least 640 by 200 pixels; a larger screen font crowds its
+  labels. Save & Start and Online/Offline run the command to completion
+  with the busy pointer up, up to a minute with DHCP.
+
+  NetMeter is installed in SYS:Utilities by a system installation. Started
+  from Workbench, it opens a window that lists each running interface: a dot that is green while the link
+  is up, the name, the IPv4 address and one IPv6 address (the global one
+  when there is one), and a receive and a send bar with the rate in bytes a
+  second. The bars scale to the recent peak. Rest the pointer on a name for
+  its definition file, device and link speed; on a bar for the bytes
+  received and sent since the interface was added; on an address to see
+  that a click copies it, as text a Shell or a string gadget pastes. The
+  window can be resized, and grows when an interface or a longer address
+  arrives. The rates need this release's bsdsocket.library.
+
+  Project > Snapshot (Right-Amiga S) keeps the window where it is: the
+  position and size go into NetMeter's own icon as the ToolTypes LEFT, TOP,
+  WIDTH and HEIGHT, which are read the next time it starts, and every other
+  ToolType is left alone. The same four are arguments when the window is
+  opened from a Shell, and they win over the icon:
+
+      Run >NIL: NetMeter LEFT=400 TOP=30 WIDTH=380 HEIGHT=100
+
+  Started from a Shell, NetMeter draws in the Shell's own window instead,
+  in place once a second. The title line gives the host name and the time
+  since NetMeter started. For each interface it shows the name, the link
+  state and speed, the IPv4 address, the device and unit and one IPv6
+  address; the receive (RX) and send (TX) rates, each with a bar, its peak
+  and its average since NetMeter started; the bytes and packets received
+  and sent since the interface was added, the errors and the dropped
+  frames; and a graph with one column a second, receive above the middle
+  line and send below it, each half to its own scale. The layout follows
+  the window size: a narrow window omits the peaks, the averages and any
+  field that does not fit whole, and a short one omits the graph. A
+  resized window is redrawn at once. The colours are the first four screen
+  pens, which every Workbench screen has.
+
+  Q, Esc or Ctrl-C ends NetMeter and clears the window. R resets the
+  peaks, the averages and the graph. Space stops the display and starts it
+  again; the measurement continues while it is stopped. With output that
+  is not a console window, as with Run >NIL: NetMeter, NetMeter opens the
+  Workbench window instead.
+
+  To start it with Workbench, put a copy of its icon in SYS:WBStartup. The
+  icon carries the ToolType DONOTWAIT, which tells Workbench not to wait
+  for NetMeter to finish; an icon without it gets a "not responding"
+  requester at boot.
+
+  A screen mode change closes the Workbench screen, which cannot close
+  while a window is open on it. With screennotify.library installed
+  (Aminet util/libs/ScreenNotify10.lha, not part of AmigaOS and not
+  included here), NetMeter closes its window when asked and opens it
+  again in the same place once Workbench is back. Without it, close
+  NetMeter before changing the screen mode.
+
+  NetWirelessPrefs is installed in SYS:Prefs by a system installation.
+  NetWirelessPrefs is the Wi-Fi window. It lists the networks in range
+  with signal bars and a padlock for a network that asks for a key (on
+  Kickstart 3.0 and later; 2.04 shows the same as text), and shows the
+  network the unit is connected to. The network in use comes first, marked
+  "(connected)"; the networks in Wireless.prefs follow in their priority
+  order, marked "(known)"; the others follow, strongest first. Join, or a
+  double-click, on a known network connects to it at once with its saved
+  key: the network moves above every other and WirelessManager is
+  restarted. On any other network Join opens a form; its Join writes the
+  network to ENVARC:Sys/Wireless.prefs and ENV:Sys/Wireless.prefs, above
+  every other network there, and restarts WirelessManager with the DEVICE
+  and UNIT of DEVS:NetInterfaces/wifipi. Either way the window then waits
+  up to 30 seconds for the connection; when a saved key does not connect
+  in that time, the form opens to type a new passphrase. For a known
+  network the form's passphrase field reads "(saved)": the saved key is
+  used unless a new passphrase is typed, which then replaces it.
+  Disconnect stops WirelessManager and ends a wait. WirelessManager joins
+  the network and holds the keys; NetWirelessPrefs only writes its file.
+  The file is edited from the copy in ENV:, or ENVARC: when ENV: has none;
+  comments, other networks and keys not shown in the window are kept as
+  they are, and a file that cannot be read is not written.
+
+  Known... (Project > Known networks..., Right-Amiga K) lists the networks
+  in Wireless.prefs, highest priority first. Connect, or a double-click,
+  moves the network selected to the top, writes ENVARC: and ENV:, restarts
+  WirelessManager and waits for the connection; the window stays open and
+  marks the network "(connecting...)", then "(connected)". Up and Down
+  change the order and Remove takes a network out; Save writes ENVARC: and
+  ENV:, Use writes ENV: only, and Cancel (or Esc) changes nothing. Use
+  with a network selected that is not the one in use, and nothing moved or
+  removed since it was selected, also connects to it; Save only stores the
+  list. The list order becomes priority=, the top network highest, which
+  is the order WirelessManager tries them in when more than one is in
+  range; Save or Use with nothing moved or removed writes nothing.
+  "(hidden)" marks a network joined by name (scan_ssid=1), "(off)" one
+  marked disabled=1. A running WirelessManager is restarted on the new
+  file. If Wireless.prefs changed while the window was open, Save and Use
+  write nothing and say so. While a join waits for its connection, Save,
+  Use and Connect are not available. A Join after a Use writes the network
+  list of ENV: to ENVARC: as well. The window is not available in SETUP.
+
+  The passphrase is not stored. Join derives the WPA key from passphrase
+  and network name and stores it as psk=<64 hex digits>, which also
+  removes the derivation from every start of WirelessManager. The
+  derivation takes about 70 seconds on a 7 MHz 68000 and about 11 seconds
+  on a 14 MHz 68020; the window shows its progress and Cancel stops it.
+  A passphrase has 8 to 63 characters; 64 hex digits are taken as the key
+  itself. "Hidden network" adds scan_ssid=1, for a network that does not
+  announce its name. WEP, WPA3-only and Enterprise networks are listed and
+  cannot be joined: WirelessManager 1.5 does not support them.
+
+  The Wi-Fi unit is DEVICE and UNIT as given, or of the interface named by
+  INTERFACE. With neither, it is the first interface file whose DEVICE is
+  a Wi-Fi driver (anxwifipi.device for the Pi, prism2.device for PC Card
+  and PCI cards), DEVS:NetInterfaces/wifipi first; with none,
+  anxwifipi.device unit 0. On a self-contained installation the
+  interface files in AmiNetXDuo:Devs/NetInterfaces are the ones read, as
+  the stack reads them. prism2.device reports the access point and not
+  the network's name: the window shows "Connected" and the AppIcon "Wi-Fi"
+  for the network there. prism2.device 2.9 says when the card is
+  associated and keyed, and a join counts only then; an older one says
+  neither until it changes, so the link reads "Online" until then and a
+  join counts only on a new access point. DEVICE,
+  UNIT, INTERFACE and WM (the WirelessManager command, C:WirelessManager by
+  default) are also ToolTypes, and arguments win over the icon. Project >
+  Snapshot keeps the window's position in the icon as LEFT and TOP.
+  Scanning needs Kickstart 3.0 or later.
+
+  From a Shell:
+
+      NetWirelessPrefs LIST           networks in range, as the
+                                      window orders and marks them
+      NetWirelessPrefs STATUS         connected network and signal
+      NetWirelessPrefs DISCONNECT     stop WirelessManager, as the
+                                      window's Disconnect does
+      NetWirelessPrefs JOIN=<name> PASSPHRASE=<text> [HIDDEN]
+                                      join as the window does; without
+                                      PASSPHRASE, a known network with
+                                      its saved key, or an open one
+
+  STATUS returns 0 when connected and 5 when not. JOIN returns 0 when
+  connected, 5 when not connected after 30 seconds, and 10 when the file
+  or WirelessManager failed. On Kickstart 2.04 the unit cannot report which
+  network it joined, so any connection counts. A passphrase given in a
+  Shell is visible in that Shell's history. SETUP opens the window for the
+  installer: it returns 0 after Join has written the file, 5 when the
+  window was closed or another NetWirelessPrefs is running, 10 when there
+  is no Wi-Fi unit, and 20 when the window could not open. SETUP does not
+  restart WirelessManager. SETUP TO=<file> edits that file alone, not
+  ENVARC: and ENV:.
+
+  NetWireless is installed in SYS:Tools/Commodities by a system
+  installation. NetWireless is the Wi-Fi commodity. Its neutral radio
+  AppIcon shows four signal levels (from -55, -66 and -77 dBm): a dot and
+  three arcs fill as the signal improves. Hollow arcs mean not connected;
+  small power, cross and '!' badges mean off, no Wi-Fi unit and no answer.
+  The icon has a classic Workbench fallback. The label is the
+  network's name while connected (on Kickstart 3.0 and later; "Wi-Fi"
+  before), "Not connected" or "Wi-Fi off" otherwise. It also adds "Wi-
+  Fi..." to Workbench's Tools menu and keeps the state in the variable
+  ENV:WiFi, for example "Home 3/4", "Not connected" or "Wi-Fi off", which
+  a Workbench 3.2 title bar shows with %e WiFi. A double-click on the
+  icon, the menu item, the hotkey and Exchange's Show open
+  NetWirelessPrefs.
+
+  The unit reports connects and disconnects as events; the signal is read
+  every INTERVAL seconds only while connected, or while a reading has
+  failed, and nothing is read while not connected. A unit that reports no
+  events is read every INTERVAL seconds. The Wi-Fi is off while the unit
+  is offline, after a Disconnect until WirelessManager is started again,
+  and when WirelessManager has stopped after it ran: anxwifipi.device
+  still answers as associated then, but no traffic passes. NetWireless
+  says so within INTERVAL seconds and reads every INTERVAL seconds until
+  WirelessManager runs again. A Disconnect sets the variable ENV:WiFiOff
+  (ENV: only, gone at the next boot), which NetWirelessPrefs clears when
+  it starts WirelessManager. WirelessManager is recognised by its Shell
+  command name; one started from a Workbench icon is not seen. A changed
+  picture replaces the AppIcon; on Workbench 3.5 and later it keeps the
+  place it was dragged to. Optional XPOS and YPOS set the initial desktop
+  position in pixels. They do not lock dragging: on Workbench 3.5 and later
+  the next update keeps the dragged position. Earlier Workbench versions
+  cannot report a dragged AppIcon position, so updates reuse the configured
+  coordinates, or return to a free place when neither coordinate was set.
+
+  ToolTypes, also Shell arguments:
+
+      CX_PRIORITY=0         commodity priority
+      CX_POPKEY=ctrl alt w  the hotkey
+      CX_POPUP=NO           YES opens NetWirelessPrefs at start
+      DEVICE, UNIT          the Wi-Fi unit, else as NetWirelessPrefs finds it
+      INTERFACE=wifipi      the interface file DEVICE and UNIT come from
+      INTERVAL=5            seconds between signal readings
+      APPICON=YES           NO: no AppIcon
+      XPOS, YPOS            optional initial desktop coordinates; supply both
+                            as decimal pixels in 0..32767, including zero
+      APPMENU=YES           NO: no Tools menu item
+      ENVVAR=WiFi           the variable; an empty name ("" from a
+                            Shell): none
+      QUIET                 with no Wi-Fi unit, end at once
+
+  For example, add XPOS=40 and YPOS=120 as two tooltypes, or start:
+
+      Run >NIL: NetWireless XPOS=40 YPOS=120
+
+  A partial, negative, malformed or overflowing coordinate pair is an
+  error; neither position is silently applied. Coordinates outside the
+  visible desktop are accepted within the range, so choose values that fit
+  the current screen. APPICON=NO continues to suppress the icon.
+
+  Without commodities.library there is no hotkey and no Exchange entry;
+  without Workbench there is no AppIcon and no menu item; the variable is
+  kept either way. Ctrl-C and Exchange's Remove end it.
+
+  @{b}Drivers@{ub}
+
+      DEVS:<something>.device         the card's SANA-II driver, which
+                                      comes from the card's
+                                      manufacturer, not from this
+                                      distribution
+      DEVS:Networks/anxnet.device     classic-card SANA-II driver
+      DEVS:Networks/anxgenet.device   PiStorm32 GENET SANA-II driver
+      DEVS:Networks/anxzz9000.device  MNT ZZ9000 Ethernet SANA-II driver
+                                      (archives built AMINETXDUO_ZZ9000=ON)
+      DEVS:Networks/anxwifipi.device  PiStorm32 Wi-Fi SANA-II driver
+
+  The Installer offers to put all four here. Nothing reads one until an
+  interface file names it.
+
+  @{b}Wi-Fi@{ub}
+
+  PCMCIA Wi-Fi drivers and Hermes firmware are not supplied by the
+  Installer. With prism2.device (Aminet driver/net/prism2v2) in DEVS: or
+  DEVS:Networks, or an 802.11 card in the slot, the Installer selects that
+  driver for the PC Card and sets up the Wi-Fi below for it as for the Pi
+  Wi-Fi. One Wi-Fi device is set up; a PC Card Wi-Fi takes the place of
+  the Pi Wi-Fi.
+
+      C:WirelessManager               the supplicant that joins the
+                                      Wi-Fi network for
+                                      anxwifipi.device
+      ENVARC:Sys/Wireless.prefs       the network name and passphrase,
+                                      in wpa_supplicant's format
+      WirelessManager-LICENSE         its licence, in the AmiNetXDuo
+                                      drawer
+      S:AmiNetXDuo-WiFi               the Wi-Fi files the Installer
+                                      created; executing it removes
+                                      them
+
+  The Installer adds these when the Pi Wi-Fi or a PC Card Wi-Fi is
+  selected, at every user level; WirelessManager goes into
+  the installation's own drawer in that layout. NetWirelessPrefs SETUP
+  lists the networks in range first, and Join there writes the file. When
+  it cannot open the device or is closed without a join, a window asks for
+  the network name and passphrase. Either way the passphrase appears as
+  asterisks and does not reach the installation log. A WirelessManager or
+  Wireless.prefs the Installer did not create is kept as it is. A
+  WirelessManager older than 1.5 is kept but not started: the archive's
+  1.5 is installed beside it and S:Network-Startup starts that one.
+
+  S:Network-Startup starts the Wi-Fi only when ENV:Sys/Wireless.prefs
+  exists: WirelessManager first, then the interface, which waits for the
+  card to join and for an address, at most 30 seconds in all.
+  A PC Card Wi-Fi that is the primary
+  interface starts without the file as well, for an open network; DHCP continues after the boot goes on. With
+  the Pi Ethernet as well, both start, the Ethernet first with
+  PRIORITY=10, so the default route stays on the cable, and the Wi-Fi in
+  the background, so the boot does not wait for it; the micro stack
+  starts the Ethernet only. Where WirelessManager starts from elsewhere
+  already -- a line in S:User-Startup or S:Startup-Sequence that runs
+  it, or the program or an icon that names it in SYS:WBStartup -- the
+  lines that would start a second copy are written commented out. A
+  commented-out line, or a program such as NetWireless that only
+  mentions WirelessManager, does not count.
+
+@endnode
+
+
+@node LICENCE "Licence and credits"
+@toc MAIN
+@prev FILES
+
+                       @{b}Licence and credits@{ub}
+
+  AmiNetXDuo is distributed under the MIT licence. It can be used,
+  copied, changed and distributed, including commercially, as long as
+  the copyright notice and licence text go with it. It comes with no
+  warranty of any kind.
+
+  It is built on Eclipse ThreadX NetX Duo, an industrial embedded
+  TCP/IP stack, also MIT licensed, copyright Microsoft and the Eclipse
+  ThreadX contributors. AmiNetXDuo pins maintained ThreadX and NetX Duo
+  forks at github.com/tinic/threadx and github.com/tinic/netxduo. Their
+  changes retain the upstream MIT licence and are kept as standalone
+  defect fixes for review and upstreaming.
+
+  AmiNetXDuo is an independent implementation of a published
+  programming interface. No code from AmiTCP, AROSTCP, Miami or
+  Roadshow is used, copied or disassembled. Olaf Barthel's freely
+  distributable Roadshow developer headers were consulted as a
+  description of the interface only.
+
+  SANA-II is Commodore's network driver standard. Drivers for a card
+  are the work of their own authors and are not part of this
+  distribution.
+
+  WirelessManager is Neil Cafferkey's supplicant for SANA-II wireless
+  drivers, from Aminet's driver/net/prism2v2, distributed unmodified. It
+  is based on wpa_supplicant and is under wpa_supplicant's three-clause
+  BSD licence: Copyright (c) 2003-2010 Jouni Malinen and contributors,
+  (c) 2011-2025 Neil Cafferkey. The licence text is installed with it as
+  WirelessManager-LICENSE in the AmiNetXDuo drawer.
+
+  ShowTasks and WatchTasks are built from github.com/tinic/shelltools.
+
+  codesets.library is the work of the codesets.library Open Source Team,
+  built unmodified from github.com/jens-maus/libcodesets and distributed
+  under the GNU Lesser General Public Licence 2.1. The installer puts it
+  in LIBS: on AmigaOS 3.0 and later when no copy there is as new. The
+  location of the source is installed in the Codesets drawer of the
+  AmiNetXDuo drawer.
+
+  Thanks to Rondoval on the English Amiga Board for a detailed external
+  review of the SANA-II extension design. His criticism prompted the move
+  of GRO into the stack, relocation of private commands out of the
+  NSD-reserved range, and replacement of borrowed SANA-II fields with a
+  versioned private extension record.
+
+  @{b}Reporting problems@{ub}
+
+  A useful report states which Amiga and which Kickstart, which network
+  card and driver, the contents of the interface file, what the command
+  printed, and what ShowNetStatus EVENTS lists -- see
+  @{"Reading the debug log" link LOGGING}. Check @{"Known limitations" link LIMITS}
+  first, in case the fault is already known.
+
+@endnode
+
+
+@node NETENV "NetEnv - desktop environment values"
+@toc MAIN
+
+  NetEnv optionally publishes live IPv4 and IPv6 configuration in ENV:.
+  It writes changed values only, and exports no traffic statistics.
+
+      Run >NIL: C:NetEnv
+      Run >NIL: C:NetEnv INTERVAL 5
+      NetEnv VERSION
+
+  INTERVAL is 1 to 3600 seconds; default 2. The same INTERVAL tooltype
+  works from Workbench. Copy the program and its DONOTWAIT icon to
+  WBStartup if wanted; installation does not start it. Stop or disable
+  it through Commodities Exchange, or use Ctrl-C from its Shell.
+
+  Each interface has ANXD/IF/<name>/ADDRESS, NETMASK, STATE and ADDR6,
+  and MAC, DEVICE, UNIT and VERSION for the hardware address, the
+  SANA-II driver and unit, and the driver's version string.
+  ADDR6 lists ready IPv6 addresses with prefix lengths and link-local
+  scopes. ANXD/DEFAULT contains the IPv4 default interface and gateway;
+  ANXD/DEFAULT6 exists only for an unambiguous IPv6 default router.
+  Removed addresses disappear, and normal exit removes the variables.
+  Nothing is written to ENVARC:.
+
+  In NewMeter, for example, the FOOTER tooltype can contain:
+
+      FOOTER=IP: %{ANXD/DEFAULT/ADDRESS}
+
+  The complete variable reference, multi-interface examples and recovery
+  limits are in NetEnv.txt beside this guide.
+
+@endnode
