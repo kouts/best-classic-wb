@@ -13,7 +13,7 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - Extra libraries including PeterK icon.library
 - Additional commodities/utilities in WBStartup
 - FBlit, FText
-- MUI
+- MUI, available on demand with `Execute S:BCWB-EnableMUI`
 - AmiNetXDuo Minimal for on-demand IPv4 networking
 - EaglePlayer for MP2 and MP3 playback from Workbench
 - Other useful programs such as DOpus, WHDLoad + GameRunWB, Delitracker, PPaint, WBDock
