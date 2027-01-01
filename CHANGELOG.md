@@ -1,3 +1,42 @@
+# [2.4.0](https://github.com/kouts/best-classic-wb/compare/v2.3.0...v2.4.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* create missing Workbench drawers during install ([fc3815f](https://github.com/kouts/best-classic-wb/commit/fc3815fc4a8d3432d1e1635cad17a7e48a9003d3))
+* distinguish disk utility drawer icons ([31a02a6](https://github.com/kouts/best-classic-wb/commit/31a02a65f1124f9c1d8b1a5969aff8424c8fa455))
+* keep GameRunWB launch icons visible in the stock drawer ([408aa62](https://github.com/kouts/best-classic-wb/commit/408aa625ef18ecb344708b0d9726c10b203776bf))
+* make MUI initialization opt-in ([a6afa51](https://github.com/kouts/best-classic-wb/commit/a6afa51fe27746ac4d1566a9b82b23bc6451fbc8))
+* match Programs cabinet icons and preserve drawer snapshots ([470ccd0](https://github.com/kouts/best-classic-wb/commit/470ccd02d2ba8f11b22b983c1ec7d5d75e8ed5fc))
+* open Patterns and Presets drawers without a glow ([933d7e0](https://github.com/kouts/best-classic-wb/commit/933d7e0598a7c3b756332732fe14935a254e52f4))
+* open the Avalanche archive and drawer without a glow ([fc4cfd3](https://github.com/kouts/best-classic-wb/commit/fc4cfd3a5b2343b871194a028811e93d46225724))
+* preserve customized Workbench icons and drawer layouts ([27abb1f](https://github.com/kouts/best-classic-wb/commit/27abb1ff913de62cd1887d107fd11bf970d478f0))
+* preserve refined Programs drawer positions ([b0962e1](https://github.com/kouts/best-classic-wb/commit/b0962e1bdeac8cf129ce8024e4732b3c1cb3d0e2))
+* preserve the WinUAE installer HDF layout and rebuild path ([f7aff36](https://github.com/kouts/best-classic-wb/commit/f7aff36ef721226eeaa086f206d3ee422cb817dc))
+* refine ABackup, PPaint, and TSgui drawer badges ([dde8e5b](https://github.com/kouts/best-classic-wb/commit/dde8e5b6816f9244f5bc2c9f6e0f66646d69550d))
+* remove selection glow from Devs, Storage and default drawer icons ([2da8ca6](https://github.com/kouts/best-classic-wb/commit/2da8ca6d7985f905b7c4fefff0821588df11adce))
+* remove selection glow from remaining Workbench drawer icons ([5dd8ee4](https://github.com/kouts/best-classic-wb/commit/5dd8ee492f34665c68c0eece9731f79cbf9d8588))
+* ship reviewed Workbench selection icons ([8d42383](https://github.com/kouts/best-classic-wb/commit/8d42383aa4ac64ec7d2f205756ddc62debc13ee9))
+* snapshot Presets drawer with room for both icon labels ([91696cb](https://github.com/kouts/best-classic-wb/commit/91696cbabe77ab8dbb2f63bc1a53ff30fde1f2d2))
+* use launcher artwork on the Amiga Explorer drawer ([2e0cfe4](https://github.com/kouts/best-classic-wb/commit/2e0cfe4dbad8dc681bcd75a72aadd821573725e6))
+* use the BCWB AmigaGuide icon for Avalanche documents ([2ccf062](https://github.com/kouts/best-classic-wb/commit/2ccf0621600c44c4f93f63cbe9c94b2654ed3504))
+* use unbranded BCWB icons for Avalanche ([9590165](https://github.com/kouts/best-classic-wb/commit/95901655e2779d6f7ab5adf13d188acca6c2edc8))
+
+
+### Features
+
+* include a verified installer HDF in releases ([f1f8cb0](https://github.com/kouts/best-classic-wb/commit/f1f8cb065001c7ff6ab33aee164e833908320fbc))
+* package the three ReAction preferences editors ([18d7914](https://github.com/kouts/best-classic-wb/commit/18d791411710f74a25d0dc54a62e65a5a98e0895))
+* replace iGame with GameRunWB ([b377a7d](https://github.com/kouts/best-classic-wb/commit/b377a7d9046286b9c23cf2ba8e7c4e628c989ac7))
+* replace MiamiDx with on-demand AmiNetXDuo networking ([bc39a0e](https://github.com/kouts/best-classic-wb/commit/bc39a0ebd64e09523835d70665775ae74d3eb84d))
+* replace SongPlayer with EaglePlayer for MPEG audio ([8216b6d](https://github.com/kouts/best-classic-wb/commit/8216b6de41f0b004176531bcbe3c671ef96148ec))
+* replace Voodoo-X with Avalanche ([eab1a2c](https://github.com/kouts/best-classic-wb/commit/eab1a2c623929e0af8144c6173dfbd11999084f8))
+
+
+### Performance Improvements
+
+* reduce Workbench icon storage with ProcessIcon ([902e1ff](https://github.com/kouts/best-classic-wb/commit/902e1ff4c6ab0e199b999f49bbb056338480a02d))
+
 # [2.3.0](https://github.com/kouts/best-classic-wb/compare/v2.2.0...v2.3.0) (2026-12-26)
 
 
