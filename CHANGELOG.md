@@ -1,3 +1,15 @@
+# [2.5.0](https://github.com/kouts/best-classic-wb/compare/v2.4.0...v2.5.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* add 4px padding to BCWBUpdate and put Check online first ([707d698](https://github.com/kouts/best-classic-wb/commit/707d69803d5eb9751fb8327604f733089db64aa8))
+
+
+### Features
+
+* add BCWBUpdate for online and offline Workbench updates ([7e4cb99](https://github.com/kouts/best-classic-wb/commit/7e4cb9922c1b1d413e866b130f5c291b1463ec90))
+
 # [2.4.0](https://github.com/kouts/best-classic-wb/compare/v2.3.0...v2.4.0) (2027-01-01)
 
 
