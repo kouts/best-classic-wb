@@ -346,6 +346,8 @@ Use the [cache rebuild command](#rebuild-from-the-archive-cache) to build the de
 
 ## Prepare a verified release
 
+Follow the [stable release runbook](../docs/Release-Runbook.md) for the full Bash procedure, including upgrade tests and post-publication checks. The PowerShell examples below also cover the initial baseline and fresh-install boundaries.
+
 Start with a clean checkout and full tag history. Run `pnpm install --frozen-lockfile`. Use a Linux build environment with Make, a host C compiler, Docker, libarchive, the Python package environment and the image named in `native/BCWBUpdate/gcc-image` available locally. The native build and LHA writer use this image with networking disabled. Run `make -C native/BCWBUpdate check`, `node --test tools/test_release_asset.mjs` and `& $python -m unittest discover -s tools`.
 
 Calculate the stable version before building. The pinned semantic-release commit analyzer and version logic run locally against HEAD. Keep the Git history and inputs fixed through verification.
