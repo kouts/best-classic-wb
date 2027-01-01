@@ -352,8 +352,8 @@ static bool open_window(struct view *view)
         LISTBROWSER_HorizontalProp, TRUE, LISTBROWSER_MinVisible, 4, TAG_DONE));
     view->controls[BACKUP] = own(view, NewObject(CHECKBOX_GetClass(), NULL, GA_ID, BACKUP,
         GA_Text, "Back up affected files", GA_RelVerify, TRUE, CHECKBOX_Checked, TRUE, TAG_DONE));
-    Object *sources = button_row(view, button(view, OPEN, "Open local LHA..."),
-                                 button(view, ONLINE, "Check online"), view->controls[BACKUP], NULL);
+    Object *sources = button_row(view, button(view, ONLINE, "Check online"),
+                                 button(view, OPEN, "Open local LHA..."), view->controls[BACKUP], NULL);
     Object *actions = button_row(view, button(view, DETAILS, "View file details"),
                                  button(view, NOTES, "Release notes"), button(view, INSTALL, "Install"),
                                  button(view, CANCEL, "Cancel"));
@@ -361,7 +361,11 @@ static bool open_window(struct view *view)
         FUELGAUGE_Min, 0, FUELGAUGE_Max, 100, FUELGAUGE_Level, 0, FUELGAUGE_Percent, TRUE, TAG_DONE));
     Object *root = view->object && view->list && sources && actions && view->controls[CANCEL] && view->gauge ?
         NewObject(LAYOUT_GetClass(), NULL,
-        LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_InnerSpacing, 4, LAYOUT_SpaceOuter, TRUE,
+        LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_InnerSpacing, 4,
+        LAYOUT_SpaceOuter, FALSE,
+        /* ReAction spacing uses 2 x 1 pixel strokes on our Workbench screen. */
+        LAYOUT_LeftSpacing, 2, LAYOUT_RightSpacing, 2,
+        LAYOUT_TopSpacing, 4, LAYOUT_BottomSpacing, 4,
         LAYOUT_AddChild, sources, CHILD_NoDispose, TRUE, CHILD_WeightedHeight, 0,
         LAYOUT_AddChild, view->list, CHILD_NoDispose, TRUE,
         LAYOUT_AddChild, view->gauge, CHILD_NoDispose, TRUE, CHILD_WeightedHeight, 0,
