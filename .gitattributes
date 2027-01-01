@@ -2,3 +2,14 @@
 src/BestClassicWB/BCWB_Files/Devs/Firmware/HermesI binary
 src/BestClassicWB/BCWB_Files/Devs/Firmware/HermesII binary
 src/BestClassicWB/BCWB_Files/Locale/Help/english/prism2.guide -text whitespace=-blank-at-eof
+
+# Preserve verified bytes on Windows and enforce native build line endings.
+release/*.json text eol=lf
+release/*.lha binary
+native/BCWBUpdate/** text eol=lf
+native/BCWBUpdate/*.info binary
+native/BCWBUpdate/vendor/aminetxduo/tls.library binary
+native/BCWBUpdate/vendor/aminetxduo/certificates binary
+# Keep upstream license files byte-for-byte.
+native/BCWBUpdate/vendor/jsmn/LICENSE -text whitespace=cr-at-eol
+native/BCWBUpdate/vendor/wjcryptlib/UNLICENSE -text whitespace=-blank-at-eol

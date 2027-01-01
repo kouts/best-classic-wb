@@ -15,6 +15,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from amitools.fs.ProtectFlags import ProtectFlags
 from amitools.fs.FSString import FSString
 from package import metadata
+import updater_payload
 
 from package import (
     ADFSVolume, BlkDevFactory, REPO, digest, literal_operation_path, load_package, relative_path,
@@ -475,7 +476,7 @@ def compare_zip(expected, rebuilt, *, check_contents=True, additions=None, remov
     return len(b)
 
 
-def build_from_sources(output):
+def build_from_sources(output, *, version=None):
     """Build the current distribution from checked-out files and catalogue metadata."""
     ledger_path = output.with_suffix(".sources.json")
     if output.suffix.lower() != ".zip":
@@ -507,6 +508,19 @@ def build_from_sources(output):
         owners[key] = entry
     if payload.keys() != owners.keys():
         raise ValueError(f"Unowned checked-out payload: {sorted(payload.keys() - owners.keys())}")
+
+    generated = {}
+    if version is not None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        for path, data in updater_payload.build_payload(version, output.parent).items():
+            member = PAYLOAD + updater_payload.media_path(path)
+            if member.lower() in owners or (PAYLOAD + path).lower() in owners:
+                raise ValueError(f"Updater path already owned by a package: {path}")
+            generated[member] = data
+            tracked[member] = None
+            entry = {"path": path, "protection": updater_payload.PROTECTION[path], "comment": ""}
+            files.append(entry | {"path": updater_payload.media_path(path)})
+            owners[member.lower()] = entry
 
     # Derive all parents, retaining the checked-out case, and include explicitly
     # declared empty drawers. Amiga filenames are compared case-insensitively.
@@ -547,16 +561,20 @@ def build_from_sources(output):
                 info.create_system, info.external_attr = ZIP_UNIX, (0o40755 << 16) | 0x10
                 archive.writestr(info, b"")
             for path in sorted(tracked):
-                content = (REPO / tracked[path]).read_bytes()
+                content = generated[path] if path in generated else (REPO / tracked[path]).read_bytes()
                 entry = owners.get(path.lower())
                 source = {"kind": "package" if entry else "installer_assets", "source": tracked[path]}
-                if entry:
+                if path in generated:
+                    source = {"kind": "updater", "installedPath": entry["path"]}
+                elif entry:
                     source.update(package=package_by_path[entry["path"].lower()],
                                   installedPath=entry["path"], archive=entry.get("archive"))
                 if path == installer:
                     if metadata:
                         content = add_install_metadata(content, metadata)
                     content, parts = add_catalogue_protection(content, files, drawers)
+                    if version is not None:
+                        content = updater_payload.finalize_installer(content)
                     source["metadataEntries"] = sorted(metadata)
                     source["protection"] = {**parts, "sentinels": list(flag_sentinels(files).values()),
                                             "unencodable": [e["path"] for e in unencodable_files(files)]}
@@ -566,7 +584,8 @@ def build_from_sources(output):
                 archive.writestr(info, content)
                 ledger[path] = {**source, "sha256": digest(content)}
         write_json(Path(scratch) / ledger_path.name, {
-            "development": True, "packageFiles": len(owners), "files": ledger,
+            "development": True, "packageFiles": len(owners) - len(generated), "files": ledger,
+            **({"version": version} if version is not None else {}),
             "directories": sorted(directories.values()),
         })
         staged.replace(output)
@@ -574,7 +593,7 @@ def build_from_sources(output):
     print(f"Built {len(tracked)} files from src and package manifests: {output}")
 
 
-def build_hdf_from_sources(output):
+def build_hdf_from_sources(output, *, version=None):
     """Create an Amiga installer filesystem using the verified source build."""
     if output.suffix.lower() != ".hdf":
         raise ValueError("The output filename must end in .hdf.")
@@ -585,7 +604,10 @@ def build_hdf_from_sources(output):
     with TemporaryDirectory(dir=output.parent) as scratch:
         scratch = Path(scratch)
         zip_path = scratch / "source.zip"
-        build_from_sources(zip_path)
+        build_from_sources(zip_path, version=version)
+        if version is not None:
+            for name, mask in updater_payload.PROTECTION.items():
+                files[updater_payload.media_path(name).lower()] = {"protection": mask}
         with open_shipment(zip_path) as archive:
             entries = archive.infolist()
             paths = [PurePosixPath(entry.filename.rstrip("/")).relative_to("src") for entry in entries]
@@ -754,8 +776,13 @@ def changes(before, after):
 
 def trace_installed(clean, installed, ledger):
     source_ledger = ledger["files"]
-    sources = {target: source_ledger[member] for target, member in payload_members(source_ledger).items()}
-    directories = payload_members(ledger.get("directories", []))
+    spelling = amiga_name if ledger.get("development") else guest_name
+    sources = {target: source_ledger[member] for target, member in payload_members(source_ledger, spelling).items()}
+    if "version" in ledger:
+        marker = sources.pop(updater_payload.INSTALL_MARKER.lower(), None)
+        if marker is not None:
+            sources[updater_payload.VERSION_FILE.lower()] = marker
+    directories = payload_members(ledger.get("directories", []), spelling)
     for target, member in RELEASE_HELP.items():
         sources[target.lower()] = source_ledger[member]
     paths = changes(clean, installed)
@@ -785,7 +812,7 @@ def trace_installed(clean, installed, ledger):
     return {"installedChanges": result, "removedByStockInstaller": paths["removed"]}
 
 
-def installer_operations(clean_label, clean, label, installed, trace):
+def installer_operations(clean_label, clean, label, installed, trace, *, asset_kind="stock_installer_assets"):
     """Validate the terminal effects of the stock installer actions."""
     origins = trace["installedChanges"]
     removed = {}
@@ -827,7 +854,7 @@ def installer_operations(clean_label, clean, label, installed, trace):
         raise ValueError("Literal-path removals differ from the stock installer actions.")
     for path, member in RELEASE_HELP.items():
         if origins[path] != {
-            "kind": "stock_installer_assets", "source": member, "sha256": installed[path]["sha256"],
+            "kind": asset_kind, "source": member, "sha256": installed[path]["sha256"],
         }:
             raise ValueError(f"Expected the installer to copy the release help asset to {path}")
         operations.append({"action": "copy_release_asset", "source": member, "target": path,
@@ -840,7 +867,7 @@ def installer_operations(clean_label, clean, label, installed, trace):
     return operations, removed
 
 
-def verify_ownership(installed, trace, removed):
+def verify_ownership(installed, trace, removed, *, spelling=guest_name):
     """Assign each material install change one final owner."""
     owners = {}
     namespaces = {}
@@ -857,7 +884,7 @@ def verify_ownership(installed, trace, removed):
         package = load_package(manifest.stem)
         for key in ("files", "directories"):
             for entry in package[key]:
-                path = guest_name(entry["path"])
+                path = spelling(entry["path"])
                 expected_type = "file" if key == "files" else "directory"
                 if installed[path]["type"] != expected_type or any(
                     installed[path].get(field) != entry.get(field)
@@ -871,7 +898,10 @@ def verify_ownership(installed, trace, removed):
                 claim(path, manifest.stem)
 
     for path, source in trace["installedChanges"].items():
-        if source["kind"] in ("stock_installer_assets", "stock_installer_os_operation"):
+        if source["kind"] == "updater" and (path in updater_payload.PROTECTION or path == updater_payload.TLS_DIR):
+            claim(path, "BCWBUpdate")
+        elif source["kind"] in ("stock_installer_assets", "stock_installer_os_operation",
+                              "installer_assets", "installer_generated"):
             claim(path, "stock_installer")
     # A literal removal can share its AmigaDOS name with a final, differently cased entry.
     for path in removed:
@@ -960,6 +990,8 @@ def main():
     )
     hdf_args = commands.add_parser("build-hdf", help="build an unpacked Amiga installer hardfile")
     hdf_args.add_argument("--output", type=Path, required=True)
+    for command in (build_args, hdf_args):
+        command.add_argument("--version", help="Build BCWBUpdate and install this stable BCWB version.")
     verify_args = commands.add_parser("verify-install")
     for argument in ("clean", "stock", "installed", "ledger", "report"):
         verify_args.add_argument(f"--{argument}", type=Path, required=True)
@@ -967,6 +999,8 @@ def main():
     try:
         if args.command == "build":
             if args.stock_zip:
+                if args.version is not None:
+                    raise ValueError("BCWBUpdate requires a build from current sources.")
                 if not args.archives:
                     raise ValueError("--archives is required with --stock-zip")
                 build(args.stock_zip.resolve(), args.archives.resolve(), args.output.resolve(),
@@ -974,9 +1008,9 @@ def main():
             else:
                 if args.archives:
                     raise ValueError("--archives requires --stock-zip")
-                build_from_sources(args.output.resolve())
+                build_from_sources(args.output.resolve(), version=args.version)
         elif args.command == "build-hdf":
-            build_hdf_from_sources(args.output.resolve())
+            build_hdf_from_sources(args.output.resolve(), version=args.version)
         else:
             verify_install(args.clean, args.stock, args.installed, args.ledger, args.report)
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:

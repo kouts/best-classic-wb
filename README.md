@@ -65,6 +65,14 @@ You don't need to unpack into RAM Disk. Unpack onto a hard-disk partition instea
 
 You can use either installer to prepare an Amiga hardfile or drive in WinUAE. Back up a physical drive before connecting it to WinUAE, verify that you selected the correct drive, and test the prepared system on the target Amiga.
 
+## Updating an installed system
+
+The first release that includes **System → BCWBUpdate** is the starting point for in-place updates. Install it on a clean system if you are running 2.4.0 or earlier. Back up your disk and close applications before installing updates.
+
+Open **BCWBUpdate** from Workbench. **Check online** uses an existing connection and requires a correct system clock for HTTPS. For offline use, download an update or Service Pack from [GitHub Releases](https://github.com/kouts/best-classic-wb/releases) and choose **Open local LHA**. Review the affected files and available disk space before confirming installation. An update can replace customized files. Leave backup enabled. If the updater replaces itself, reopen it and check again or select the same pack to continue.
+
+SHA-256 checks detect damaged files. Offline archives have no publisher signature, so obtain them from the official release page. The [recovery guide](docs/BCWBUpdate-Recovery.txt) is also installed at `SYS:Locale/Help/BCWBUpdate-Recovery.txt`.
+
 ## Building a test ZIP
 
 Install the Python dependencies with `python -m pip install -r tools/package-requirements.txt`, then run from the project root:

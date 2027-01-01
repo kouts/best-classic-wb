@@ -23,6 +23,8 @@ module.exports = {
         "assets": [
           { "path": "BestClassicWB.zip", "label": "BestClassicWB.zip" },
           { "path": "BCWBInstall.hdf", "label": "BCWBInstall.hdf" },
+          { "path": "release/BCWB-Inventory.json", "label": "BCWB-Inventory.json" },
+          "release/Update-*-to-*.lha",
         ]
       }
     ],

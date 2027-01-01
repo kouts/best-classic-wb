@@ -346,7 +346,22 @@ Use the [cache rebuild command](#rebuild-from-the-archive-cache) to build the de
 
 ## Prepare a verified release
 
-Build and test both release assets locally from the same commit. Run the automated tests with `& $python -m unittest discover -s tools`. Build the ZIP with `tools/distribution.py build` and the installer HDF with `tools/distribution.py build-hdf`, using separate output paths under `tmp/development`. Install from each asset on its own clean AmigaOS 3.2.2.1 disk copy in WinUAE. Cold-boot with the installer media detached and record the affected launch checks on a separate copy. Keep the following review files together locally.
+Start with a clean checkout and full tag history. Run `pnpm install --frozen-lockfile`. Use a Linux build environment with Make, a host C compiler, Docker, libarchive, the Python package environment and the image named in `native/BCWBUpdate/gcc-image` available locally. The native build and LHA writer use this image with networking disabled. Run `make -C native/BCWBUpdate check`, `node --test tools/test_release_asset.mjs` and `& $python -m unittest discover -s tools`.
+
+Calculate the stable version before building. The pinned semantic-release commit analyzer and version logic run locally against HEAD. Keep the Git history and inputs fixed through verification.
+
+```powershell
+$verifiedCommit = git rev-parse HEAD
+$version = node tools/release_asset.mjs version
+if ($LASTEXITCODE) { throw 'No verified release version' }
+$work = 'tmp/development'
+New-Item -ItemType Directory -Force $work
+node tools/release_asset.mjs notes "$work/notes.md"
+& $python tools/distribution.py build --version $version --output "$work/BestClassicWB.zip"
+& $python tools/distribution.py build-hdf --version $version --output "$work/BCWBInstall.hdf"
+```
+
+Install each asset on its own clean AmigaOS 3.2.2.1 disk copy in WinUAE. Cold-boot with the installer media detached and record affected launch checks on a separate copy. Set `$clean` to the untouched OS hardfile and `$review` to the local folder containing these files.
 
 | File | Contents |
 | --- | --- |
@@ -363,15 +378,49 @@ Run the local release gate for each asset. The installed filesystems must match 
 & $python tools/release_gate.py --hdf 'tmp/development/BCWBInstall.hdf' --tested-hdf "$review/BCWBInstall.hdf" --reference "$review/expected.hdf" --installed "$review/installed-from-hdf.hdf" --runtime-evidence "$review/runtime.md" --output 'tmp/development/hdf-verification.json'
 ```
 
-Stage both passing assets from the repository root with Node.js. Set `$verifiedCommit` to the commit used for the build and local validation. Include both installer assets and the manifest in the release changes. Keep the OS hardfiles, source archives, and runtime evidence local.
+### Build and verify the updater assets
+
+For the first supported release after 2.4.0, use `--baseline`. This produces an inventory and an enabled catalogue with an empty release sequence. Keep the candidate and private review diff in separate new paths under `tmp/`.
 
 ```powershell
-node tools/release_asset.mjs stage $verifiedCommit 'tmp/development/BestClassicWB.zip' 'tmp/development/zip-verification.json' 'tmp/development/BCWBInstall.hdf' 'tmp/development/hdf-verification.json'
-git add -- release/manifest.json
-git add -f -- release/BestClassicWB.zip release/BCWBInstall.hdf
+$common = @('--version', $version, '--zip', "$work/BestClassicWB.zip", '--zip-report', "$work/zip-verification.json",
+    '--hdf', "$work/BCWBInstall.hdf", '--hdf-report', "$work/hdf-verification.json",
+    '--clean', $clean, '--installed', "$review/expected.hdf", '--ledger', "$work/BestClassicWB.sources.json",
+    '--candidate', "$work/candidate", '--diff', "$work/diff.json")
+$sequence = @('--baseline')
+& $python tools/update_release.py build @common @sequence --notes "$work/notes.md"
+# Review diff.json, the inventory and the catalogue.
+& $python tools/update_release.py verify @common @sequence
 ```
 
-Pushes to `main`, including PR merges, start the GitHub-hosted publishing job automatically. The job checks both committed assets against their SHA-256 pins and confirms the merged build inputs match the staged assets. semantic-release publishes both assets to GitHub Releases and releases the npm package using the `NPM_TOKEN` repository secret. Use manual dispatch from `main` to retry publication.
+For each **successor**, download the previous stable release's `BCWB-Inventory.json` and the [current catalogue](https://raw.githubusercontent.com/kouts/best-classic-wb/updates/catalogue.json). Compare the inventory with the release asset digest and confirm the catalogue history. Replace `$sequence` above with the following arguments using both reviewed lowercase SHA-256 digests. Append `--fresh` only for an explicitly reviewed fresh-install boundary. This preserves the history without generating an incoming archive.
+
+```powershell
+$sequence = @('--previous-inventory', "$review/BCWB-Inventory.json", '--previous-inventory-sha256', $inventoryDigest,
+    '--previous-catalogue', "$review/catalogue.json", '--previous-catalogue-sha256', $catalogueDigest)
+```
+
+For an **ordinary update**, the build creates a single adjacent LHA. Supply repeatable AmigaDOS scripts with `--pre-install` or `--post-install` on build when needed. Review the diff, test that exact LHA on clean and customized copies of the previous release, and add these arguments to the verification command.
+
+```powershell
+& $python tools/update_release.py verify @common @sequence --clean-upgraded "$review/clean-upgraded.hdf" --clean-evidence "$review/clean.json" --custom-upgraded "$review/custom-upgraded.hdf" --custom-expected "$review/expected.json" --custom-evidence "$review/custom.json"
+```
+
+The custom expectations use the target inventory format. List every managed path in either release, with `{"path":"...","type":"absent"}` for removals. Include unrelated files and drawer icons that must survive. Each scenario's JSON evidence contains `schema` (1), `updateSha256`, `installedSha256` for the closed disk, `expectedSha256` for the candidate inventory or custom expectations, nonempty `notes` and a `checks` object. Record `coldBoot` and `affectedSoftware` for the clean copy. Record `coldBoot`, `preservation`, `backup`, `retry` and, with scripts, `hooksRepeat` for the custom copy. All recorded checks must be true.
+
+### Stage and publish
+
+```powershell
+node tools/release_asset.mjs stage $verifiedCommit "$work/BestClassicWB.zip" "$work/zip-verification.json" "$work/BCWBInstall.hdf" "$work/hdf-verification.json" "$work/candidate"
+node tools/release_asset.mjs verify $version
+git add -A -- release/
+```
+
+Include only the two installers, manifest, inventory, catalogue and the current incoming LHA if required. Keep hardfiles used as evidence, source ledgers, verification reports and the candidate workspace private.
+
+The main workflow compares the staged version with semantic-release and checks the previous release before publishing. It uploads the installers, managed inventory and applicable update to GitHub Releases. After confirming the asset digests it updates `catalogue.json` on the `updates` branch, preserving the current emergency switch, message and Service Pack number. A conflicting catalogue edit stops the write. Retry a failed catalogue refresh by dispatching the workflow on the same verified main revision. An identical sequence requires no new write.
+
+To prepare an offline Service Pack, run `tools/update_series.py --catalogue CATALOGUE --archives DIRECTORY --destination OUTPUT_DIRECTORY` with the original published update files. Review the output and record its new pack number in the catalogue when issuing the pack.
 
 ## Update a local package
 

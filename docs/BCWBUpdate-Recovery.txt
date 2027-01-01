@@ -1,0 +1,131 @@
+BCWBUpdate recovery
+===================
+
+Keep a separate copy of your system disk before updating. Obtain packages
+from the official BestClassicWB GitHub Releases page. A checksum can detect
+damage, but someone who replaces an archive can replace its checksums and
+scripts too.
+
+If an online check or download fails
+------------------------------------
+
+Connect to the Internet before checking for updates. BCWBUpdate does
+not start the network stack. Check the Amiga clock if a certificate
+cannot be verified. Keep the supplied tls.library and certificates
+together in SYS:Libs/BCWBUpdate/. Never bypass certificate checks.
+
+Try Check online again. Completed downloads in SYS:Temp/BCWBUpdate/
+are checked again before use. An incomplete or damaged download starts
+over. You can also choose a local LHA or Service Pack without a network
+connection. Downloading alone does not install an update.
+
+If an update stops
+------------------
+
+Leave the backup and temporary files in place. Close the application named
+in the error, check free space, and use Retry when offered. If you have to
+stop, reopen SYS:System/BCWBUpdate. It checks the last completed version and
+the saved operation. If it offers to restart a step, it will repeat that
+whole step and keep the original backup. Completed steps stay completed.
+
+Check the following files with a text viewer unless marked as binary.
+
+  SYS:Temp/BCWBUpdate.log            Activity, errors and backup status
+  SYS:S/BCWB-Version                Last completed BCWB version
+  SYS:System/BCWBUpdate.state       Active operation (binary, do not edit)
+  SYS:Temp/BCWBUpdate/Operation/     Retained packages and working files
+
+If the version, state or retained files cannot be verified, stop. Keep
+copies for diagnosis. Do not edit the installed version to skip a failed
+step. A planned stop after replacing BCWBUpdate is different. If the
+update completed and asks you to relaunch, reopen BCWBUpdate and check
+again or select the same Service Pack to start the next operation.
+
+Getting access to the disk
+--------------------------
+
+If Workbench will not start, hold both mouse buttons during reset and
+choose Boot With No Startup-Sequence where available. You can also boot
+a compatible AmigaOS disk or a known working installation. SYS: then
+points at the disk that booted. Identify the damaged volume by its device
+name before copying anything. Use its device name in place of SYS: for
+both backup and destination. If two volumes have the same name, use the
+device names to distinguish them. Keep an untouched copy of the damaged
+disk if possible.
+
+If BCWBUpdate itself is missing
+-------------------------------
+
+Power loss while replacing BCWBUpdate can leave a short gap between
+moving the old program and installing the new one. Check the log and
+confirm that the interrupted step was replacing BCWBUpdate. Use the
+following command only if the installed program is missing. This example
+assumes DH0: is the affected disk.
+
+Copy DH0:Temp/BCWBUpdate/Operation/BCWBUpdate.old TO DH0:System/BCWBUpdate CLONE
+
+The updater checks this emergency copy before moving the old program,
+even when you turn backup off. Do not use BCWBUpdate.old.new, which can
+be incomplete. If the emergency copy is missing or Copy reports an error,
+stop and use your separate backup. Leave the other working files in place.
+Boot the affected system, reopen BCWBUpdate and choose Resume update.
+
+Restoring the original files manually
+-------------------------------------
+
+1. Close applications and BCWBUpdate. Read the log and confirm that backup
+   was enabled for this operation. If it was disabled, an existing backup
+   belongs to a different operation. Use your own disk backup instead.
+
+2. Check SYS:Backups/BCWBUpdate/. A complete backup contains Complete,
+   BCWB-Version, Paths and Files/. Compare its BCWB-Version with the
+   starting version in the log. This is the version you will restore.
+   If a backup was interrupted, BCWBUpdate-New may be incomplete and
+   BCWBUpdate-Old may contain the previous backup. Keep both until you
+   know which copy is complete and belongs to the operation you need.
+
+3. Read Paths. Each line starts with a letter or dash and one space.
+   Everything after the space is a literal path relative to the installed
+   system. F means an original file, D an original drawer, and a dash
+   means the path did not exist before the operation. Work from the end
+   of the list when removing additions. Remove only items you recognize
+   as added by this update. Keep unrelated contents and never delete a
+   nonempty drawer. Move aside new files you want to keep. Resolve any
+   file and drawer name conflicts before restoring.
+
+4. Copy the contents of Files/ back to the same relative paths at the
+   root of the affected volume. Preserve protection bits and comments.
+   For example, with the affected system on DH0: and working AmigaDOS
+   commands on the boot disk, use the following Shell command.
+
+   Copy DH0:Backups/BCWBUpdate/Files TO DH0: ALL CLONE
+
+   Check the output for errors, especially files in use or protected
+   against writing. Compare every F and D entry with the backup. Check
+   drawer metadata as well as file protection and comments. Only listed
+   drawers have original metadata. Other drawers under Files/ just hold
+   the path to a backed-up item. Hooks can make changes outside the file
+   list. Review the log and restore those from your separate backup.
+
+5. Only after the files are restored, copy the saved version back.
+
+   Copy DH0:Backups/BCWBUpdate/BCWB-Version TO DH0:S/BCWB-Version CLONE
+
+   Verify that the version consists of the original three numbers
+   separated by dots on one line ending with a line feed.
+
+6. Keep the log, backup and user-supplied archives. Move the state file
+   and any BCWBUpdate.state.new, BCWBUpdate.state.old, BCWB-Version.new
+   or BCWB-Version.old files out of their working locations to a separate
+   recovery drawer. Move the Operation drawer there too. Reboot from the
+   restored system, check the installed version and test your applications
+   before starting a new update.
+
+If only preparation failed
+--------------------------
+
+When no installation began and there is no state file, check the log
+before moving a leftover Operation or BCWBUpdate-New drawer aside. If
+backup rotation stopped after renaming the old backup, preserve the
+complete BCWBUpdate-Old copy. When in doubt, keep all copies and ask
+for help. Do not delete the whole Temp or Backups drawer.
