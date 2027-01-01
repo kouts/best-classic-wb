@@ -14,10 +14,13 @@ PROGRAM = "System/BCWBUpdate"
 ICON = PROGRAM + ".info"
 NOTICE = "Locale/Help/BCWBUpdate.license"
 RECOVERY = "Locale/Help/BCWBUpdate-Recovery.txt"
+GUIDE = "Locale/Help/BCWBUpdate.guide"
+GUIDE_ICON = GUIDE + ".info"
 TLS_DIR = "Libs/BCWBUpdate"
 TLS = TLS_DIR + "/tls.library"
 ROOTS = TLS_DIR + "/certificates"
-PROTECTION = {PROGRAM: 0, ICON: 2, NOTICE: 2, RECOVERY: 2, VERSION_FILE: 2, TLS: 2, ROOTS: 2}
+PROTECTION = {PROGRAM: 0, ICON: 2, NOTICE: 2, RECOVERY: 2, GUIDE: 2, GUIDE_ICON: 2,
+              VERSION_FILE: 2, TLS: 2, ROOTS: 2}
 
 
 def media_path(path):
@@ -59,5 +62,7 @@ def build_payload(version, scratch):
         PROGRAM: executable, ICON: (source / "BCWBUpdate.info").read_bytes(),
         NOTICE: notice.encode("latin-1"), VERSION_FILE: (version + "\n").encode("ascii"),
         RECOVERY: (REPO / "docs" / Path(RECOVERY).name).read_text(encoding="ascii").encode("ascii"),
+        GUIDE: (source / Path(GUIDE).name).read_bytes(),
+        GUIDE_ICON: (source / Path(GUIDE_ICON).name).read_bytes(),
         TLS: (network / "tls.library").read_bytes(), ROOTS: (network / "certificates").read_bytes(),
     }

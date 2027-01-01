@@ -1,0 +1,93 @@
+@DATABASE BCWBUpdate.guide
+@INDEX "Main"
+@wordwrap
+
+@NODE "Main" "BCWBUpdate - Workbench updates"
+@{lindent 3}
+@{b}Update BestClassicWB@{ub}
+
+Open System/BCWBUpdate in Workbench. The first line tells you which version is installed. You can review changes before you install them.
+
+@{" Check online and download " LINK "Online" 0}
+@{" Use a local LHA or Service Pack " LINK "Offline" 0}
+@{" Review files and make a backup " LINK "Review" 0}
+@{" Install and restart " LINK "Install" 0}
+@{" Resume an interrupted update " LINK "Recovery" 0}
+
+@{b}Before you start@{ub}
+Keep a separate backup of your system disk. In-place updates start with BestClassicWB 2.5.0. For 2.4.0 or earlier, install the full release on a clean AmigaOS 3.2.2.1 system.
+@ENDNODE
+
+@NODE "Online" "Check online and download"
+@{lindent 3}
+1. Connect your Amiga to the Internet. Networking is off at boot by default. You can start an interface in Prefs/NetPrefs. Check the Amiga date and time so HTTPS can verify the server certificate.
+
+2. Choose @{b}Check online@{ub}. If your version is current, you are done. If a newer release requires a fresh installation, back up your system and follow the instructions for that release.
+
+3. Review the versions and download size. Choose @{b}Download@{ub} to fetch and verify the required archives. You will still need to approve installation.
+
+If the connection drops, reconnect and check again. BCWBUpdate checks saved downloads before reusing them. It downloads incomplete or damaged archives again. If certificate checks fail, check the clock or use an official offline archive.
+
+@{" Review the changes " LINK "Review" 0}  @{" Offline updates " LINK "Offline" 0}
+@{" Contents " LINK "Main" 0}
+@ENDNODE
+
+@NODE "Offline" "Use a local LHA or Service Pack"
+@{lindent 3}
+On a connected computer, get the archive from the official releases page.
+https://github.com/kouts/best-classic-wb/releases
+
+@{b}Which file do I need?@{ub}
+A regular update starts at one specific installed version. A Service Pack contains several updates. It must include a step starting at your version. BCWBUpdate skips steps you have already completed.
+
+The full BestClassicWB.zip and BCWBInstall.hdf installers are for fresh installations. Keep them separate from update archives.
+
+1. Copy the .lha file to your Amiga. Leave it packed.
+2. Choose @{b}Open local LHA...@{ub} and select the archive.
+3. Check the target version. If a step is missing, get the earlier update or a Service Pack that covers your version.
+
+Checksums detect damaged files. Offline archives have no publisher signature. Only install archives you trust.
+
+@{" Review the changes " LINK "Review" 0}  @{" Contents " LINK "Main" 0}
+@ENDNODE
+
+@NODE "Review" "Review files and make a backup"
+@{lindent 3}
+Read the summary and check the available space on SYS:. If space is short, free some space and check online or open the local archive again.
+
+@{b}View file details@{ub} lists changes in order. A file can appear in more than one step. Look for settings, icons or programs you have customized. An update can replace or remove them.
+
+Choose @{b}Release notes@{ub} to read about each release. Choose the same button again to return to the summary.
+
+Leave @{b}Back up affected files@{ub} selected. BCWBUpdate saves the originals in SYS:Backups/BCWBUpdate/ before applying changes. A later operation can replace this backup. Keep a separate copy of your system disk.
+
+Choose @{b}Cancel@{ub} to leave the preview without installing.
+
+@{" Install and restart " LINK "Install" 0}  @{" Contents " LINK "Main" 0}
+@ENDNODE
+
+@NODE "Install" "Install and restart"
+@{lindent 3}
+1. Save your work and close other applications, including this manual.
+2. Choose @{b}Install@{ub}. Check the versions and backup choice in the confirmation window. Confirm to apply all the steps shown.
+3. Leave the Amiga switched on until BCWBUpdate finishes. Follow the reboot prompt when it appears.
+
+@{b}If BCWBUpdate updates itself@{ub}
+The operation ends after that step. Reopen System/BCWBUpdate. Choose Check online again or open the same Service Pack. Review any remaining steps and confirm the next installation separately.
+
+@{" If an update stops " LINK "Recovery" 0}  @{" Contents " LINK "Main" 0}
+@ENDNODE
+
+@NODE "Recovery" "Resume an interrupted update"
+@{lindent 3}
+Keep the backup, log and temporary files. Close any application named in the error and check free space. Choose @{b}Retry@{ub} if offered.
+
+If you stopped the update or lost power, reopen System/BCWBUpdate. Choose @{b}Resume update@{ub} if offered. BCWBUpdate verifies the saved packages, repeats the incomplete step and keeps the original backup. Completed steps stay completed.
+
+@{b}If you cannot resume@{ub}
+Read SYS:Temp/BCWBUpdate.log. Keep SYS:S/BCWB-Version unchanged. For manual recovery, including a missing updater or a system that will not boot, read the separate plain-text guide. From Shell, enter
+
+  SYS:Utilities/MultiView SYS:Locale/Help/BCWBUpdate-Recovery.txt
+
+@{" Contents " LINK "Main" 0}
+@ENDNODE

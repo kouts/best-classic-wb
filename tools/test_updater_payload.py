@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -20,13 +21,16 @@ class UpdaterPayloadTests(unittest.TestCase):
             with self.subTest(version=version), self.assertRaises(ValueError):
                 updater.build_payload(version, None)
 
-    def test_native_payload_has_a_tool_icon_and_dependency_notice(self):
+    def build_test_payload(self):
         def compiler(command, check):
             output = next(arg.split("=", 1)[1] for arg in command if arg.startswith("BUILD_DIR="))
-            (Path(output) / "BCWBUpdate").write_bytes(b"\x00\x00\x03\xf3")
+            (Path(output) / "BCWBUpdate").write_bytes(updater.HUNK_HEADER)
 
         with TemporaryDirectory() as work, patch.object(updater.subprocess, "run", compiler):
-            payload = updater.build_payload("4.1.20", work)
+            return updater.build_payload("4.1.20", work)
+
+    def test_native_payload_has_a_tool_icon_and_dependency_notice(self):
+        payload = self.build_test_payload()
         self.assertEqual(payload.keys(), updater.PROTECTION.keys())
         self.assertEqual(payload[updater.VERSION_FILE], b"4.1.20\n")
         self.assertIn(b"Serge A. Zaitsev", payload[updater.NOTICE])
@@ -42,6 +46,24 @@ class UpdaterPayloadTests(unittest.TestCase):
         self.assertEqual(icon[48], 3)
         self.assertIn(b"ICONFACE", icon)
         self.assertEqual(icon.count(b"IMAG"), 2)
+
+    def test_workbench_manual_has_a_multiview_icon_and_linked_topics(self):
+        payload = self.build_test_payload()
+        icon = payload["Locale/Help/BCWBUpdate.guide.info"]
+        self.assertEqual(icon[:4], b"\xe3\x10\x00\x01")
+        self.assertEqual(icon[48], 4)  # WBPROJECT
+        self.assertIn(b"SYS:Utilities/MultiView\0", icon)
+        guide = payload["Locale/Help/BCWBUpdate.guide"].decode("ascii")
+        self.assertTrue(guide.startswith("@DATABASE BCWBUpdate.guide\n"))
+        nodes = re.findall(r'^@NODE "([^"]+)"', guide, re.MULTILINE)
+        self.assertEqual(nodes[:1], ["Main"])
+        self.assertGreater(len(nodes), 1)
+        self.assertEqual(len(nodes), len(set(nodes)))
+        self.assertEqual(guide.count("@ENDNODE"), len(nodes))
+        contents = guide.split("@ENDNODE", 1)[0]
+        self.assertEqual(set(re.findall(r'LINK "([^"]+)"', contents)), set(nodes[1:]))
+        self.assertEqual(set(re.findall(r'LINK "([^"]+)"', guide)), set(nodes))
+        self.assertIn("SYS:" + updater.RECOVERY, guide)
 
     def test_media_and_source_ledger_agree(self):
         with TemporaryDirectory() as temp:

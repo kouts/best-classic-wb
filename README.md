@@ -15,6 +15,7 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - FBlit, FText
 - MUI, available on demand with `Execute S:Enable-MUI`
 - AmiNetXDuo Minimal for on-demand IPv4 networking
+- BCWBUpdate for online and offline Workbench updates
 - EaglePlayer for MP2 and MP3 playback from Workbench
 - Other useful programs such as DOpus, WHDLoad + GameRunWB, Delitracker, PPaint, WBDock
 - More...
@@ -67,11 +68,16 @@ You can use either installer to prepare an Amiga hardfile or drive in WinUAE. Ba
 
 ## Updating an installed system
 
-The first release that includes **System → BCWBUpdate** is the starting point for in-place updates. Install it on a clean system if you are running 2.4.0 or earlier. Back up your disk and close applications before installing updates.
+**BestClassicWB 2.5.0 is the first version that supports in-place updates.** If you use 2.4.0 or earlier, back up your system and follow the [fresh installation instructions](#installation) on a clean AmigaOS 3.2.2.1 disk. The full ZIP and HDF installers are for fresh installations only.
 
-Open **BCWBUpdate** from Workbench. **Check online** uses an existing connection and requires a correct system clock for HTTPS. For offline use, download an update or Service Pack from [GitHub Releases](https://github.com/kouts/best-classic-wb/releases) and choose **Open local LHA**. Review the affected files and available disk space before confirming installation. An update can replace customized files. Leave backup enabled. If the updater replaces itself, reopen it and check again or select the same pack to continue.
+On 2.5.0 or later, open **System → BCWBUpdate** in Workbench. Check the installed version at the top of the window, then choose how to update.
 
-SHA-256 checks detect damaged files. Offline archives have no publisher signature, so obtain them from the official release page. The [recovery guide](docs/BCWBUpdate-Recovery.txt) is also installed at `SYS:Locale/Help/BCWBUpdate-Recovery.txt`.
+- **Check online** uses your existing [network connection](#networking). Set the Amiga clock correctly for HTTPS. If updates are available, choose **Download** to verify them and see the installation preview.
+- **Open local LHA** lets you select an update or Service Pack that covers your installed version. Get the archive from [GitHub Releases](https://github.com/kouts/best-classic-wb/releases) and leave it packed. SHA-256 checks detect damage. Offline archives have no publisher signature.
+
+Choose **View file details** to see which files will change. Updates can replace or remove files you customized. Check the space estimate, back up your disk and close other applications before choosing **Install**. Leave **Back up affected files** selected. If BCWBUpdate replaces itself, reopen it and check online again or select the same Service Pack to continue.
+
+Select **Help** or double-click `SYS:Locale/Help/BCWBUpdate.guide` to read the [AmigaGuide manual](native/BCWBUpdate/BCWBUpdate.guide) offline. If your copy predates the Help button, use the linked manual. The separate [recovery guide](docs/BCWBUpdate-Recovery.txt) is installed at `SYS:Locale/Help/BCWBUpdate-Recovery.txt`.
 
 ## Building a test ZIP
 
@@ -103,11 +109,6 @@ BestClassicWB was created primarily because I wanted to have the AmigaOS 3.9 sty
 
 It has taken inspiration from [ClassicWB](https://classicwb.abime.net/) and [BestWB](http://lilliput.amiga-projects.net/BestWB.htm), but it's not a direct replacement for either of them, 
 meaning it doesn't have exactly the same features or programs.
-
-BestClassicWB overwrites files upon installation, so it's recommended to install it on a clean AmigaOS.
-Because each release contains all the files that are going to be installed, you have to have in mind that changes that
-you did to the system will be lost if you install a new version. If you want to keep BestClassicWB updated, you can
-have an additional script that copies your changes to the new installation, that's how I'm handling it personally.
 
 ## How to contribute
 

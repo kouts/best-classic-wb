@@ -13,6 +13,7 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - FBlit, FText
 - MUI, available on demand with `Execute S:Enable-MUI`
 - AmiNetXDuo Minimal for on-demand IPv4 networking
+- BCWBUpdate for online and offline Workbench updates
 - Other useful programs such as DOpus, WHDLoad + GameRunWB, Avalanche, Eagleplayer, Delitracker, PPaint, WBDock
 - More...
 
@@ -21,11 +22,41 @@ It provides a pre-configured Workbench environment, includes a large selection o
 - An AGA Amiga (1200/4000) with an accelerator and some RAM, or a similar WinUAE setup.
 - A clean install of AmigaOS 3.2.2.1
 
-## Installation
+## Fresh installation
 
-- Download `BestClassicWB.zip` from the latest [releases](https://github.com/kouts/best-classic-wb/releases).
-- Copy the archive to your Amiga and unzip it either in RAM Disk or in a separate partition if it's available.
-- Double click on the BCWB icon.
+Back up your disk first. Use the full ZIP or installer HDF only on a
+clean AmigaOS 3.2.2.1 system. Installing over BestClassicWB can overwrite
+your settings. If you have 2.4.0 or earlier, you need a fresh installation.
+
+Download the installer from the releases page below. For the ZIP, use
+Amiga UnZip on a partition with enough space and open src/BestClassicWB.
+For the HDF, mount BCWBInstall.hdf as a second, read-only drive in
+WinUAE. Boot from your clean system and open BCWBInstall:BestClassicWB.
+Double-click BCWB and follow the prompts. After installation, detach
+the installer HDF if you used it and restart the Amiga.
+
+## Updating an installed system
+
+BestClassicWB 2.5.0 is the first version with in-place updates. Open
+System/BCWBUpdate in Workbench and check the installed version.
+
+To update online, connect first and check the Amiga clock. Choose
+"Check online", then "Download" if updates are available. You can
+review the changes before you install.
+
+To update offline, get an update or Service Pack for your version from
+https://github.com/kouts/best-classic-wb/releases
+Choose "Open local LHA" and select the archive without unpacking it.
+
+Choose "View file details" and check free disk space. Updates can replace
+or remove customized files. Make a separate disk backup and close other
+applications. Leave "Back up affected files" selected. Choose "Install"
+and confirm. If BCWBUpdate replaces itself, reopen it and check online
+again or select the same Service Pack to continue.
+
+For the manual, choose Help or double-click BCWBUpdate.guide in
+SYS:Locale/Help/. If an update stops, keep the backup and temporary
+files and read SYS:Locale/Help/BCWBUpdate-Recovery.txt.
 
 ## Networking
 

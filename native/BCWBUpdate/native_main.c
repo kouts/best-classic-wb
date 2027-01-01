@@ -19,6 +19,7 @@
 #include <proto/intuition.h>
 #include <proto/layout.h>
 #include <proto/listbrowser.h>
+#include <proto/wb.h>
 #include <proto/window.h>
 #include <reaction/reaction_macros.h>
 
@@ -31,9 +32,13 @@
 ULONG __stack = 32768;
 struct IntuitionBase *IntuitionBase;
 struct Library *WindowBase, *LayoutBase, *ButtonBase, *CheckBoxBase, *ListBrowserBase, *AslBase, *FuelGaugeBase;
+struct Library *WorkbenchBase;
 
-enum control { OPEN = 1, ONLINE, DETAILS, NOTES, BACKUP, CANCEL, INSTALL, CONTROL_COUNT };
+enum control { OPEN = 1, ONLINE, DETAILS, NOTES, BACKUP, CANCEL, INSTALL, HELP, CONTROL_COUNT };
 enum page { SUMMARY, FILES, RELEASE_NOTES };
+
+#define HELP_PATH "SYS:Locale/Help/BCWBUpdate.guide"
+#define HELP_VIEWER "SYS:Utilities/MultiView"
 
 struct view {
     Object *object, *list, *gauge, *controls[CONTROL_COUNT], *owned[16];
@@ -73,6 +78,33 @@ static void requester(struct Window *window, const char *text)
     ask(window, text, "OK");
 }
 
+static void open_help(struct Window *window)
+{
+    BPTR guide = Open(HELP_PATH, MODE_OLDFILE);
+    if (!guide) {
+        requester(window, "The BCWBUpdate guide is missing or unreadable. Check for " HELP_PATH ".");
+        return;
+    }
+    Close(guide);
+
+    BPTR viewer = Open(HELP_VIEWER, MODE_OLDFILE);
+    if (!viewer) {
+        requester(window, "MultiView is needed to show the guide. Check for " HELP_VIEWER ".");
+        return;
+    }
+    Close(viewer);
+
+    WorkbenchBase = OpenLibrary("workbench.library", 44);
+    bool opened = WorkbenchBase && OpenWorkbenchObjectA(HELP_PATH, NULL);
+    if (WorkbenchBase) {
+        CloseLibrary(WorkbenchBase);
+        WorkbenchBase = NULL;
+    }
+    if (!opened)
+        requester(window, "Workbench could not open the guide. Check that Workbench is running and "
+                          "the guide has its Project icon.");
+}
+
 static bool claim_instance(struct SignalSemaphore *semaphore)
 {
     static char name[] = "BCWBUpdate.Operation";
@@ -100,16 +132,17 @@ static Object *button(struct view *view, enum control id, const char *title)
     return view->controls[id];
 }
 
-static Object *button_row(struct view *view, Object *a, Object *b, Object *c, Object *d)
+static Object *button_row(struct view *view, Object *a, Object *b, Object *c, Object *d, bool compact_last)
 {
-    if (!a || !b || !c)
+    if (!a || !b || !c || !d)
         return NULL;
     return own(view, NewObject(LAYOUT_GetClass(), NULL, LAYOUT_Orientation, LAYOUT_ORIENT_HORIZ,
                               LAYOUT_InnerSpacing, 4,
                               LAYOUT_AddChild, a, CHILD_NoDispose, TRUE,
                               LAYOUT_AddChild, b, CHILD_NoDispose, TRUE,
                               LAYOUT_AddChild, c, CHILD_NoDispose, TRUE,
-                              d ? LAYOUT_AddChild : TAG_IGNORE, d, d ? CHILD_NoDispose : TAG_IGNORE, TRUE,
+                              LAYOUT_AddChild, d, CHILD_NoDispose, TRUE,
+                              compact_last ? CHILD_WeightedWidth : TAG_IGNORE, 0,
                               TAG_DONE));
 }
 
@@ -285,6 +318,7 @@ static void set_controls(struct view *view)
         [OPEN] = !available, [ONLINE] = !available,
         [DETAILS] = !available || !view->ready, [NOTES] = !available || !view->ready,
         [BACKUP] = !available, [CANCEL] = view->installing,
+        [HELP] = view->checking || view->installing,
         [INSTALL] = view->checking || view->installing || view->blocked || (!pending && !view->ready && !view->online)
     };
     for (unsigned i = OPEN; i < CONTROL_COUNT; ++i)
@@ -339,27 +373,20 @@ static bool open_window(struct view *view)
         return false;
     ULONG width = screen->Width > 520 ? 506 : screen->Width > 26 ? screen->Width - 26 : 300;
     ULONG height = screen->Height > 280 ? 240 : screen->Height > 70 ? screen->Height - 55 : 130;
-    view->object = NewObject(WINDOW_GetClass(), NULL, WA_Title, "BCWBUpdate",
-        WA_PubScreen, screen, WA_InnerWidth, width, WA_InnerHeight, height,
-        WA_Activate, TRUE, WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_DepthGadget, TRUE,
-        WA_AutoAdjust, TRUE, WA_SizeGadget, TRUE, WA_SizeBBottom, TRUE,
-        WA_MinWidth, 310, WA_MinHeight, 125,
-        WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_GADGETUP | IDCMP_NEWSIZE,
-        WINDOW_Position, WPOS_CENTERSCREEN, TAG_DONE);
-
     view->list = own(view, NewObject(LISTBROWSER_GetClass(), NULL,
         LISTBROWSER_Labels, &view->rows, LISTBROWSER_VerticalProp, TRUE,
         LISTBROWSER_HorizontalProp, TRUE, LISTBROWSER_MinVisible, 4, TAG_DONE));
     view->controls[BACKUP] = own(view, NewObject(CHECKBOX_GetClass(), NULL, GA_ID, BACKUP,
         GA_Text, "Back up affected files", GA_RelVerify, TRUE, CHECKBOX_Checked, TRUE, TAG_DONE));
     Object *sources = button_row(view, button(view, ONLINE, "Check online"),
-                                 button(view, OPEN, "Open local LHA..."), view->controls[BACKUP], NULL);
+                                 button(view, OPEN, "Open local LHA..."), view->controls[BACKUP],
+                                 button(view, HELP, "Help"), true);
     Object *actions = button_row(view, button(view, DETAILS, "View file details"),
                                  button(view, NOTES, "Release notes"), button(view, INSTALL, "Install"),
-                                 button(view, CANCEL, "Cancel"));
+                                 button(view, CANCEL, "Cancel"), false);
     view->gauge = own(view, NewObject(FUELGAUGE_GetClass(), NULL, GA_ReadOnly, TRUE,
         FUELGAUGE_Min, 0, FUELGAUGE_Max, 100, FUELGAUGE_Level, 0, FUELGAUGE_Percent, TRUE, TAG_DONE));
-    Object *root = view->object && view->list && sources && actions && view->controls[CANCEL] && view->gauge ?
+    Object *root = view->list && sources && actions && view->gauge ?
         NewObject(LAYOUT_GetClass(), NULL,
         LAYOUT_Orientation, LAYOUT_ORIENT_VERT, LAYOUT_InnerSpacing, 4,
         LAYOUT_SpaceOuter, FALSE,
@@ -371,8 +398,24 @@ static bool open_window(struct view *view)
         LAYOUT_AddChild, view->gauge, CHILD_NoDispose, TRUE, CHILD_WeightedHeight, 0,
         LAYOUT_AddChild, actions, CHILD_NoDispose, TRUE, CHILD_WeightedHeight, 0, TAG_DONE) : NULL;
     if (root) {
-        SetAttrs(view->object, WINDOW_Layout, root, TAG_DONE);
-        view->window = RA_OpenWindow(view->object);
+        struct LayoutLimits limits = {0};
+        LayoutLimits((struct Gadget *)root, &limits, screen->RastPort.Font, screen);
+        ULONG min_width = limits.MinWidth + screen->WBorLeft + screen->WBorRight;
+        if (width < limits.MinWidth)
+            width = limits.MinWidth;
+        view->object = NewObject(WINDOW_GetClass(), NULL, WA_Title, "BCWBUpdate",
+            WA_PubScreen, screen, WA_InnerWidth, width, WA_InnerHeight, height,
+            WA_Activate, TRUE, WA_CloseGadget, TRUE, WA_DragBar, TRUE, WA_DepthGadget, TRUE,
+            WA_AutoAdjust, TRUE, WA_SizeGadget, TRUE, WA_SizeBBottom, TRUE,
+            WA_MinWidth, min_width > 310 ? min_width : 310, WA_MinHeight, 125,
+            WA_IDCMP, IDCMP_CLOSEWINDOW | IDCMP_GADGETUP | IDCMP_NEWSIZE,
+            WINDOW_Position, WPOS_CENTERSCREEN, TAG_DONE);
+        if (view->object) {
+            SetAttrs(view->object, WINDOW_Layout, root, TAG_DONE);
+            view->window = RA_OpenWindow(view->object);
+        } else {
+            DisposeObject(root);
+        }
     }
     UnlockPubScreen(NULL, screen);
     return view->window && GetAttr(WINDOW_SigMask, view->object, &view->signals) && view->signals;
@@ -441,6 +484,7 @@ static void select_preview(struct view *view, const char *path)
 {
     reset_online(view);
     set_percent(view, 0);
+    SetGadgetAttrs((struct Gadget *)view->controls[HELP], view->window, NULL, GA_Disabled, TRUE, TAG_DONE);
     struct problem error = {0};
     struct preview preview;
     struct offline_progress progress = {view, check_cancel, progress_status, wait_for_reader};
@@ -785,6 +829,9 @@ static void event_loop(struct view *view)
                 break;
             case ONLINE:
                 check_online(view);
+                break;
+            case HELP:
+                open_help(view->window);
                 break;
             case DETAILS:
             case NOTES:
