@@ -1,3 +1,10 @@
+# [2.6.0](https://github.com/kouts/best-classic-wb/compare/v2.5.0...v2.6.0) (2027-01-01)
+
+
+### Features
+
+* add a Workbench manual and Help button to BCWBUpdate ([d0d561d](https://github.com/kouts/best-classic-wb/commit/d0d561d186dc84821e8df5e33b750021a1f39987))
+
 # [2.5.0](https://github.com/kouts/best-classic-wb/compare/v2.4.0...v2.5.0) (2027-01-01)
 
 
